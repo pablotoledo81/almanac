@@ -126,6 +126,11 @@ function Convert-Note([string]$Path) {
       }
       for ($i = $en.Start; $i -le $en.End; $i++) { $O.Add($L[$i]) }
     }
+    $hasNv = $false
+    foreach ($en in $entries) { if ($en.Key -eq 'next_visit_on') { $hasNv = $true } }
+    if (($newtype -eq 'tree' -or $newtype -eq 'shoot' -or $newtype -eq 'leaf') -and -not $hasNv) {
+      $O.Add('next_visit_on:'); Note 'next_visit_on added'
+    }
     $O.Add('---')
     if ($O.Count -eq 2) { $O.Clear(); Note 'empty properties block removed' }
   }

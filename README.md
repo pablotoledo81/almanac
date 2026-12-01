@@ -31,6 +31,8 @@ The question when sorting a note: does it last (Tree), does it end (Shoot), is i
 - **`next_visit_on`**: the one date. On a Tree, when a Visit is due; on a Dormant Shoot or Leaf, when to wake it. A passed date shows the note in "Due a look"; it never changes the state.
 - **Visit log**: dated lines on a Tree, written on a Visit, newest first.
 
+**Names on trial** (may change at v2.2): Leaf (was Task), Drowning (was Overwatered), `parents`, and `next_visit_on`, which may be renamed **`visit_due_on`** (it reads as "a Visit is due on", and works for waking a Dormant note too). A rename would be done by the migration script, never by hand.
+
 ### States
 
 | State | Tree | Shoot | Leaf | Means |

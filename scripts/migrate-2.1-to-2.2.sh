@@ -21,6 +21,7 @@
 #   Branch    -> Tree;  `tree` becomes `parents`
 #   Blocked   -> Dormant (and the note says it was Blocked)
 #   Overwatered -> Drowning
+#   every Tree, Shoot and Leaf gets `next_visit_on` (empty) if it lacks one
 #   due_on, visited_on, interval_days are retired; any value is written into
 #   the note's body, so nothing is lost.
 # In note bodies, embeds of the old views are swapped for the new ones.
@@ -95,7 +96,7 @@ END {
   }
 
   # Front matter: split into entries (a key line plus its indented list lines).
-  ne = 0; type = ""
+  ne = 0; type = ""; hasnv = 0
   if (e > 0) {
     for (i = 2; i < e; i++) {
       if (L[i] ~ /^[A-Za-z_][A-Za-z0-9_-]*:/) {
@@ -104,6 +105,7 @@ END {
         v = L[i]; sub(/^[^:]*:/, "", v)
         ek[ne] = k; ev[ne] = trim(v); es[ne] = i; ee[ne] = i
         if (k == "type") type = unq(v)
+        if (k == "next_visit_on") hasnv = 1
       } else if (ne > 0) {
         ee[ne] = i
       }
@@ -145,6 +147,9 @@ END {
         continue
       }
       for (i = es[j]; i <= ee[j]; i++) O[++out] = L[i]
+    }
+    if ((newtype == "tree" || newtype == "shoot" || newtype == "leaf") && !hasnv) {
+      O[++out] = "next_visit_on:"; note("next_visit_on added")
     }
     O[++out] = "---"
     if (out == 2) { out = 0; note("empty properties block removed") }
