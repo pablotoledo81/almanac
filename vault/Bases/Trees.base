@@ -1,0 +1,45 @@
+formulas:
+  due: 'if(!next_visit_on.isEmpty() && next_visit_on <= today(), "Visit due", "")'
+filters:
+  and:
+    - '!file.inFolder("Templates")'
+    - 'type == "tree"'
+views:
+  - type: list
+    name: Part of
+    filters:
+      and:
+        - this.file.hasLink(file)
+        - 'file.path != this.file.path'
+    order: [file.name]
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Related Trees
+    filters:
+      and:
+        - file.hasLink(this.file)
+        - 'state != "Pruned"'
+    order: [file.name, state, formula.due, next_visit_on]
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: All Trees
+    filters:
+      and:
+        - 'state != "Pruned"'
+    order: [file.name, state, formula.due, next_visit_on, parents]
+    sort:
+      - property: next_visit_on
+        direction: ASC
+  - type: table
+    name: Pruned
+    filters:
+      and:
+        - 'state == "Pruned"'
+    order: [file.name, parents, finished_on]
+    sort:
+      - property: finished_on
+        direction: DESC

@@ -1,0 +1,10 @@
+{
+  "types": {
+    "type": "text",
+    "parents": "multitext",
+    "state": "text",
+    "next_visit_on": "date",
+    "created_on": "date",
+    "finished_on": "date"
+  }
+}

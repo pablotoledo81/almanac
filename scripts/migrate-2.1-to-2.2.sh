@@ -1,0 +1,283 @@
+#!/bin/bash
+# Almanac: move a v2.1 vault onto the v2.2 prototype.
+#
+#   ./migrate-2.1-to-2.2.sh "/path/to/vault"            dry run: shows every change, changes nothing
+#   ./migrate-2.1-to-2.2.sh "/path/to/vault" --apply    backs the vault up, then migrates it
+#
+# Run it from inside the repo checkout (it copies the new templates and views
+# from ../vault). With --apply it first copies the whole vault to a folder next
+# to it, "<vault>-backup-v2.1-<date-time>", and writes a log to
+# <vault>/.almanac/logs/.
+#
+# What it changes, in each note's properties:
+#   Seed      -> no type (it's in the inbox again)
+#   Task      -> Leaf; `shoot` becomes `parents`
+#   Shoot     -> Shoot; `branch` becomes `parents`
+#   Branch    -> Tree;  `tree` becomes `parents`
+#   Blocked   -> Dormant (and the note says it was Blocked)
+#   Overwatered -> Drowning
+#   due_on, visited_on, interval_days are retired; any value is written into
+#   the note's body, so nothing is lost.
+# In note bodies, embeds of the old views are swapped for the new ones.
+# Anything it doesn't recognise (e.g. a Tree still "Uneven") is left as it is:
+# the Odd notes view on Tending will show it.
+# Then it installs the v2.2 Templates, Bases and Views, updates the settings
+# (new notes go to Inbox), moves Seeds to Inbox/ and files every typed note
+# into its folder (sort-notes.sh).
+
+set -u
+
+VAULT="${1:-}"
+MODE="${2:-}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+NEW="$SCRIPT_DIR/../vault"
+
+if [ -z "$VAULT" ] || [ ! -d "$VAULT" ]; then
+  echo "Usage: $0 \"/path/to/vault\" [--apply]" >&2
+  exit 1
+fi
+if [ ! -d "$VAULT/.obsidian" ]; then
+  echo "Stopping: $VAULT has no .obsidian folder, so it doesn't look like a vault." >&2
+  exit 1
+fi
+if [ ! -f "$NEW/Templates/Leaf.md" ] || [ ! -f "$NEW/Bases/Leaves.base" ]; then
+  echo "Stopping: can't find the v2.2 templates in $NEW. Run this from the repo's scripts folder." >&2
+  exit 1
+fi
+if [ -n "$MODE" ] && [ "$MODE" != "--apply" ]; then
+  echo "Unknown option: $MODE (only --apply is allowed)" >&2
+  exit 1
+fi
+VAULT="$(cd "$VAULT" && pwd)"
+APPLY=0
+[ "$MODE" = "--apply" ] && APPLY=1
+
+TS="$(date +%Y%m%d-%H%M%S)"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+LOG=""
+say() {
+  echo "$1"
+  if [ -n "$LOG" ]; then echo "$1" >> "$LOG"; fi
+}
+
+# ---------------------------------------------------------------------------
+# The note rewriter. Reads one note, writes the v2.2 version to stdout, and
+# writes one summary line ("<changes>|<new type>") to SUMFILE if anything changed.
+# ---------------------------------------------------------------------------
+read -r -d '' REWRITE <<'AWK'
+function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+function unq(s) { s = trim(s); gsub(/"/, "", s); gsub(q, "", s); return trim(s) }
+function note(s) { if (index("; " changes "; ", "; " s "; ") == 0) changes = changes (changes == "" ? "" : "; ") s }
+function keep(s) { kept = kept (kept == "" ? "" : "; ") s }
+{ sub(/\r$/, ""); L[++n] = $0 }
+END {
+  changes = ""; kept = ""; e = 0
+  if (n >= 1 && L[1] == "---") {
+    for (i = 2; i <= n; i++) if (L[i] == "---") { e = i; break }
+  }
+
+  # Front matter: split into entries (a key line plus its indented list lines).
+  ne = 0; type = ""
+  if (e > 0) {
+    for (i = 2; i < e; i++) {
+      if (L[i] ~ /^[A-Za-z_][A-Za-z0-9_-]*:/) {
+        ne++
+        k = L[i]; sub(/:.*/, "", k)
+        v = L[i]; sub(/^[^:]*:/, "", v)
+        ek[ne] = k; ev[ne] = trim(v); es[ne] = i; ee[ne] = i
+        if (k == "type") type = unq(v)
+      } else if (ne > 0) {
+        ee[ne] = i
+      }
+    }
+  }
+
+  newtype = type; pkey = ""
+  if (type == "seed")   { newtype = "";     note("Seed -> no type (inbox)") }
+  if (type == "task")   { newtype = "leaf"; pkey = "shoot";  note("Task -> Leaf") }
+  if (type == "shoot")  { pkey = "branch" }
+  if (type == "branch") { newtype = "tree"; pkey = "tree";   note("Branch -> Tree") }
+
+  out = 0
+  if (e > 0) {
+    O[++out] = "---"
+    for (j = 1; j <= ne; j++) {
+      k = ek[j]
+      if (k == "type") {
+        if (type == "seed") continue
+        if (newtype != type) { O[++out] = "type: " newtype; continue }
+      } else if (pkey != "" && k == pkey) {
+        note(k " -> parents")
+        if (ev[j] == "[]") { O[++out] = "parents: []" }
+        else if (ev[j] != "") { O[++out] = "parents:"; O[++out] = "  - " ev[j] }
+        else { O[++out] = "parents:"; for (i = es[j] + 1; i <= ee[j]; i++) O[++out] = L[i] }
+        continue
+      } else if (k == "state") {
+        s = unq(ev[j])
+        if (s == "Blocked") { O[++out] = "state: Dormant"; note("Blocked -> Dormant"); keep("was Blocked"); continue }
+        if (s == "Overwatered") { O[++out] = "state: Drowning"; note("Overwatered -> Drowning"); continue }
+      } else if (k == "due_on" || k == "visited_on" || k == "interval_days") {
+        s = unq(ev[j])
+        note(k " retired")
+        if (s != "") {
+          if (k == "due_on") keep("due " s)
+          if (k == "visited_on") keep("last visited " s)
+          if (k == "interval_days") keep("visit every " s " days")
+        }
+        continue
+      }
+      for (i = es[j]; i <= ee[j]; i++) O[++out] = L[i]
+    }
+    O[++out] = "---"
+    if (out == 2) { out = 0; note("empty properties block removed") }
+  }
+
+  # Body: swap the old embeds for the new ones.
+  tree1 = "![[Trees.base#Part of]]"
+  tree2 = "![[Trees.base#Related Trees]]"
+  tree3 = "![[Shoots.base#On this Tree]]"
+  tree4 = "![[Leaves.base#On this Tree]]"
+  for (i = (e > 0 ? e + 1 : 1); i <= n; i++) {
+    line = L[i]; t = trim(line)
+    if (t == "## Tree Remarks") { O[++out] = "## Visit log"; note("Tree Remarks -> Visit log"); continue }
+    if (t == "![[Shoots.base#On this Branch]]" || t == "![[Branches.base#On this Tree]]") {
+      if (out > 0 && (O[out] == "## Branches" || O[out] == "## Shoots")) out--
+      O[++out] = tree1; O[++out] = tree2; O[++out] = tree3; O[++out] = tree4
+      note("views embed updated"); continue
+    }
+    r = ""
+    if (t == "![[Tasks.base#For this Shoot]]" || t == "![[Tasks.base#All for this Shoot]]") r = "![[Leaves.base#On this Shoot]]"
+    if (t == "![[Tasks.base#Standup]]") r = "![[Leaves.base#Standup]]"
+    if (t == "![[Tasks.base#Open]]" || t == "![[Tasks.base#Loose]]") r = "![[Leaves.base#Open]]"
+    if (t == "![[Tasks.base#Pruned]]") r = "![[Leaves.base#Finished]]"
+    if (t == "![[Seeds.base#Seeds]]") r = "![[Inbox.base#Inbox]]"
+    if (t == "![[Trees.base#Trees]]" || t == "![[Branches.base#All Branches]]") r = "![[Trees.base#All Trees]]"
+    if (t == "![[Branches.base#Pruned]]") r = "![[Trees.base#Pruned]]"
+    if (t == "![[Shoots.base#Dormant and Blocked]]") r = "![[Shoots.base#Dormant Shoots]]"
+    if (r != "") {
+      if (r == "![[Leaves.base#On this Shoot]]" && out > 0 && O[out] == "## Tasks") out--
+      O[++out] = r; note("views embed updated"); continue
+    }
+    O[++out] = line
+  }
+
+  if (kept != "") {
+    O[++out] = ""
+    O[++out] = "> Migrated from v2.1: " kept "."
+  }
+
+  for (i = 1; i <= out; i++) print O[i]
+  if (changes != "") print changes "|" newtype > sumfile
+}
+AWK
+
+folder_for() {
+  case "$1" in
+    tree) echo "Trees" ;; shoot) echo "Shoots" ;; leaf) echo "Leaves" ;; reference) echo "Reference" ;; *) echo "" ;;
+  esac
+}
+
+if [ "$APPLY" -eq 1 ]; then
+  BACKUP="$VAULT-backup-v2.1-$TS"
+  if [ -e "$BACKUP" ]; then echo "Stopping: $BACKUP already exists." >&2; exit 1; fi
+  echo "Backing up the vault to: $BACKUP"
+  cp -R "$VAULT" "$BACKUP" || { echo "Backup failed; nothing was changed." >&2; exit 1; }
+  mkdir -p "$VAULT/.almanac/logs"
+  LOG="$VAULT/.almanac/logs/migrate-$TS.log"
+  : > "$LOG"
+  say "Backup: $BACKUP"
+fi
+
+# 1. Rewrite notes.
+count=0
+while IFS= read -r -d '' f; do
+  rel="${f#$VAULT/}"
+  : > "$WORK/sum"
+  awk -v q="'" -v sumfile="$WORK/sum" "$REWRITE" "$f" > "$WORK/out" || { say "ERROR reading $rel"; continue; }
+  [ -s "$WORK/sum" ] || continue
+  line="$(cat "$WORK/sum")"
+  changes="${line%|*}"; ntype="${line##*|}"
+  count=$((count + 1))
+  dest="$(folder_for "$ntype")"
+  where=""
+  if [ -n "$dest" ] && [ "$(dirname "$rel")" != "$dest" ]; then
+    if [ -e "$VAULT/$dest/$(basename "$rel")" ]; then where=" (stays put: a note of that name is already in $dest/)"
+    else where=" (then filed into $dest/)"; fi
+  fi
+  if [ "$ntype" = "" ] && [ "$(dirname "$rel")" = "Seeds" ]; then where=" (then moved to Inbox/)"; fi
+  if [ "$APPLY" -eq 1 ]; then
+    cat "$WORK/out" > "$f"
+    say "CHANGED $rel: $changes$where"
+  else
+    say "WOULD CHANGE $rel: $changes$where"
+  fi
+done < <(find "$VAULT" \
+  \( -path "$VAULT/.obsidian" -o -path "$VAULT/.trash" -o -path "$VAULT/.almanac" \
+     -o -path "$VAULT/Templates" -o -path "$VAULT/Bases" -o -name ".git" \) -prune \
+  -o -type f -name "*.md" -print0)
+
+# 2. Install the v2.2 templates, views and settings.
+OLD_FILES="Templates/Seed.md Templates/Task.md Templates/Branch.md Templates/Blocked.md Bases/Branches.base Bases/Seeds.base Bases/Tasks.base"
+if [ "$APPLY" -eq 0 ]; then
+  echo
+  echo "Would then:"
+  for o in $OLD_FILES; do [ -e "$VAULT/$o" ] && echo "  remove the v2.1 file $o (it's in the backup)"; done
+  echo "  copy in the v2.2 Templates/, Bases/ and Views/ (replacing files of the same name)"
+  [ -e "$VAULT/Tending.md" ] && echo "  move Tending.md to Views/Tending (v2.1).md (the new one is Views/Tending.md)"
+  echo "  update settings: property types, CSS snippets, new notes go to Inbox/"
+  echo "  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds/ to Inbox/"
+  echo "  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty"
+  echo
+  echo "Dry run: $count notes would change. Nothing was changed. Run again with --apply to migrate (a backup is made first)."
+  exit 0
+fi
+
+for o in $OLD_FILES; do
+  if [ -e "$VAULT/$o" ]; then rm -f "$VAULT/$o" && say "REMOVED $o (kept in the backup)"; fi
+done
+mkdir -p "$VAULT/Templates" "$VAULT/Bases" "$VAULT/Views"
+cp -R "$NEW/Templates/." "$VAULT/Templates/"
+cp -R "$NEW/Bases/." "$VAULT/Bases/"
+if [ -e "$VAULT/Tending.md" ]; then
+  mv -n "$VAULT/Tending.md" "$VAULT/Views/Tending (v2.1).md" && say "MOVED Tending.md -> Views/Tending (v2.1).md"
+fi
+for v in "$NEW/Views/"*.md; do
+  b="$(basename "$v")"
+  if [ -e "$VAULT/Views/$b" ]; then say "LEFT Views/$b (already there)"; else cp "$v" "$VAULT/Views/$b"; fi
+done
+say "INSTALLED v2.2 Templates, Bases and Views"
+
+mkdir -p "$VAULT/.obsidian/snippets"
+cp "$NEW/.obsidian/snippets/"*.css "$VAULT/.obsidian/snippets/"
+cp "$NEW/.obsidian/types.json" "$VAULT/.obsidian/types.json"
+if [ -f "$VAULT/.obsidian/app.json" ] && grep -q '"newFileFolderPath"' "$VAULT/.obsidian/app.json"; then
+  sed 's/"newFileFolderPath":[ ]*"[^"]*"/"newFileFolderPath": "Inbox"/' "$VAULT/.obsidian/app.json" > "$WORK/app.json" \
+    && cat "$WORK/app.json" > "$VAULT/.obsidian/app.json"
+  say "SETTINGS new notes now go to Inbox/"
+else
+  say "SETTINGS couldn't set the new-notes folder: set it by hand (Settings > Files and links > Default location for new notes: Inbox)"
+fi
+say "SETTINGS property types and CSS snippets updated"
+
+for d in Inbox Trees Shoots Leaves Reference; do mkdir -p "$VAULT/$d"; done
+bash "$SCRIPT_DIR/sort-notes.sh" "$VAULT" --apply | while IFS= read -r l; do say "$l"; done
+# Whatever is left in Seeds/ is untyped (or of an unknown type): it goes to the inbox.
+if [ -d "$VAULT/Seeds" ]; then
+  for s in "$VAULT/Seeds/"*.md; do
+    [ -e "$s" ] || continue
+    b="$(basename "$s")"
+    if [ -e "$VAULT/Inbox/$b" ]; then say "LEFT Seeds/$b (a note of that name is already in Inbox/)"
+    else mv -n "$s" "$VAULT/Inbox/$b" && say "MOVED Seeds/$b -> Inbox/$b"; fi
+  done
+fi
+
+
+for d in Seeds Tasks Branches; do
+  if [ -d "$VAULT/$d" ] && rmdir "$VAULT/$d" 2>/dev/null; then say "REMOVED empty folder $d/"; fi
+done
+
+say ""
+say "Migrated: $count notes changed. Backup: $BACKUP"
+say "Next: open the vault, open Views/Tending, and check Odd notes. Log: $LOG"

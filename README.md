@@ -2,56 +2,45 @@
 
 Obsidian templates for the Almanac: tending life and work for balance, not productivity.
 
-A hand-run Obsidian system for noticing where attention goes across the lasting areas of life and work. It tracks Tasks and Shoots, shows how they relate to the areas of life you care about, and nudges you to reflect, so your choices about where time and attention go are more conscious. It is a manual system first: everything works by hand, on desktop and mobile. Core Obsidian only: Templates and Bases, no community plugins.
+A hand-run Obsidian system for noticing where attention goes across the lasting areas of life and work. It holds the areas of life you care about, the projects and actions that feed them, and nudges you to look in on each of them from time to time, so your choices about where time and attention go are more conscious. It is a manual system first: everything works by hand, on desktop and phone. Core Obsidian only: Templates and Bases, no community plugins.
 
-- `SETUP.md`: install, daily use, and moving a v2.0 vault onto v2.1
-- `Templates/`: one per kind of note (Seed, Task, Shoot, Branch, Tree) and one per state (Active, Dormant, Blocked, Done, Pruned)
-- `Bases/`: the views (Seeds, Tasks, Shoots, Branches, Trees), embedded by name
-- `Tending.md`: the daily Tending page
-- `obsidian-config/`: property types and two CSS snippets that hide the config folders (`Templates/`, `Bases/`), one each
-- `examples/`: a dummy Seed, Tasks, Shoot, Branches and Tree, to see the views working
+**This branch (`prototype-2.2`) is the v2.2 prototype**: a trial of a simpler shape, not yet a release. `main` is still v2.1.
 
-**This repo holds templates, views and documentation only. Nothing personal or work-related, ever; examples are dummies with generic names.**
+- `vault/`: a ready-to-open vault (settings included). Templates, views and the views pages.
+- `scripts/`: `sort-notes` files notes into folders by kind; `migrate-2.1-to-2.2` moves a v2.1 vault onto this prototype. Each comes as `.sh` (Mac) and `.ps1` (Windows).
+- `SETUP.md`: opening the vault, daily use, and migrating a v2.1 vault.
 
-Versions are git tags: `2.0` (first prototype), `2.1` (from its feedback), `2.2` (after the retro). v2.1 is a trial: its words and rules may change at v2.2.
+**This repo holds templates, views, scripts and documentation only. Nothing personal or work-related, ever; examples are generic.**
 
-## Words (v2.1 trial)
+Versions are git tags: `2.0` (first prototype), `2.1` (from its feedback), `2.2` (after the retro, once this prototype passes).
 
-| Kind | What it is | Time horizon | Looked at in |
-| --- | --- | --- | --- |
-| **Tree** | An area of life that needs regular care and attention to thrive and grow (Health, Work, Family) | Life-long | Visits, Seasonal walks |
-| **Branch** | A lasting theme that grows a Tree (Parenting on Family, Pensions on Finance) | Years to decades | Visits |
-| **Shoot** | A short, focused effort that grows a Branch, or stands alone | Days to months | Tending |
-| **Task** | A concrete action for a Shoot, or standing alone | Minutes to hours | Tending |
-| **Seed** | Anything captured but not yet given a place | Until sorted | Tending |
+## Words (v2.2 prototype)
 
-- **Loose Task / Loose Shoot**: a Task with no Shoot, a Shoot with no Branch. Placed deliberately nowhere; not a Seed.
-- **Roots**: on a Tree, why it matters: the foundations that keep it healthy and stable. Branches are growth; Roots are foundations.
-- **North Stars**: on a Tree or Branch, the direction it is growing in. Not goals with an end; those are Shoots.
-- **Tree Remark**: a dated line or two written on a Visit: how's it going here?
-- **Note**: anything kept for its own sake, in `Reference/`.
+| Kind | What it is | Example |
+| --- | --- | --- |
+| **Tree** | Something that lasts and needs care: an area of life, at any size. Trees can sit under other Trees. | Family, Holidays, Pensions, a work stream |
+| **Shoot** | Something that ends: a project. | Plan a summer holiday |
+| **Leaf** | A single action. Leaves feed Shoots; Shoots feed Trees. | Book the ferry |
+| **Reference** | Kept to be found, never tended. | A recipe |
 
-### What links to what
+The question when sorting a note: does it last (Tree), does it end (Shoot), is it one action (Leaf), or is it just for keeping (Reference)?
 
-| | No link | Shoot | Branch | Tree |
-| --- | --- | --- | --- | --- |
-| Task | allowed | allowed | no | no |
-| Shoot | allowed | no | allowed | no |
-| Branch | no | no | no | required |
-| Tree | (top) | no | no | no |
-
-A Shoot names only its Branch; its Tree is read through the Branch.
+- **Parents**: every note names its parent or parents in `parents`. A Tree can have several parent Trees (Holidays under Family and Leisure) or none. A Shoot or Leaf names a Tree or Shoot, or nothing (a Loose Leaf). Links go from child to parent, once, when you sort the note.
+- **Inbox**: any note with no `type`. New notes land in `Inbox/`. Sorting a note = giving it a type (and parents). `sort-notes` then files it into its folder; until it runs, nothing breaks, because the views go by `type`.
+- **Visit**: looking properly at one note, of any kind. **Tending**: going through the views and deciding what to Visit and what to do.
+- **`next_visit_on`**: the one date. On a Tree, when a Visit is due; on a Dormant Shoot or Leaf, when to wake it. A passed date shows the note in "Due a look"; it never changes the state.
+- **Visit log**: dated lines on a Tree, written on a Visit, newest first.
 
 ### States
 
-- **Tasks and Shoots**: Active (working on it now), Dormant (exists, not being worked on now: resting or not started; new ones start here), Blocked, Done, Pruned.
-- **Trees**: Healthy, Thirsty, Overwatered, Uneven, Dormant.
-- **Branches**: Healthy, Thirsty, Overwatered, Dormant, Pruned.
-- **Pruned** is a soft delete, on Tasks, Shoots and Branches: the note stays, out of the everyday views, until a clean-up decides what to keep and deletes the rest.
-- Done and Pruned stamp `finished_on`.
+| State | Tree | Shoot | Leaf | Means |
+| --- | --- | --- | --- | --- |
+| Healthy | yes | | | getting the right attention (set on a Visit) |
+| Thirsty | yes | | | getting too little |
+| Drowning | yes | | | getting too much (on trial; was Overwatered) |
+| Active | | yes | yes | being worked on; new Shoots and Leaves start here |
+| Done | | yes | yes | finished (stamps `finished_on`) |
+| Dormant | yes | yes | yes | resting on purpose, maybe with a date to wake |
+| Pruned | yes | yes | yes | let go: a soft delete (stamps `finished_on`) |
 
-### Rhythms
-
-- **Tending**: daily, about 5 minutes, plus through the day: Seeds, Active Shoots, Tasks.
-- **Visit**: weekly, 15 to 30 minutes, one Tree and maybe a Branch or two. Trees and Branches only, no Shoots or Tasks.
-- **Seasonal walk**: about an hour, every Tree.
+Any state template can be put on any note. The **Odd notes** view at the bottom of Tending lists anything that doesn't fit (a Tree that's Done, a Leaf that's Thirsty, a note with no state, an unknown type), so you don't have to remember the rules. Reference has no state.

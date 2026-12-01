@@ -1,0 +1,13 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - '!file.inFolder("Templates")'
+    - '!file.inFolder("Views")'
+    - type.isEmpty()
+views:
+  - type: list
+    name: Inbox
+    order: [file.name]
+    sort:
+      - property: file.ctime
+        direction: ASC

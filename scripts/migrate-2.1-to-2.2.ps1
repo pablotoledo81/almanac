@@ -1,0 +1,273 @@
+# Almanac: move a v2.1 vault onto the v2.2 prototype. (Windows PowerShell 5.1 or later.)
+# The same rules as migrate-2.1-to-2.2.sh (the Mac version); see that file for the full list.
+#
+#   powershell -ExecutionPolicy Bypass -File migrate-2.1-to-2.2.ps1 -Vault "C:\path\to\vault"          dry run
+#   powershell -ExecutionPolicy Bypass -File migrate-2.1-to-2.2.ps1 -Vault "C:\path\to\vault" -Apply   back up, then migrate
+#
+# Run it from inside the repo checkout (it copies the new templates and views
+# from ..\vault). With -Apply it first copies the whole vault to a folder next
+# to it, "<vault>-backup-v2.1-<date-time>", and writes a log to <vault>\.almanac\logs\.
+
+param(
+  [Parameter(Mandatory = $true)][string]$Vault,
+  [switch]$Apply
+)
+
+$ErrorActionPreference = 'Stop'
+
+if (-not (Test-Path -LiteralPath $Vault -PathType Container)) { Write-Error "No such folder: $Vault"; exit 1 }
+$Vault = (Resolve-Path -LiteralPath $Vault).ProviderPath.TrimEnd('\', '/')
+if (-not (Test-Path -LiteralPath (Join-Path $Vault '.obsidian') -PathType Container)) {
+  Write-Error "Stopping: $Vault has no .obsidian folder, so it doesn't look like a vault."; exit 1
+}
+$New = Join-Path (Split-Path -Parent $PSScriptRoot) 'vault'
+if (-not (Test-Path -LiteralPath (Join-Path $New 'Templates\Leaf.md')) -or -not (Test-Path -LiteralPath (Join-Path $New 'Bases\Leaves.base'))) {
+  Write-Error "Stopping: can't find the v2.2 templates in $New. Run this from the repo's scripts folder."; exit 1
+}
+
+$Utf8 = New-Object System.Text.UTF8Encoding($false)
+$Ts = Get-Date -Format 'yyyyMMdd-HHmmss'
+$Log = $null
+
+function Say([string]$Text) {
+  Write-Output $Text
+  if ($Log) { [System.IO.File]::AppendAllText($Log, $Text + "`n", $Utf8) }
+}
+
+function Unq([string]$s) { return $s.Trim().Replace('"', '').Replace("'", '').Trim() }
+
+# The note rewriter: mirrors the awk program in migrate-2.1-to-2.2.sh, rule for rule.
+function Convert-Note([string]$Path) {
+  $text = [System.IO.File]::ReadAllText($Path, $Utf8)
+  $L = New-Object System.Collections.Generic.List[string]
+  if ($text.Length -gt 0) {
+    $raw = $text -split "`n"
+    $last = $raw.Count
+    if ($text.EndsWith("`n")) { $last = $raw.Count - 1 }
+    for ($i = 0; $i -lt $last; $i++) { $L.Add($raw[$i].TrimEnd("`r")) }
+  }
+  $n = $L.Count
+  $script:changes = New-Object System.Collections.Generic.List[string]
+  $kept = New-Object System.Collections.Generic.List[string]
+  function Note([string]$s) { if (-not $script:changes.Contains($s)) { $script:changes.Add($s) } }
+
+  $e = -1
+  if ($n -ge 1 -and $L[0] -eq '---') {
+    for ($i = 1; $i -lt $n; $i++) { if ($L[$i] -eq '---') { $e = $i; break } }
+  }
+
+  $entries = New-Object System.Collections.Generic.List[object]
+  $type = ''
+  if ($e -gt 0) {
+    for ($i = 1; $i -lt $e; $i++) {
+      if ($L[$i] -match '^[A-Za-z_][A-Za-z0-9_-]*:') {
+        $idx = $L[$i].IndexOf(':')
+        $k = $L[$i].Substring(0, $idx)
+        $v = $L[$i].Substring($idx + 1).Trim()
+        $entries.Add([pscustomobject]@{ Key = $k; Val = $v; Start = $i; End = $i })
+        if ($k -eq 'type') { $type = Unq $v }
+      } elseif ($entries.Count -gt 0) {
+        $entries[$entries.Count - 1].End = $i
+      }
+    }
+  }
+
+  $newtype = $type; $pkey = ''
+  if ($type -eq 'seed')   { $newtype = '';     Note 'Seed -> no type (inbox)' }
+  if ($type -eq 'task')   { $newtype = 'leaf'; $pkey = 'shoot';  Note 'Task -> Leaf' }
+  if ($type -eq 'shoot')  { $pkey = 'branch' }
+  if ($type -eq 'branch') { $newtype = 'tree'; $pkey = 'tree';   Note 'Branch -> Tree' }
+
+  $O = New-Object System.Collections.Generic.List[string]
+  if ($e -gt 0) {
+    $O.Add('---')
+    foreach ($en in $entries) {
+      $k = $en.Key
+      if ($k -eq 'type') {
+        if ($type -eq 'seed') { continue }
+        if ($newtype -ne $type) { $O.Add("type: $newtype"); continue }
+      } elseif ($pkey -ne '' -and $k -eq $pkey) {
+        Note "$k -> parents"
+        if ($en.Val -eq '[]') { $O.Add('parents: []') }
+        elseif ($en.Val -ne '') { $O.Add('parents:'); $O.Add('  - ' + $en.Val) }
+        else { $O.Add('parents:'); for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) } }
+        continue
+      } elseif ($k -eq 'state') {
+        $s = Unq $en.Val
+        if ($s -eq 'Blocked') { $O.Add('state: Dormant'); Note 'Blocked -> Dormant'; $kept.Add('was Blocked'); continue }
+        if ($s -eq 'Overwatered') { $O.Add('state: Drowning'); Note 'Overwatered -> Drowning'; continue }
+      } elseif ($k -eq 'due_on' -or $k -eq 'visited_on' -or $k -eq 'interval_days') {
+        $s = Unq $en.Val
+        Note "$k retired"
+        if ($s -ne '') {
+          if ($k -eq 'due_on') { $kept.Add("due $s") }
+          if ($k -eq 'visited_on') { $kept.Add("last visited $s") }
+          if ($k -eq 'interval_days') { $kept.Add("visit every $s days") }
+        }
+        continue
+      }
+      for ($i = $en.Start; $i -le $en.End; $i++) { $O.Add($L[$i]) }
+    }
+    $O.Add('---')
+    if ($O.Count -eq 2) { $O.Clear(); Note 'empty properties block removed' }
+  }
+
+  $map = @{
+    '![[Tasks.base#For this Shoot]]'       = '![[Leaves.base#On this Shoot]]'
+    '![[Tasks.base#All for this Shoot]]'   = '![[Leaves.base#On this Shoot]]'
+    '![[Tasks.base#Standup]]'              = '![[Leaves.base#Standup]]'
+    '![[Tasks.base#Open]]'                 = '![[Leaves.base#Open]]'
+    '![[Tasks.base#Loose]]'                = '![[Leaves.base#Open]]'
+    '![[Tasks.base#Pruned]]'               = '![[Leaves.base#Finished]]'
+    '![[Seeds.base#Seeds]]'                = '![[Inbox.base#Inbox]]'
+    '![[Trees.base#Trees]]'                = '![[Trees.base#All Trees]]'
+    '![[Branches.base#All Branches]]'      = '![[Trees.base#All Trees]]'
+    '![[Branches.base#Pruned]]'            = '![[Trees.base#Pruned]]'
+    '![[Shoots.base#Dormant and Blocked]]' = '![[Shoots.base#Dormant Shoots]]'
+  }
+  $start = if ($e -gt 0) { $e + 1 } else { 0 }
+  for ($i = $start; $i -lt $n; $i++) {
+    $line = $L[$i]; $t = $line.Trim()
+    if ($t -eq '## Tree Remarks') { $O.Add('## Visit log'); Note 'Tree Remarks -> Visit log'; continue }
+    if ($t -eq '![[Shoots.base#On this Branch]]' -or $t -eq '![[Branches.base#On this Tree]]') {
+      if ($O.Count -gt 0 -and ($O[$O.Count - 1] -eq '## Branches' -or $O[$O.Count - 1] -eq '## Shoots')) { $O.RemoveAt($O.Count - 1) }
+      $O.Add('![[Trees.base#Part of]]'); $O.Add('![[Trees.base#Related Trees]]')
+      $O.Add('![[Shoots.base#On this Tree]]'); $O.Add('![[Leaves.base#On this Tree]]')
+      Note 'views embed updated'; continue
+    }
+    if ($map.ContainsKey($t)) {
+      $r = $map[$t]
+      if ($r -eq '![[Leaves.base#On this Shoot]]' -and $O.Count -gt 0 -and $O[$O.Count - 1] -eq '## Tasks') { $O.RemoveAt($O.Count - 1) }
+      $O.Add($r); Note 'views embed updated'; continue
+    }
+    $O.Add($line)
+  }
+
+  if ($kept.Count -gt 0) {
+    $O.Add('')
+    $O.Add('> Migrated from v2.1: ' + ($kept -join '; ') + '.')
+  }
+
+  return [pscustomobject]@{ Lines = $O; Changes = ($script:changes -join '; '); NewType = $newtype }
+}
+
+$Folders = @{ 'tree' = 'Trees'; 'shoot' = 'Shoots'; 'leaf' = 'Leaves'; 'reference' = 'Reference' }
+$Skip = @('.obsidian', '.trash', '.almanac', 'Templates', 'Bases', '.git')
+
+$Backup = $null
+if ($Apply) {
+  $Backup = "$Vault-backup-v2.1-$Ts"
+  if (Test-Path -LiteralPath $Backup) { Write-Error "Stopping: $Backup already exists."; exit 1 }
+  Write-Output "Backing up the vault to: $Backup"
+  try { Copy-Item -LiteralPath $Vault -Destination $Backup -Recurse -Force }
+  catch { Write-Error "Backup failed; nothing was changed. $_"; exit 1 }
+  $logDir = Join-Path $Vault '.almanac\logs'
+  New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+  $Log = Join-Path $logDir "migrate-$Ts.log"
+  [System.IO.File]::WriteAllText($Log, '', $Utf8)
+  Say "Backup: $Backup"
+}
+
+# 1. Rewrite notes.
+$count = 0
+$files = Get-ChildItem -LiteralPath $Vault -Recurse -Force -File -Filter '*.md'
+foreach ($f in $files) {
+  $rel = $f.FullName.Substring($Vault.Length).TrimStart('\', '/')
+  $parts = $rel -split '[\\/]'
+  if ($parts.Count -gt 1 -and $Skip -contains $parts[0]) { continue }
+  if ($rel -match '(^|[\\/])\.git([\\/]|$)') { continue }
+
+  $res = Convert-Note $f.FullName
+  if ($res.Changes -eq '') { continue }
+  $count++
+  $dir = if ($parts.Count -gt 1) { ($parts[0..($parts.Count - 2)] -join '\') } else { '.' }
+  $where = ''
+  if ($Folders.ContainsKey($res.NewType) -and $dir -ne $Folders[$res.NewType]) {
+    $dest = $Folders[$res.NewType]
+    if (Test-Path -LiteralPath (Join-Path (Join-Path $Vault $dest) $f.Name)) { $where = " (stays put: a note of that name is already in $dest\)" }
+    else { $where = " (then filed into $dest\)" }
+  }
+  if ($res.NewType -eq '' -and $dir -eq 'Seeds') { $where = ' (then moved to Inbox\)' }
+  if ($Apply) {
+    $body = ''
+    if ($res.Lines.Count -gt 0) { $body = ($res.Lines -join "`n") + "`n" }
+    [System.IO.File]::WriteAllText($f.FullName, $body, $Utf8)
+    Say "CHANGED ${rel}: $($res.Changes)$where"
+  } else {
+    Say "WOULD CHANGE ${rel}: $($res.Changes)$where"
+  }
+}
+
+# 2. Install the v2.2 templates, views and settings.
+$OldFiles = @('Templates\Seed.md', 'Templates\Task.md', 'Templates\Branch.md', 'Templates\Blocked.md', 'Bases\Branches.base', 'Bases\Seeds.base', 'Bases\Tasks.base')
+if (-not $Apply) {
+  Write-Output ''
+  Write-Output 'Would then:'
+  foreach ($o in $OldFiles) { if (Test-Path -LiteralPath (Join-Path $Vault $o)) { Write-Output "  remove the v2.1 file $o (it's in the backup)" } }
+  Write-Output '  copy in the v2.2 Templates\, Bases\ and Views\ (replacing files of the same name)'
+  if (Test-Path -LiteralPath (Join-Path $Vault 'Tending.md')) { Write-Output '  move Tending.md to Views\Tending (v2.1).md (the new one is Views\Tending.md)' }
+  Write-Output '  update settings: property types, CSS snippets, new notes go to Inbox\'
+  Write-Output '  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds\ to Inbox\'
+  Write-Output '  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty'
+  Write-Output ''
+  Write-Output "Dry run: $count notes would change. Nothing was changed. Run again with -Apply to migrate (a backup is made first)."
+  exit 0
+}
+
+foreach ($o in $OldFiles) {
+  $p = Join-Path $Vault $o
+  if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force; Say "REMOVED $o (kept in the backup)" }
+}
+foreach ($d in @('Templates', 'Bases', 'Views')) { New-Item -ItemType Directory -Force -Path (Join-Path $Vault $d) | Out-Null }
+Copy-Item -Path (Join-Path $New 'Templates\*') -Destination (Join-Path $Vault 'Templates') -Recurse -Force
+Copy-Item -Path (Join-Path $New 'Bases\*') -Destination (Join-Path $Vault 'Bases') -Recurse -Force
+$oldTending = Join-Path $Vault 'Tending.md'
+$movedTending = Join-Path $Vault 'Views\Tending (v2.1).md'
+if ((Test-Path -LiteralPath $oldTending) -and -not (Test-Path -LiteralPath $movedTending)) {
+  [System.IO.File]::Move($oldTending, $movedTending); Say 'MOVED Tending.md -> Views\Tending (v2.1).md'
+}
+foreach ($v in (Get-ChildItem -LiteralPath (Join-Path $New 'Views') -File -Filter '*.md')) {
+  $dest = Join-Path (Join-Path $Vault 'Views') $v.Name
+  if (Test-Path -LiteralPath $dest) { Say "LEFT Views\$($v.Name) (already there)" } else { Copy-Item -LiteralPath $v.FullName -Destination $dest }
+}
+Say 'INSTALLED v2.2 Templates, Bases and Views'
+
+$snip = Join-Path $Vault '.obsidian\snippets'
+New-Item -ItemType Directory -Force -Path $snip | Out-Null
+Copy-Item -Path (Join-Path $New '.obsidian\snippets\*.css') -Destination $snip -Force
+Copy-Item -LiteralPath (Join-Path $New '.obsidian\types.json') -Destination (Join-Path $Vault '.obsidian\types.json') -Force
+$app = Join-Path $Vault '.obsidian\app.json'
+$appText = if (Test-Path -LiteralPath $app) { [System.IO.File]::ReadAllText($app, $Utf8) } else { '' }
+if ($appText -match '"newFileFolderPath"') {
+  $appText = [regex]::Replace($appText, '"newFileFolderPath":\s*"[^"]*"', '"newFileFolderPath": "Inbox"')
+  [System.IO.File]::WriteAllText($app, $appText, $Utf8)
+  Say 'SETTINGS new notes now go to Inbox\'
+} else {
+  Say "SETTINGS couldn't set the new-notes folder: set it by hand (Settings > Files and links > Default location for new notes: Inbox)"
+}
+Say 'SETTINGS property types and CSS snippets updated'
+
+foreach ($d in @('Inbox', 'Trees', 'Shoots', 'Leaves', 'Reference')) { New-Item -ItemType Directory -Force -Path (Join-Path $Vault $d) | Out-Null }
+
+& (Join-Path $PSScriptRoot 'sort-notes.ps1') -Vault $Vault -Apply | ForEach-Object { Say $_ }
+
+# Whatever is left in Seeds\ is untyped (or of an unknown type): it goes to the inbox.
+$seeds = Join-Path $Vault 'Seeds'
+if (Test-Path -LiteralPath $seeds) {
+  foreach ($s in (Get-ChildItem -LiteralPath $seeds -File -Filter '*.md')) {
+    $dest = Join-Path (Join-Path $Vault 'Inbox') $s.Name
+    if (Test-Path -LiteralPath $dest) { Say "LEFT Seeds\$($s.Name) (a note of that name is already in Inbox\)" }
+    else { [System.IO.File]::Move($s.FullName, $dest); Say "MOVED Seeds\$($s.Name) -> Inbox\$($s.Name)" }
+  }
+}
+
+foreach ($d in @('Seeds', 'Tasks', 'Branches')) {
+  $p = Join-Path $Vault $d
+  if ((Test-Path -LiteralPath $p) -and -not (Get-ChildItem -LiteralPath $p -Force)) {
+    Remove-Item -LiteralPath $p -Force; Say "REMOVED empty folder $d\"
+  }
+}
+
+Say ''
+Say "Migrated: $count notes changed. Backup: $Backup"
+Say "Next: open the vault, open Views\Tending, and check Odd notes. Log: $Log"
