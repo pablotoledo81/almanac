@@ -1,15 +1,22 @@
 # Almanac: move a v2.1 vault onto the v2.2 prototype. (Windows PowerShell 5.1 or later.)
 # The same rules as migrate-2.1-to-2.2.sh (the Mac version); see that file for the full list.
 #
+# Into a new vault (the v2.1 vault is never touched):
+#   powershell -ExecutionPolicy Bypass -File migrate-2.1-to-2.2.ps1 -Vault "C:\old vault" -Destination "C:\new vault"          dry run
+#   powershell -ExecutionPolicy Bypass -File migrate-2.1-to-2.2.ps1 -Vault "C:\old vault" -Destination "C:\new vault" -Apply   copy, then migrate the copy
+# In place:
 #   powershell -ExecutionPolicy Bypass -File migrate-2.1-to-2.2.ps1 -Vault "C:\path\to\vault"          dry run
 #   powershell -ExecutionPolicy Bypass -File migrate-2.1-to-2.2.ps1 -Vault "C:\path\to\vault" -Apply   back up, then migrate
 #
 # Run it from inside the repo checkout (it copies the new templates and views
-# from ..\vault). With -Apply it first copies the whole vault to a folder next
-# to it, "<vault>-backup-v2.1-<date-time>", and writes a log to <vault>\.almanac\logs\.
+# from ..\vault). Into a new vault: the new folder must not exist yet; the
+# script copies the v2.1 vault there and migrates only the copy. In place: it
+# first copies the whole vault to "<vault>-backup-v2.1-<date-time>" next to it.
+# Either way it writes a log to <vault>\.almanac\logs\ in the migrated vault.
 
 param(
   [Parameter(Mandatory = $true)][string]$Vault,
+  [string]$Destination = '',
   [switch]$Apply
 )
 
@@ -19,6 +26,17 @@ if (-not (Test-Path -LiteralPath $Vault -PathType Container)) { Write-Error "No 
 $Vault = (Resolve-Path -LiteralPath $Vault).ProviderPath.TrimEnd('\', '/')
 if (-not (Test-Path -LiteralPath (Join-Path $Vault '.obsidian') -PathType Container)) {
   Write-Error "Stopping: $Vault has no .obsidian folder, so it doesn't look like a vault."; exit 1
+}
+if ($Destination -ne '') {
+  $Destination = $Destination.TrimEnd('\', '/')
+  if (Test-Path -LiteralPath $Destination) { Write-Error "Stopping: $Destination already exists. Give a new folder name; nothing is ever overwritten."; exit 1 }
+  $destParent = Split-Path -Parent $Destination
+  if ($destParent -eq '') { $destParent = (Get-Location).ProviderPath }
+  if (-not (Test-Path -LiteralPath $destParent -PathType Container)) { Write-Error "Stopping: the folder $destParent doesn't exist."; exit 1 }
+  $Destination = Join-Path (Resolve-Path -LiteralPath $destParent).ProviderPath (Split-Path -Leaf $Destination)
+  if ($Destination.StartsWith($Vault + '\', [System.StringComparison]::OrdinalIgnoreCase) -or $Destination.StartsWith($Vault + '/', [System.StringComparison]::OrdinalIgnoreCase)) {
+    Write-Error "Stopping: the new vault can't be inside the old one."; exit 1
+  }
 }
 $New = Join-Path (Split-Path -Parent $PSScriptRoot) 'vault'
 if (-not (Test-Path -LiteralPath (Join-Path $New 'Templates\Leaf.md')) -or -not (Test-Path -LiteralPath (Join-Path $New 'Bases\Leaves.base'))) {
@@ -155,7 +173,22 @@ $Folders = @{ 'tree' = 'Trees'; 'shoot' = 'Shoots'; 'leaf' = 'Leaves'; 'referenc
 $Skip = @('.obsidian', '.trash', '.almanac', 'Templates', 'Bases', '.git')
 
 $Backup = $null
-if ($Apply) {
+$Source = $null
+if ($Apply -and $Destination -ne '') {
+  Write-Output "Copying the v2.1 vault to: $Destination"
+  try { Copy-Item -LiteralPath $Vault -Destination $Destination -Recurse -Force }
+  catch {
+    if (Test-Path -LiteralPath $Destination) { Remove-Item -LiteralPath $Destination -Recurse -Force }
+    Write-Error "Copy failed; the v2.1 vault was not touched. $_"; exit 1
+  }
+  $Source = $Vault
+  $Vault = $Destination
+  $logDir = Join-Path $Vault '.almanac\logs'
+  New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+  $Log = Join-Path $logDir "migrate-$Ts.log"
+  [System.IO.File]::WriteAllText($Log, '', $Utf8)
+  Say "Migrating a copy of $Source (left untouched) into $Vault"
+} elseif ($Apply) {
   $Backup = "$Vault-backup-v2.1-$Ts"
   if (Test-Path -LiteralPath $Backup) { Write-Error "Stopping: $Backup already exists."; exit 1 }
   Write-Output "Backing up the vault to: $Backup"
@@ -210,7 +243,11 @@ if (-not $Apply) {
   Write-Output '  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds\ to Inbox\'
   Write-Output '  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty'
   Write-Output ''
-  Write-Output "Dry run: $count notes would change. Nothing was changed. Run again with -Apply to migrate (a backup is made first)."
+  if ($Destination -ne '') {
+    Write-Output "Dry run: $count notes would change, in a copy at $Destination. Nothing was changed. Run again with -Apply to make the copy and migrate it."
+  } else {
+    Write-Output "Dry run: $count notes would change. Nothing was changed. Run again with -Apply to migrate (a backup is made first)."
+  }
   exit 0
 }
 
@@ -269,5 +306,6 @@ foreach ($d in @('Seeds', 'Tasks', 'Branches')) {
 }
 
 Say ''
-Say "Migrated: $count notes changed. Backup: $Backup"
+if ($Backup) { Say "Migrated: $count notes changed. Backup: $Backup" }
+else { Say "Migrated: $count notes changed in $Vault. The v2.1 vault is untouched: $Source" }
 Say "Next: open the vault, open Views\Tending, and check Odd notes. Log: $Log"

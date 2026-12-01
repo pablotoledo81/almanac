@@ -52,11 +52,17 @@ Best run when the phone isn't editing (iCloud).
 
 ## 6. Moving a v2.1 vault onto the prototype
 
+Two ways. **Into a new vault** (recommended): the script copies the v2.1 vault to a new folder and migrates only the copy; the v2.1 vault is never touched, so it stays as it was to compare with or go back to. **In place**: the vault keeps its name and is migrated where it stands, after a full backup copy is made next to it.
+
 1. **Quit Obsidian** on every device that has this vault open (phone too: iCloud mustn't sync half a migration). Confirm the vault's full path.
-2. **Dry run**: Mac `bash migrate-2.1-to-2.2.sh "<vault path>"`; Windows `powershell -ExecutionPolicy Bypass -File migrate-2.1-to-2.2.ps1 -Vault "<vault path>"`. Read the list: every note it would change, and how.
-3. **Apply**: the same with `--apply` / `-Apply`. It copies the whole vault to `<vault>-backup-v2.1-<date-time>` next to it first, then migrates, and logs everything to `<vault>/.almanac/logs/`.
-4. Open the vault: `Views/Tending` → check **Odd notes** (anything the script couldn't map, such as a Tree still "Uneven") and the **Inbox** (your old Seeds).
-5. Happy? Delete the backup folder whenever you like.
+2. **Dry run** (shows every note it would change, and how; changes nothing):
+   - Into a new vault, Mac: `bash migrate-2.1-to-2.2.sh "<v2.1 vault path>" "<new vault path>"`
+   - Into a new vault, Windows: `powershell -ExecutionPolicy Bypass -File migrate-2.1-to-2.2.ps1 -Vault "<v2.1 vault path>" -Destination "<new vault path>"`
+   - In place: the same without the new vault path / `-Destination`.
+   The new vault's folder must not exist yet: the script never overwrites anything. For iCloud, put it next to the old one in `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`, with a new name.
+3. **Apply**: the same with `--apply` / `-Apply`. Into a new vault: it copies, then migrates the copy. In place: it copies the whole vault to `<vault>-backup-v2.1-<date-time>` next to it first, then migrates. Either way the log is in the migrated vault's `.almanac/logs/`.
+4. Open the migrated vault (a new vault: Obsidian → Open folder as vault): `Views/Tending` → check **Odd notes** (anything the script couldn't map, such as a Tree still "Uneven") and the **Inbox** (your old Seeds).
+5. Happy? Delete the old vault or the backup folder whenever you like.
 
 What it does: Seed → no type (back in the inbox); Task → Leaf; Branch → Tree; `shoot`/`branch`/`tree` → `parents`; Blocked → Dormant; Overwatered → Drowning; `due_on`, `visited_on`, `interval_days` retired, with any value written at the end of the note ("Migrated from v2.1: …"), so nothing is lost; old view embeds swapped for the new ones; `## Tree Remarks` → `## Visit log`; the v2.1-only templates and views removed (they're in the backup); the v2.2 Templates, Bases and Views installed; new notes → `Inbox/`; every typed note filed into its folder.
 

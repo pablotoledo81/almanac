@@ -1,13 +1,18 @@
 #!/bin/bash
 # Almanac: move a v2.1 vault onto the v2.2 prototype.
 #
+# Into a new vault (the v2.1 vault is never touched):
+#   ./migrate-2.1-to-2.2.sh "/path/to/v2.1 vault" "/path/to/new v2.2 vault"            dry run
+#   ./migrate-2.1-to-2.2.sh "/path/to/v2.1 vault" "/path/to/new v2.2 vault" --apply    copy, then migrate the copy
+# In place:
 #   ./migrate-2.1-to-2.2.sh "/path/to/vault"            dry run: shows every change, changes nothing
 #   ./migrate-2.1-to-2.2.sh "/path/to/vault" --apply    backs the vault up, then migrates it
 #
 # Run it from inside the repo checkout (it copies the new templates and views
-# from ../vault). With --apply it first copies the whole vault to a folder next
-# to it, "<vault>-backup-v2.1-<date-time>", and writes a log to
-# <vault>/.almanac/logs/.
+# from ../vault). Into a new vault: the new folder must not exist yet; the
+# script copies the v2.1 vault there and migrates only the copy. In place: it
+# first copies the whole vault to "<vault>-backup-v2.1-<date-time>" next to it.
+# Either way it writes a log to <vault>/.almanac/logs/ in the migrated vault.
 #
 # What it changes, in each note's properties:
 #   Seed      -> no type (it's in the inbox again)
@@ -27,13 +32,20 @@
 
 set -u
 
-VAULT="${1:-}"
-MODE="${2:-}"
+VAULT=""; DEST=""; MODE=""
+for a in "$@"; do
+  case "$a" in
+    --apply) MODE="--apply" ;;
+    --*) echo "Unknown option: $a (only --apply is allowed)" >&2; exit 1 ;;
+    *) if [ -z "$VAULT" ]; then VAULT="$a"; elif [ -z "$DEST" ]; then DEST="$a"
+       else echo "Too many paths: give the v2.1 vault, and optionally a new folder for the v2.2 vault." >&2; exit 1; fi ;;
+  esac
+done
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 NEW="$SCRIPT_DIR/../vault"
 
 if [ -z "$VAULT" ] || [ ! -d "$VAULT" ]; then
-  echo "Usage: $0 \"/path/to/vault\" [--apply]" >&2
+  echo "Usage: $0 \"/path/to/v2.1 vault\" [\"/path/to/new v2.2 vault\"] [--apply]" >&2
   exit 1
 fi
 if [ ! -d "$VAULT/.obsidian" ]; then
@@ -44,11 +56,15 @@ if [ ! -f "$NEW/Templates/Leaf.md" ] || [ ! -f "$NEW/Bases/Leaves.base" ]; then
   echo "Stopping: can't find the v2.2 templates in $NEW. Run this from the repo's scripts folder." >&2
   exit 1
 fi
-if [ -n "$MODE" ] && [ "$MODE" != "--apply" ]; then
-  echo "Unknown option: $MODE (only --apply is allowed)" >&2
-  exit 1
-fi
 VAULT="$(cd "$VAULT" && pwd)"
+if [ -n "$DEST" ]; then
+  DEST="${DEST%/}"
+  if [ -e "$DEST" ]; then echo "Stopping: $DEST already exists. Give a new folder name; nothing is ever overwritten." >&2; exit 1; fi
+  DEST_PARENT="$(dirname "$DEST")"
+  if [ ! -d "$DEST_PARENT" ]; then echo "Stopping: the folder $DEST_PARENT doesn't exist." >&2; exit 1; fi
+  DEST="$(cd "$DEST_PARENT" && pwd)/$(basename "$DEST")"
+  case "$DEST/" in "$VAULT"/*) echo "Stopping: the new vault can't be inside the old one." >&2; exit 1 ;; esac
+fi
 APPLY=0
 [ "$MODE" = "--apply" ] && APPLY=1
 
@@ -179,7 +195,17 @@ folder_for() {
   esac
 }
 
-if [ "$APPLY" -eq 1 ]; then
+BACKUP=""
+if [ "$APPLY" -eq 1 ] && [ -n "$DEST" ]; then
+  echo "Copying the v2.1 vault to: $DEST"
+  cp -R "$VAULT" "$DEST" || { echo "Copy failed; the v2.1 vault was not touched." >&2; rm -rf "$DEST"; exit 1; }
+  SOURCE="$VAULT"
+  VAULT="$DEST"
+  mkdir -p "$VAULT/.almanac/logs"
+  LOG="$VAULT/.almanac/logs/migrate-$TS.log"
+  : > "$LOG"
+  say "Migrating a copy of $SOURCE (left untouched) into $VAULT"
+elif [ "$APPLY" -eq 1 ]; then
   BACKUP="$VAULT-backup-v2.1-$TS"
   if [ -e "$BACKUP" ]; then echo "Stopping: $BACKUP already exists." >&2; exit 1; fi
   echo "Backing up the vault to: $BACKUP"
@@ -230,7 +256,11 @@ if [ "$APPLY" -eq 0 ]; then
   echo "  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds/ to Inbox/"
   echo "  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty"
   echo
-  echo "Dry run: $count notes would change. Nothing was changed. Run again with --apply to migrate (a backup is made first)."
+  if [ -n "$DEST" ]; then
+    echo "Dry run: $count notes would change, in a copy at $DEST. Nothing was changed. Run again with --apply to make the copy and migrate it."
+  else
+    echo "Dry run: $count notes would change. Nothing was changed. Run again with --apply to migrate (a backup is made first)."
+  fi
   exit 0
 fi
 
@@ -279,5 +309,6 @@ for d in Seeds Tasks Branches; do
 done
 
 say ""
-say "Migrated: $count notes changed. Backup: $BACKUP"
+if [ -n "$BACKUP" ]; then say "Migrated: $count notes changed. Backup: $BACKUP"
+else say "Migrated: $count notes changed in $VAULT. The v2.1 vault is untouched: $SOURCE"; fi
 say "Next: open the vault, open Views/Tending, and check Odd notes. Log: $LOG"
