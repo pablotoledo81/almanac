@@ -206,6 +206,11 @@ if [ "$APPLY" -eq 1 ] && [ -n "$DEST" ]; then
   : > "$LOG"
   say "Migrating a copy of $SOURCE (left untouched) into $VAULT"
 elif [ "$APPLY" -eq 1 ]; then
+  echo "No new vault was given, so this will migrate $VAULT IN PLACE"
+  echo "(after copying it to $VAULT-backup-v2.1-$TS)."
+  printf "Migrate this vault in place? Type y to go ahead: "
+  read -r answer
+  if [ "$answer" != "y" ] && [ "$answer" != "Y" ]; then echo "Stopped. Nothing was changed."; exit 1; fi
   BACKUP="$VAULT-backup-v2.1-$TS"
   if [ -e "$BACKUP" ]; then echo "Stopping: $BACKUP already exists." >&2; exit 1; fi
   echo "Backing up the vault to: $BACKUP"

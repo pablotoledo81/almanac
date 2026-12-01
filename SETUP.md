@@ -58,7 +58,7 @@ Two ways. **Into a new vault** (recommended): the script copies the v2.1 vault t
 2. **Dry run** (shows every note it would change, and how; changes nothing):
    - Into a new vault, Mac: `bash migrate-2.1-to-2.2.sh "<v2.1 vault path>" "<new vault path>"`
    - Into a new vault, Windows: `powershell -ExecutionPolicy Bypass -File migrate-2.1-to-2.2.ps1 -Vault "<v2.1 vault path>" -Destination "<new vault path>"`
-   - In place: the same without the new vault path / `-Destination`.
+   - In place: the same without the new vault path / `-Destination`. With `--apply` / `-Apply` it asks you to type `y` first.
    The new vault's folder must not exist yet: the script never overwrites anything. For iCloud, put it next to the old one in `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`, with a new name.
 3. **Apply**: the same with `--apply` / `-Apply`. Into a new vault: it copies, then migrates the copy. In place: it copies the whole vault to `<vault>-backup-v2.1-<date-time>` next to it first, then migrates. Either way the log is in the migrated vault's `.almanac/logs/`.
 4. Open the migrated vault (a new vault: Obsidian → Open folder as vault): `Views/Tending` → check **Odd notes** (anything the script couldn't map, such as a Tree still "Uneven") and the **Inbox** (your old Seeds).

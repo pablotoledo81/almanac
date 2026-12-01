@@ -22,7 +22,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-if (-not (Test-Path -LiteralPath $Vault -PathType Container)) { Write-Error "No such folder: $Vault"; exit 1 }
+if (-not (Test-Path -LiteralPath $Vault -PathType Container)) { Write-Error "No such folder: [$Vault] (check for a trailing backslash before the closing quote, or doubled quotes)"; exit 1 }
 $Vault = (Resolve-Path -LiteralPath $Vault).ProviderPath.TrimEnd('\', '/')
 if (-not (Test-Path -LiteralPath (Join-Path $Vault '.obsidian') -PathType Container)) {
   Write-Error "Stopping: $Vault has no .obsidian folder, so it doesn't look like a vault."; exit 1
@@ -189,6 +189,10 @@ if ($Apply -and $Destination -ne '') {
   [System.IO.File]::WriteAllText($Log, '', $Utf8)
   Say "Migrating a copy of $Source (left untouched) into $Vault"
 } elseif ($Apply) {
+  Write-Output "No -Destination was given, so this will migrate $Vault IN PLACE"
+  Write-Output "(after copying it to $Vault-backup-v2.1-$Ts)."
+  $answer = Read-Host 'Migrate this vault in place? Type y to go ahead'
+  if ($answer -ne 'y') { Write-Output 'Stopped. Nothing was changed.'; exit 1 }
   $Backup = "$Vault-backup-v2.1-$Ts"
   if (Test-Path -LiteralPath $Backup) { Write-Error "Stopping: $Backup already exists."; exit 1 }
   Write-Output "Backing up the vault to: $Backup"

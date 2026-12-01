@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-if (-not (Test-Path -LiteralPath $Vault -PathType Container)) { Write-Error "No such folder: $Vault"; exit 1 }
+if (-not (Test-Path -LiteralPath $Vault -PathType Container)) { Write-Error "No such folder: [$Vault] (check for a trailing backslash before the closing quote, or doubled quotes)"; exit 1 }
 $Vault = (Resolve-Path -LiteralPath $Vault).ProviderPath.TrimEnd('\', '/')
 if (-not (Test-Path -LiteralPath (Join-Path $Vault '.obsidian') -PathType Container)) {
   Write-Error "Stopping: $Vault has no .obsidian folder, so it doesn't look like a vault."; exit 1
