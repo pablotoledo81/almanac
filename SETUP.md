@@ -25,13 +25,13 @@ On GitHub, switch to the `prototype-2.2` branch, then **Code → Download ZIP** 
 - **Dates**: set `visit_due` when you want a nudge: a Tree's next Visit, or when to wake a Dormant Shoot or Leaf. When it passes, the note shows under "Due a look".
 - **Layouts**: a big Tree or Shoot that wants headings: Ctrl+T → `Layouts/…` (Big Tree, Small Tree, Shoot, Leaf). Delete what you don't need. They're suggestions, not rules.
 - **Tending** (`Views/Tending`): Due a look, Inbox, Active Shoots, Odd notes. Other pages: `Standup` (work: open Leaves plus those finished since the last working day, by parent), `Leaves` (open Leaves by parent), `Trees` (every Tree, next Visit first), `Parked` (Dormant Shoots and Leaves).
-- **Visit**: open the note. On a Tree: look over Related Trees (cards, with "Visit due" on any that are due), Shoots and Open Leaves (lists); its parents are in the properties panel; set its health state; add a line at the top of the Visit log (`- 2026-12-01 · Thirsty · one hobby getting all the time`); set `visit_due`.
+- **Visit**: open the note. On a Tree: look over Related Trees and Shoots (cards with a coloured state badge, plus "Visit due" or "Due a look" only when a date has passed), and Open Leaves (a list); its parents are in the properties panel; set its health state; add a line at the top of the Visit log (`- 2026-12-01 · Thirsty · one hobby getting all the time`); set `visit_due`.
 
 ## 4. First check (10 min): what to look for, and note anything odd in the friction log
 
 Make a Tree "Example A", a Tree "Example B" with `parents` = Example A, a Shoot with `parents` = Example B, and a Leaf with `parents` = the Shoot.
-- Example A shows Example B as a card under **Related Trees**, with no toolbar above it. Set Example B's `visit_due` in the past: its card shows **Visit due**.
-- The Shoot shows on Example B **and on Example A** (a grandchild, followed by Example B in its line). If that view errors or is slow on the phone, say so: grandchild Shoots get dropped rather than engineered.
+- Example A shows Example B as a card under **Related Trees**, with no toolbar above it. Its state shows as a coloured badge (needs Obsidian 1.10.3 or later; if you see raw `<span …>` text or plain words, say so). Set Example B's `visit_due` in the past: its card shows **Visit due**; clear it and the flag goes.
+- The Shoot shows on Example B **and on Example A** (a grandchild: its card says "via Example B"). If that view errors or is slow on the phone, say so: grandchild Shoots get dropped rather than engineered.
 - The Leaf shows on the Shoot; on `Standup` and `Leaves` under its parent.
 - Put Thirsty on the Leaf: it appears under Odd notes on Tending. Put Active back: it goes.
 - Set a `visit_due` in the past on any note: it appears under Due a look.

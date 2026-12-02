@@ -1,5 +1,6 @@
 formulas:
   due: 'if(!visit_due.isEmpty() && visit_due <= today(), "Visit due", "")'
+  badge: 'html(if(state.isEmpty(), "", "<span class=alm-s-" + state.lower() + ">" + escapeHTML(state) + "</span>") + if(formula.due != "", "<span class=alm-flag>Visit due</span>", ""))'
 filters:
   and:
     - '!file.inFolder("Templates")'
@@ -21,7 +22,7 @@ views:
       and:
         - file.hasLink(this.file)
         - 'state != "Pruned"'
-    order: [file.name, state, formula.due]
+    order: [file.name, formula.badge]
     sort:
       - property: file.name
         direction: ASC

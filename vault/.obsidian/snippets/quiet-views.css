@@ -8,3 +8,36 @@
 .cm-embed-block:has(.bases-embed[alt~="no-toolbar"]) > .edit-block-button {
   display: none;
 }
+
+/* Cards in these views: no property labels ("state", "badge"). */
+.bases-embed[alt~="no-toolbar"] .bases-cards-label {
+  display: none;
+}
+
+/* State badges, drawn by the views' `badge` formula (html()).
+   If an update breaks this, states show as plain text. */
+[class^="alm-s-"] {
+  display: inline-block;
+  padding: 0 0.6em;
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.6;
+  margin-right: 0.4em;
+  background: rgba(var(--mono-rgb-100), 0.08);
+  color: var(--text-muted);
+}
+.alm-s-healthy  { background: rgba(var(--color-green-rgb), 0.15);  color: var(--color-green); }
+.alm-s-thirsty  { background: rgba(var(--color-orange-rgb), 0.15); color: var(--color-orange); }
+.alm-s-drowning { background: rgba(var(--color-red-rgb), 0.15);    color: var(--color-red); }
+.alm-s-active   { background: rgba(var(--color-blue-rgb), 0.15);   color: var(--color-blue); }
+.alm-s-done     { background: rgba(var(--color-purple-rgb), 0.15); color: var(--color-purple); }
+/* Dormant and Pruned keep the plain grey. */
+.alm-flag {
+  font-size: var(--font-ui-smaller);
+  color: var(--color-orange);
+  margin-right: 0.4em;
+}
+.alm-via {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
