@@ -15,13 +15,13 @@ views:
     sort:
       - property: file.name
         direction: ASC
-  - type: table
+  - type: cards
     name: Related Trees
     filters:
       and:
         - file.hasLink(this.file)
         - 'state != "Pruned"'
-    order: [file.name, state, formula.due, visit_due]
+    order: [file.name, state, formula.due]
     sort:
       - property: file.name
         direction: ASC

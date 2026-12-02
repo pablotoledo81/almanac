@@ -90,6 +90,10 @@ read -r -d '' REWRITE <<'AWK'
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
 function unq(s) { s = trim(s); gsub(/"/, "", s); gsub(q, "", s); return trim(s) }
 function note(s) { if (index("; " changes "; ", "; " s "; ") == 0) changes = changes (changes == "" ? "" : "; ") s }
+function section(head, embed) {
+  if (out > 0 && O[out] != "") O[++out] = ""
+  O[++out] = head; O[++out] = embed
+}
 function keep(s) { kept = kept (kept == "" ? "" : "; ") s }
 { sub(/\r$/, ""); L[++n] = $0 }
 END {
@@ -166,18 +170,23 @@ END {
   }
 
   # Body: swap the old embeds for the new ones.
-  tree1 = "![[Trees.base#Part of]]"
-  tree2 = "![[Trees.base#Related Trees]]"
-  tree3 = "![[Shoots.base#On this Tree]]"
-  tree4 = "![[Leaves.base#On this Tree]]"
+  # A Tree's views: headed sections, embedded with |no-toolbar (quiet-views.css).
+  # 2.2 notes with the first layout (Part of + four bare embeds) are updated too.
+  rt = "![[Trees.base#Related Trees|no-toolbar]]"
+  sh = "![[Shoots.base#On this Tree|no-toolbar]]"
+  lv = "![[Leaves.base#On this Tree|no-toolbar]]"
   for (i = (e > 0 ? e + 1 : 1); i <= n; i++) {
     line = L[i]; t = trim(line)
     if (t == "## Tree Remarks") { O[++out] = "## Visit log"; note("Tree Remarks -> Visit log"); continue }
     if (t == "![[Shoots.base#On this Branch]]" || t == "![[Branches.base#On this Tree]]") {
       if (out > 0 && (O[out] == "## Branches" || O[out] == "## Shoots")) out--
-      O[++out] = tree1; O[++out] = tree2; O[++out] = tree3; O[++out] = tree4
+      section("## Related Trees", rt); section("## Shoots", sh); section("## Open Leaves", lv)
       note("views embed updated"); continue
     }
+    if (t == "![[Trees.base#Part of]]") { note("Part of view removed"); continue }
+    if (t == "![[Trees.base#Related Trees]]") { section("## Related Trees", rt); note("Tree views tidied"); continue }
+    if (t == "![[Shoots.base#On this Tree]]") { section("## Shoots", sh); note("Tree views tidied"); continue }
+    if (t == "![[Leaves.base#On this Tree]]") { section("## Open Leaves", lv); note("Tree views tidied"); continue }
     r = ""
     if (t == "![[Tasks.base#For this Shoot]]" || t == "![[Tasks.base#All for this Shoot]]") r = "![[Leaves.base#On this Shoot]]"
     if (t == "![[Tasks.base#Standup]]") r = "![[Leaves.base#Standup]]"
@@ -301,6 +310,18 @@ say "INSTALLED v2.2 Templates, Bases and Views"
 
 mkdir -p "$VAULT/.obsidian/snippets"
 cp "$NEW/.obsidian/snippets/"*.css "$VAULT/.obsidian/snippets/"
+AP="$VAULT/.obsidian/appearance.json"
+if [ ! -f "$AP" ]; then
+  cp "$NEW/.obsidian/appearance.json" "$AP"
+elif grep -q '"enabledCssSnippets"' "$AP"; then
+  for sn in hide-templates hide-bases quiet-views; do
+    if ! grep -q "\"$sn\"" "$AP"; then
+      sed "s/\"enabledCssSnippets\":[ ]*\[/&\"$sn\", /; s/, \]/]/" "$AP" > "$WORK/ap.json" && cat "$WORK/ap.json" > "$AP"
+    fi
+  done
+else
+  say "SETTINGS couldn't turn the CSS snippets on: Settings > Appearance > CSS snippets"
+fi
 cp "$NEW/.obsidian/types.json" "$VAULT/.obsidian/types.json"
 if [ -f "$VAULT/.obsidian/app.json" ] && grep -q '"newFileFolderPath"' "$VAULT/.obsidian/app.json"; then
   sed 's/"newFileFolderPath":[ ]*"[^"]*"/"newFileFolderPath": "Inbox"/' "$VAULT/.obsidian/app.json" > "$WORK/app.json" \

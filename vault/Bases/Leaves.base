@@ -19,7 +19,7 @@ views:
     sort:
       - property: formula.stateRank
         direction: ASC
-  - type: table
+  - type: list
     name: On this Tree
     filters:
       and:

@@ -159,16 +159,28 @@ function Convert-Note([string]$Path) {
     '![[Branches.base#Pruned]]'            = '![[Trees.base#Pruned]]'
     '![[Shoots.base#Dormant and Blocked]]' = '![[Shoots.base#Dormant Shoots]]'
   }
+  # A Tree's views: headed sections, embedded with |no-toolbar (quiet-views.css).
+  # 2.2 notes with the first layout (Part of + four bare embeds) are updated too.
+  $rt = '![[Trees.base#Related Trees|no-toolbar]]'
+  $sh = '![[Shoots.base#On this Tree|no-toolbar]]'
+  $lv = '![[Leaves.base#On this Tree|no-toolbar]]'
+  function Section([string]$head, [string]$embed) {
+    if ($O.Count -gt 0 -and $O[$O.Count - 1] -ne '') { $O.Add('') }
+    $O.Add($head); $O.Add($embed)
+  }
   $start = if ($e -gt 0) { $e + 1 } else { 0 }
   for ($i = $start; $i -lt $n; $i++) {
     $line = $L[$i]; $t = $line.Trim()
     if ($t -eq '## Tree Remarks') { $O.Add('## Visit log'); Note 'Tree Remarks -> Visit log'; continue }
     if ($t -eq '![[Shoots.base#On this Branch]]' -or $t -eq '![[Branches.base#On this Tree]]') {
       if ($O.Count -gt 0 -and ($O[$O.Count - 1] -eq '## Branches' -or $O[$O.Count - 1] -eq '## Shoots')) { $O.RemoveAt($O.Count - 1) }
-      $O.Add('![[Trees.base#Part of]]'); $O.Add('![[Trees.base#Related Trees]]')
-      $O.Add('![[Shoots.base#On this Tree]]'); $O.Add('![[Leaves.base#On this Tree]]')
+      Section '## Related Trees' $rt; Section '## Shoots' $sh; Section '## Open Leaves' $lv
       Note 'views embed updated'; continue
     }
+    if ($t -eq '![[Trees.base#Part of]]') { Note 'Part of view removed'; continue }
+    if ($t -eq '![[Trees.base#Related Trees]]') { Section '## Related Trees' $rt; Note 'Tree views tidied'; continue }
+    if ($t -eq '![[Shoots.base#On this Tree]]') { Section '## Shoots' $sh; Note 'Tree views tidied'; continue }
+    if ($t -eq '![[Leaves.base#On this Tree]]') { Section '## Open Leaves' $lv; Note 'Tree views tidied'; continue }
     if ($map.ContainsKey($t)) {
       $r = $map[$t]
       if ($r -eq '![[Leaves.base#On this Shoot]]' -and $O.Count -gt 0 -and $O[$O.Count - 1] -eq '## Tasks') { $O.RemoveAt($O.Count - 1) }
@@ -292,6 +304,23 @@ Say 'INSTALLED v2.2 Templates, Bases and Views'
 $snip = Join-Path $Vault '.obsidian\snippets'
 New-Item -ItemType Directory -Force -Path $snip | Out-Null
 Copy-Item -Path (Join-Path $New '.obsidian\snippets\*.css') -Destination $snip -Force
+$ap = Join-Path $Vault '.obsidian\appearance.json'
+if (-not (Test-Path -LiteralPath $ap)) {
+  Copy-Item -LiteralPath (Join-Path $New '.obsidian\appearance.json') -Destination $ap
+} else {
+  $apText = [System.IO.File]::ReadAllText($ap, $Utf8)
+  if ($apText -match '"enabledCssSnippets"\s*:\s*\[') {
+    foreach ($sn in @('hide-templates', 'hide-bases', 'quiet-views')) {
+      if ($apText -notmatch ('"' + $sn + '"')) {
+        $apText = [regex]::Replace($apText, '("enabledCssSnippets"\s*:\s*\[)', ('$1"' + $sn + '", '))
+        $apText = $apText -replace ',\s*\]', ']'
+      }
+    }
+    [System.IO.File]::WriteAllText($ap, $apText, $Utf8)
+  } else {
+    Say "SETTINGS couldn't turn the CSS snippets on: Settings > Appearance > CSS snippets"
+  }
+}
 Copy-Item -LiteralPath (Join-Path $New '.obsidian\types.json') -Destination (Join-Path $Vault '.obsidian\types.json') -Force
 $app = Join-Path $Vault '.obsidian\app.json'
 $appText = if (Test-Path -LiteralPath $app) { [System.IO.File]::ReadAllText($app, $Utf8) } else { '' }

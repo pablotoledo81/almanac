@@ -1,0 +1,10 @@
+/* Almanac: views embedded with |no-toolbar (e.g. ![[Trees.base#Related Trees|no-toolbar]])
+   show only their results: no toolbar, no view name or count, no edit-block button.
+   If an Obsidian update renames these classes, the toolbar just comes back. */
+.bases-embed[alt~="no-toolbar"] .bases-header,
+.bases-embed[alt~="no-toolbar"] .bases-toolbar,
+.bases-embed[alt~="no-toolbar"] .bases-toolbar-item,
+.bases-embed[alt~="no-toolbar"] .edit-block-button,
+.cm-embed-block:has(.bases-embed[alt~="no-toolbar"]) > .edit-block-button {
+  display: none;
+}
