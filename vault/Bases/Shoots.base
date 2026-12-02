@@ -2,7 +2,7 @@ formulas:
   grandchild: 'if(parents.isEmpty(), false, parents.filter(value.asFile().hasLink(this.file)).length > 0)'
   via: 'if(file.hasLink(this.file), "", parents.filter(value.asFile().hasLink(this.file)))'
   wake: 'if(!visit_due.isEmpty() && visit_due <= today(), "Due a look", "")'
-  recent: 'state != "Done" || finished >= today() - "30d"'
+  recent: 'state != "Done" || done >= today() - "30d"'
   stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
 filters:
   and:
@@ -45,7 +45,7 @@ views:
     filters:
       and:
         - 'state == "Done" || state == "Pruned"'
-    order: [file.name, state, finished, parents]
+    order: [file.name, state, done, parents]
     sort:
-      - property: finished
+      - property: done
         direction: DESC

@@ -33,7 +33,7 @@ The question when sorting a note: does it last (Tree), does it end (Shoot), is i
 
 **Names on trial** (may change at v2.2): Leaf (was Task), Drowning (was Overwatered), `parents`.
 
-**Property names are kept short** (9 characters or fewer) so the mobile app doesn't cut them off: `type`, `state`, `parents`, `visit_due`, `created`, `finished`. Renames are done by the migration script, never by hand.
+**Property names are kept short** (9 characters or fewer) so the mobile app doesn't cut them off: `type`, `state`, `parents`, `visit_due`, `created`, `done`. Renames are done by the migration script, never by hand.
 
 ### States
 
@@ -43,8 +43,8 @@ The question when sorting a note: does it last (Tree), does it end (Shoot), is i
 | Thirsty | yes | | | getting too little |
 | Drowning | yes | | | getting too much (on trial; was Overwatered) |
 | Active | | yes | yes | being worked on; new Shoots and Leaves start here |
-| Done | | yes | yes | finished (stamps `finished`) |
+| Done | | yes | yes | finished (stamps `done`) |
 | Dormant | yes | yes | yes | resting on purpose, maybe with a date to wake |
-| Pruned | yes | yes | yes | let go: a soft delete (stamps `finished`) |
+| Pruned | yes | yes | yes | let go: a soft delete (stamps `done`) |
 
 Any state template can be put on any note. The **Odd notes** view at the bottom of Tending lists anything that doesn't fit (a Tree that's Done, a Leaf that's Thirsty, a note with no state, an unknown type), so you don't have to remember the rules. Reference has no state.

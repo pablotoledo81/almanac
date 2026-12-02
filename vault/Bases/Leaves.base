@@ -14,8 +14,8 @@ views:
         - file.hasLink(this.file)
         - or:
             - 'state == "Active" || state == "Dormant"'
-            - 'finished >= formula.since'
-    order: [file.name, state, finished]
+            - 'done >= formula.since'
+    order: [file.name, state, done]
     sort:
       - property: formula.stateRank
         direction: ASC
@@ -34,11 +34,11 @@ views:
     filters:
       or:
         - 'state == "Active"'
-        - 'state == "Done" && finished >= formula.since'
+        - 'state == "Done" && done >= formula.since'
     groupBy:
       property: parents
       direction: ASC
-    order: [file.name, state, finished]
+    order: [file.name, state, done]
     sort:
       - property: formula.stateRank
         direction: ASC
@@ -68,7 +68,7 @@ views:
     filters:
       and:
         - 'state == "Done" || state == "Pruned"'
-    order: [file.name, state, finished, parents]
+    order: [file.name, state, done, parents]
     sort:
-      - property: finished
+      - property: done
         direction: DESC

@@ -98,7 +98,7 @@ function Convert-Note([string]$Path) {
 
   $O = New-Object System.Collections.Generic.List[string]
   # Short names: the mobile app cuts long ones off. Never overwrites a value.
-  $rename = @{ 'next_visit_on' = 'visit_due'; 'created_on' = 'created'; 'finished_on' = 'finished' }
+  $rename = @{ 'next_visit_on' = 'visit_due'; 'created_on' = 'created'; 'finished_on' = 'done'; 'finished' = 'done' }
   $keys = @($entries | ForEach-Object { $_.Key })
   if ($e -gt 0) {
     $O.Add('---')

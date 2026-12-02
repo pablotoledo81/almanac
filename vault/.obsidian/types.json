@@ -5,6 +5,6 @@
     "state": "text",
     "visit_due": "date",
     "created": "date",
-    "finished": "date"
+    "done": "date"
   }
 }

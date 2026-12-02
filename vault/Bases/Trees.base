@@ -39,7 +39,7 @@ views:
     filters:
       and:
         - 'state == "Pruned"'
-    order: [file.name, parents, finished]
+    order: [file.name, parents, done]
     sort:
-      - property: finished
+      - property: done
         direction: DESC

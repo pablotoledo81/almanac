@@ -4,7 +4,7 @@ parents:
 state: Active
 visit_due:
 created: {{date}}
-finished:
+done:
 ---
 
 %% Description, links and detail. %%

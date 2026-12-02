@@ -21,7 +21,7 @@
 #   Branch    -> Tree;  `tree` becomes `parents`
 #   Blocked   -> Dormant (and the note says it was Blocked)
 #   Overwatered -> Drowning
-#   next_visit_on -> visit_due, created_on -> created, finished_on -> finished
+#   next_visit_on -> visit_due, created_on -> created, finished_on (or finished) -> done
 #     (short names: the mobile app cuts long ones off). Never overwrites: if a
 #     note already has the new name too, the old one is left for you.
 #   every Tree, Shoot and Leaf gets `visit_due` (empty) if it lacks one
@@ -98,7 +98,7 @@ function keep(s) { kept = kept (kept == "" ? "" : "; ") s }
 { sub(/\r$/, ""); L[++n] = $0 }
 END {
   changes = ""; kept = ""; e = 0
-  RN["next_visit_on"] = "visit_due"; RN["created_on"] = "created"; RN["finished_on"] = "finished"
+  RN["next_visit_on"] = "visit_due"; RN["created_on"] = "created"; RN["finished_on"] = "done"; RN["finished"] = "done"
   if (n >= 1 && L[1] == "---") {
     for (i = 2; i <= n; i++) if (L[i] == "---") { e = i; break }
   }

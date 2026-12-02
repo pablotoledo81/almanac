@@ -1,4 +1,4 @@
 ---
 state: Done
-finished: {{date}}
+done: {{date}}
 ---

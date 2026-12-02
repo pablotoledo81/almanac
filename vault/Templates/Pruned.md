@@ -1,4 +1,4 @@
 ---
 state: Pruned
-finished: {{date}}
+done: {{date}}
 ---
