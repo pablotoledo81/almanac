@@ -2,9 +2,9 @@
 type: leaf
 parents:
 state: Active
-next_visit_on:
-created_on: {{date}}
-finished_on:
+visit_due:
+created: {{date}}
+finished:
 ---
 
 %% Description, links and detail. %%

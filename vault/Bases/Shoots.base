@@ -1,8 +1,8 @@
 formulas:
   grandchild: 'if(parents.isEmpty(), false, parents.filter(value.asFile().hasLink(this.file)).length > 0)'
   via: 'if(file.hasLink(this.file), "", parents.filter(value.asFile().hasLink(this.file)))'
-  wake: 'if(!next_visit_on.isEmpty() && next_visit_on <= today(), "Due a look", "")'
-  recent: 'state != "Done" || finished_on >= today() - "30d"'
+  wake: 'if(!visit_due.isEmpty() && visit_due <= today(), "Due a look", "")'
+  recent: 'state != "Done" || finished >= today() - "30d"'
   stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
 filters:
   and:
@@ -36,16 +36,16 @@ views:
     filters:
       and:
         - 'state == "Dormant"'
-    order: [file.name, parents, next_visit_on, formula.wake]
+    order: [file.name, parents, visit_due, formula.wake]
     sort:
-      - property: next_visit_on
+      - property: visit_due
         direction: ASC
   - type: table
     name: Finished
     filters:
       and:
         - 'state == "Done" || state == "Pruned"'
-    order: [file.name, state, finished_on, parents]
+    order: [file.name, state, finished, parents]
     sort:
-      - property: finished_on
+      - property: finished
         direction: DESC

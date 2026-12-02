@@ -21,7 +21,10 @@
 #   Branch    -> Tree;  `tree` becomes `parents`
 #   Blocked   -> Dormant (and the note says it was Blocked)
 #   Overwatered -> Drowning
-#   every Tree, Shoot and Leaf gets `next_visit_on` (empty) if it lacks one
+#   next_visit_on -> visit_due, created_on -> created, finished_on -> finished
+#     (short names: the mobile app cuts long ones off). Never overwrites: if a
+#     note already has the new name too, the old one is left for you.
+#   every Tree, Shoot and Leaf gets `visit_due` (empty) if it lacks one
 #   due_on, visited_on, interval_days are retired; any value is written into
 #   the note's body, so nothing is lost.
 # In note bodies, embeds of the old views are swapped for the new ones.
@@ -91,6 +94,7 @@ function keep(s) { kept = kept (kept == "" ? "" : "; ") s }
 { sub(/\r$/, ""); L[++n] = $0 }
 END {
   changes = ""; kept = ""; e = 0
+  RN["next_visit_on"] = "visit_due"; RN["created_on"] = "created"; RN["finished_on"] = "finished"
   if (n >= 1 && L[1] == "---") {
     for (i = 2; i <= n; i++) if (L[i] == "---") { e = i; break }
   }
@@ -105,7 +109,8 @@ END {
         v = L[i]; sub(/^[^:]*:/, "", v)
         ek[ne] = k; ev[ne] = trim(v); es[ne] = i; ee[ne] = i
         if (k == "type") type = unq(v)
-        if (k == "next_visit_on") hasnv = 1
+        if (k == "next_visit_on" || k == "visit_due") hasnv = 1
+        has[k] = 1
       } else if (ne > 0) {
         ee[ne] = i
       }
@@ -136,6 +141,11 @@ END {
         s = unq(ev[j])
         if (s == "Blocked") { O[++out] = "state: Dormant"; note("Blocked -> Dormant"); keep("was Blocked"); continue }
         if (s == "Overwatered") { O[++out] = "state: Drowning"; note("Overwatered -> Drowning"); continue }
+      } else if (k in RN) {
+        if (RN[k] in has) { note(k " left: " RN[k] " is already set") }
+        else {
+          sub(/^[^:]*:/, RN[k] ":", L[es[j]]); note(k " -> " RN[k])
+        }
       } else if (k == "due_on" || k == "visited_on" || k == "interval_days") {
         s = unq(ev[j])
         note(k " retired")
@@ -149,7 +159,7 @@ END {
       for (i = es[j]; i <= ee[j]; i++) O[++out] = L[i]
     }
     if ((newtype == "tree" || newtype == "shoot" || newtype == "leaf") && !hasnv) {
-      O[++out] = "next_visit_on:"; note("next_visit_on added")
+      O[++out] = "visit_due:"; note("visit_due added")
     }
     O[++out] = "---"
     if (out == 2) { out = 0; note("empty properties block removed") }

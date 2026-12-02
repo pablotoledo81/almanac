@@ -97,6 +97,9 @@ function Convert-Note([string]$Path) {
   if ($type -eq 'branch') { $newtype = 'tree'; $pkey = 'tree';   Note 'Branch -> Tree' }
 
   $O = New-Object System.Collections.Generic.List[string]
+  # Short names: the mobile app cuts long ones off. Never overwrites a value.
+  $rename = @{ 'next_visit_on' = 'visit_due'; 'created_on' = 'created'; 'finished_on' = 'finished' }
+  $keys = @($entries | ForEach-Object { $_.Key })
   if ($e -gt 0) {
     $O.Add('---')
     foreach ($en in $entries) {
@@ -114,6 +117,14 @@ function Convert-Note([string]$Path) {
         $s = Unq $en.Val
         if ($s -eq 'Blocked') { $O.Add('state: Dormant'); Note 'Blocked -> Dormant'; $kept.Add('was Blocked'); continue }
         if ($s -eq 'Overwatered') { $O.Add('state: Drowning'); Note 'Overwatered -> Drowning'; continue }
+      } elseif ($rename.ContainsKey($k)) {
+        $nk = $rename[$k]
+        if ($keys -contains $nk) { Note "$k left: $nk is already set" }
+        else {
+          $O.Add($nk + ':' + $L[$en.Start].Substring($k.Length + 1)); Note "$k -> $nk"
+          for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) }
+          continue
+        }
       } elseif ($k -eq 'due_on' -or $k -eq 'visited_on' -or $k -eq 'interval_days') {
         $s = Unq $en.Val
         Note "$k retired"
@@ -127,9 +138,9 @@ function Convert-Note([string]$Path) {
       for ($i = $en.Start; $i -le $en.End; $i++) { $O.Add($L[$i]) }
     }
     $hasNv = $false
-    foreach ($en in $entries) { if ($en.Key -eq 'next_visit_on') { $hasNv = $true } }
+    foreach ($en in $entries) { if ($en.Key -eq 'next_visit_on' -or $en.Key -eq 'visit_due') { $hasNv = $true } }
     if (($newtype -eq 'tree' -or $newtype -eq 'shoot' -or $newtype -eq 'leaf') -and -not $hasNv) {
-      $O.Add('next_visit_on:'); Note 'next_visit_on added'
+      $O.Add('visit_due:'); Note 'visit_due added'
     }
     $O.Add('---')
     if ($O.Count -eq 2) { $O.Clear(); Note 'empty properties block removed' }

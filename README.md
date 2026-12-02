@@ -28,10 +28,12 @@ The question when sorting a note: does it last (Tree), does it end (Shoot), is i
 - **Parents**: every note names its parent or parents in `parents`. A Tree can have several parent Trees (Holidays under Family and Leisure) or none. A Shoot or Leaf names a Tree or Shoot, or nothing (a Loose Leaf). Links go from child to parent, once, when you sort the note.
 - **Inbox**: any note with no `type`. New notes land in `Inbox/`. Sorting a note = giving it a type (and parents). `sort-notes` then files it into its folder; until it runs, nothing breaks, because the views go by `type`.
 - **Visit**: looking properly at one note, of any kind. **Tending**: going through the views and deciding what to Visit and what to do.
-- **`next_visit_on`**: the one date. On a Tree, when a Visit is due; on a Dormant Shoot or Leaf, when to wake it. A passed date shows the note in "Due a look"; it never changes the state.
+- **`visit_due`**: the one date. On a Tree, when a Visit is due; on a Dormant Shoot or Leaf, when to wake it. A passed date shows the note in "Due a look"; it never changes the state.
 - **Visit log**: dated lines on a Tree, written on a Visit, newest first.
 
-**Names on trial** (may change at v2.2): Leaf (was Task), Drowning (was Overwatered), `parents`, and `next_visit_on`, which may be renamed **`visit_due_on`** (it reads as "a Visit is due on", and works for waking a Dormant note too). A rename would be done by the migration script, never by hand.
+**Names on trial** (may change at v2.2): Leaf (was Task), Drowning (was Overwatered), `parents`.
+
+**Property names are kept short** (9 characters or fewer) so the mobile app doesn't cut them off: `type`, `state`, `parents`, `visit_due`, `created`, `finished`. Renames are done by the migration script, never by hand.
 
 ### States
 
@@ -41,8 +43,8 @@ The question when sorting a note: does it last (Tree), does it end (Shoot), is i
 | Thirsty | yes | | | getting too little |
 | Drowning | yes | | | getting too much (on trial; was Overwatered) |
 | Active | | yes | yes | being worked on; new Shoots and Leaves start here |
-| Done | | yes | yes | finished (stamps `finished_on`) |
+| Done | | yes | yes | finished (stamps `finished`) |
 | Dormant | yes | yes | yes | resting on purpose, maybe with a date to wake |
-| Pruned | yes | yes | yes | let go: a soft delete (stamps `finished_on`) |
+| Pruned | yes | yes | yes | let go: a soft delete (stamps `finished`) |
 
 Any state template can be put on any note. The **Odd notes** view at the bottom of Tending lists anything that doesn't fit (a Tree that's Done, a Leaf that's Thirsty, a note with no state, an unknown type), so you don't have to remember the rules. Reference has no state.

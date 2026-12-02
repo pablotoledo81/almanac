@@ -21,11 +21,11 @@ On GitHub, switch to the `prototype-2.2` branch, then **Code → Download ZIP** 
 - **Capture**: Ctrl+N (or the Lock Screen widget) → a short title → done. It lands in `Inbox/` with no type. URLs and detail go in the body; titles can't hold `: / \ ? * " < > |`.
 - **Sort** (open `Views/Tending`: the Inbox list): open the note → Ctrl+T → **Tree**, **Shoot**, **Leaf** or **Reference**. Then set `parents` in the side panel (type `[[` to pick a note; add more than one if it belongs to several). Leave `parents` empty for a Loose Leaf or a top-level Tree. That's all: no moving.
 - **File**: now and then, run `sort-notes` (section 5) to move sorted notes from `Inbox/` into their folders. Optional: the views don't care where a note sits.
-- **States**: Ctrl+T → Healthy, Thirsty, Drowning, Active, Dormant, Done or Pruned. Done and Pruned also stamp today into `finished_on`. Blocked? Dormant, and say why in the body.
-- **Dates**: set `next_visit_on` when you want a nudge: a Tree's next Visit, or when to wake a Dormant Shoot or Leaf. When it passes, the note shows under "Due a look".
+- **States**: Ctrl+T → Healthy, Thirsty, Drowning, Active, Dormant, Done or Pruned. Done and Pruned also stamp today into `finished`. Blocked? Dormant, and say why in the body.
+- **Dates**: set `visit_due` when you want a nudge: a Tree's next Visit, or when to wake a Dormant Shoot or Leaf. When it passes, the note shows under "Due a look".
 - **Layouts**: a big Tree or Shoot that wants headings: Ctrl+T → `Layouts/…` (Big Tree, Small Tree, Shoot, Leaf). Delete what you don't need. They're suggestions, not rules.
 - **Tending** (`Views/Tending`): Due a look, Inbox, Active Shoots, Odd notes. Other pages: `Standup` (work: open Leaves plus those finished since the last working day, by parent), `Leaves` (open Leaves by parent), `Trees` (every Tree, next Visit first), `Parked` (Dormant Shoots and Leaves).
-- **Visit**: open the note. On a Tree: look over Part of, Related Trees, Shoots and open Leaves; set its health state; add a line at the top of the Visit log (`- 2026-12-01 · Thirsty · one hobby getting all the time`); set `next_visit_on`.
+- **Visit**: open the note. On a Tree: look over Part of, Related Trees, Shoots and open Leaves; set its health state; add a line at the top of the Visit log (`- 2026-12-01 · Thirsty · one hobby getting all the time`); set `visit_due`.
 
 ## 4. First check (10 min): what to look for, and note anything odd in the friction log
 
@@ -34,7 +34,7 @@ Make a Tree "Example A", a Tree "Example B" with `parents` = Example A, a Shoot 
 - The Shoot shows on Example B **and on Example A** (a grandchild, with Example B in the "via" column). If that view errors or is slow on the phone, say so: grandchild Shoots get dropped rather than engineered.
 - The Leaf shows on the Shoot; on `Standup` and `Leaves` under its parent.
 - Put Thirsty on the Leaf: it appears under Odd notes on Tending. Put Active back: it goes.
-- Set a `next_visit_on` in the past on any note: it appears under Due a look.
+- Set a `visit_due` in the past on any note: it appears under Due a look.
 - A note made from the Lock Screen widget lands in `Inbox/`.
 - Insert a kind template into a note that already has text: the placeholder doesn't land on the end of your text's line. Note how the grey placeholder looks on the phone.
 
@@ -64,7 +64,9 @@ Two ways. **Into a new vault** (recommended): the script copies the v2.1 vault t
 4. Open the migrated vault (a new vault: Obsidian → Open folder as vault): `Views/Tending` → check **Odd notes** (anything the script couldn't map, such as a Tree still "Uneven") and the **Inbox** (your old Seeds).
 5. Happy? Delete the old vault or the backup folder whenever you like.
 
-What it does: Seed → no type (back in the inbox); Task → Leaf; Branch → Tree; `shoot`/`branch`/`tree` → `parents`; Blocked → Dormant; Overwatered → Drowning; `due_on`, `visited_on`, `interval_days` retired, with any value written at the end of the note ("Migrated from v2.1: …"), so nothing is lost; old view embeds swapped for the new ones; `## Tree Remarks` → `## Visit log`; the v2.1-only templates and views removed (they're in the backup); the v2.2 Templates, Bases and Views installed; new notes → `Inbox/`; every typed note filed into its folder.
+**Already on 2.2?** Run it again in place (dry run first). On a 2.2 vault it only renames the old property names, adds any missing `visit_due`, and reinstalls Templates and Bases (overwriting local edits to them).
+
+What it does: Seed → no type (back in the inbox); Task → Leaf; Branch → Tree; `shoot`/`branch`/`tree` → `parents`; `next_visit_on` → `visit_due`, `created_on` → `created`, `finished_on` → `finished` (short names fit on the phone; a value is never overwritten); every Tree, Shoot and Leaf gets a `visit_due`; Blocked → Dormant; Overwatered → Drowning; `due_on`, `visited_on`, `interval_days` retired, with any value written at the end of the note ("Migrated from v2.1: …"), so nothing is lost; old view embeds swapped for the new ones; `## Tree Remarks` → `## Visit log`; the v2.1-only templates and views removed (they're in the backup); the v2.2 Templates, Bases and Views installed; new notes → `Inbox/`; every typed note filed into its folder.
 
 What it leaves for you: headings in old note bodies (Roots, North Stars, Goals…: delete what you don't want); your old `Tending.md`, moved to `Views/Tending (v2.1).md` with its embeds updated (copy any tailoring, then delete it); bookmarks.
 

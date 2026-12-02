@@ -2,8 +2,8 @@
 type: tree
 parents:
 state: Healthy
-next_visit_on:
-created_on: {{date}}
+visit_due:
+created: {{date}}
 ---
 
 %% Description: what this area of life is, and why it matters. %%

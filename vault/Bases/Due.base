@@ -2,13 +2,13 @@ filters:
   and:
     - '!file.inFolder("Templates")'
     - 'type == "tree" || type == "shoot" || type == "leaf"'
-    - '!next_visit_on.isEmpty()'
-    - 'next_visit_on <= today()'
+    - '!visit_due.isEmpty()'
+    - 'visit_due <= today()'
     - 'state != "Done" && state != "Pruned"'
 views:
   - type: table
     name: Due a look
-    order: [file.name, type, state, next_visit_on]
+    order: [file.name, type, state, visit_due]
     sort:
-      - property: next_visit_on
+      - property: visit_due
         direction: ASC

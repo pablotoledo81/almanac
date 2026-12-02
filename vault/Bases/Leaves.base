@@ -1,6 +1,6 @@
 formulas:
   since: 'if(today().format("ddd") == "Mon", today() - "3d", today() - "1d")'
-  wake: 'if(!next_visit_on.isEmpty() && next_visit_on <= today(), "Due a look", "")'
+  wake: 'if(!visit_due.isEmpty() && visit_due <= today(), "Due a look", "")'
   stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
 filters:
   and:
@@ -14,8 +14,8 @@ views:
         - file.hasLink(this.file)
         - or:
             - 'state == "Active" || state == "Dormant"'
-            - 'finished_on >= formula.since'
-    order: [file.name, state, finished_on]
+            - 'finished >= formula.since'
+    order: [file.name, state, finished]
     sort:
       - property: formula.stateRank
         direction: ASC
@@ -34,11 +34,11 @@ views:
     filters:
       or:
         - 'state == "Active"'
-        - 'state == "Done" && finished_on >= formula.since'
+        - 'state == "Done" && finished >= formula.since'
     groupBy:
       property: parents
       direction: ASC
-    order: [file.name, state, finished_on]
+    order: [file.name, state, finished]
     sort:
       - property: formula.stateRank
         direction: ASC
@@ -59,16 +59,16 @@ views:
     filters:
       and:
         - 'state == "Dormant"'
-    order: [file.name, parents, next_visit_on, formula.wake]
+    order: [file.name, parents, visit_due, formula.wake]
     sort:
-      - property: next_visit_on
+      - property: visit_due
         direction: ASC
   - type: table
     name: Finished
     filters:
       and:
         - 'state == "Done" || state == "Pruned"'
-    order: [file.name, state, finished_on, parents]
+    order: [file.name, state, finished, parents]
     sort:
-      - property: finished_on
+      - property: finished
         direction: DESC
