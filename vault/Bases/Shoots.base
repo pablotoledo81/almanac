@@ -2,6 +2,7 @@ formulas:
   child: 'if(parents.isEmpty(), false, parents.filter(value.asFile().path == this.file.path).length > 0)'
   wake: 'if(!visit_due.isEmpty() && visit_due <= today(), "Due a look", "")'
   badge: 'html(if(state.isEmpty(), "", "<span class=alm-s-" + state.lower() + ">" + escapeHTML(state) + "</span>") + if(formula.wake != "", "<span class=alm-flag>Due a look</span>", ""))'
+  title: 'html("<span class=alm-b-" + if(state.isEmpty(), "none", state.lower()) + ">" + escapeHTML(file.name) + "</span>" + if(formula.wake != "", " <span class=alm-flag>Due a look</span>", ""))'
   stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
 filters:
   and:
@@ -14,7 +15,8 @@ views:
       and:
         - formula.child
         - 'state != "Done" && state != "Pruned"'
-    order: [file.name, formula.badge]
+    cardSize: 460
+    order: [formula.title]
     sort:
       - property: formula.stateRank
         direction: ASC
@@ -43,7 +45,7 @@ views:
     filters:
       and:
         - 'state == "Done" || state == "Pruned"'
-    order: [file.name, state, done, parents]
+    order: [file.name, formula.badge, done, parents]
     sort:
       - property: done
         direction: DESC

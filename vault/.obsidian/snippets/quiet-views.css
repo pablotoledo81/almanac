@@ -51,21 +51,14 @@
   margin-right: 0.4em;
 }
 
-/* Wide cards: embeds with |no-toolbar wide (a Tree's Shoots) show one full-width card per row,
-   with the state as a coloured bar along the top instead of a badge.
-   To bring the badge back, delete the "hide the badge" rule below. */
-.bases-embed[alt~="wide"] .bases-cards-group {
-  grid-template-columns: 1fr !important;
-}
+/* Wide cards: a Tree's Shoots (embedded |no-toolbar wide). The view's card size (cardSize in
+   Shoots.base) makes them about two per row on a desktop and one on a phone. Each card is one line:
+   the name, wrapped by the `title` formula in a class for its state, which colours a bar along the top. */
 .bases-embed[alt~="wide"] .bases-cards-item {
   border-top: 4px solid rgba(var(--mono-rgb-100), 0.3);
 }
-.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-s-active)   { border-top-color: var(--color-blue); }
-.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-s-done)     { border-top-color: var(--color-purple); }
-.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-s-healthy)  { border-top-color: var(--color-green); }
-.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-s-thirsty)  { border-top-color: var(--color-orange); }
-.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-s-drowning) { border-top-color: var(--color-red); }
-/* hide the badge */
-.bases-embed[alt~="wide"] [class^="alm-s-"] {
-  display: none;
-}
+.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-b-active)   { border-top-color: var(--color-blue); }
+.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-b-done)     { border-top-color: var(--color-purple); }
+.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-b-healthy)  { border-top-color: var(--color-green); }
+.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-b-thirsty)  { border-top-color: var(--color-orange); }
+.bases-embed[alt~="wide"] .bases-cards-item:has(.alm-b-drowning) { border-top-color: var(--color-red); }
