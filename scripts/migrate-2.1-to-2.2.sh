@@ -285,7 +285,9 @@ if [ "$APPLY" -eq 0 ]; then
   echo "Would then:"
   for o in $OLD_FILES; do [ -e "$VAULT/$o" ] && echo "  remove the v2.1 file $o (it's in the backup)"; done
   echo "  copy in the v2.2 Templates/, Bases/ and Views/ (replacing files of the same name)"
-  [ -e "$VAULT/Tending.md" ] && echo "  move Tending.md to Views/Tending (v2.1).md (the new one is Views/Tending.md)"
+  [ -e "$VAULT/Tending.md" ] && echo "  remove the v2.1 Tending.md (it's in the backup; the new one is Views/Tending.md)"
+  [ -e "$VAULT/Views/Tending (v2.1).md" ] && echo "  remove Views/Tending (v2.1).md (it's in the backup)"
+  [ -e "$VAULT/Views/Parked.md" ] && [ ! -e "$VAULT/Views/Dormant.md" ] && echo "  rename Views/Parked.md to Views/Dormant.md (and its bookmark)"
   echo "  update settings: property types, CSS snippets, new notes go to Inbox/"
   echo "  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds/ to Inbox/"
   echo "  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty"
@@ -304,8 +306,15 @@ done
 mkdir -p "$VAULT/Templates" "$VAULT/Bases" "$VAULT/Views"
 cp -R "$NEW/Templates/." "$VAULT/Templates/"
 cp -R "$NEW/Bases/." "$VAULT/Bases/"
-if [ -e "$VAULT/Tending.md" ]; then
-  mv -n "$VAULT/Tending.md" "$VAULT/Views/Tending (v2.1).md" && say "MOVED Tending.md -> Views/Tending (v2.1).md"
+for o in "Tending.md" "Views/Tending (v2.1).md"; do
+  if [ -e "$VAULT/$o" ]; then rm -f "$VAULT/$o" && say "REMOVED $o (kept in the backup)"; fi
+done
+if [ -e "$VAULT/Views/Parked.md" ] && [ ! -e "$VAULT/Views/Dormant.md" ]; then
+  mv "$VAULT/Views/Parked.md" "$VAULT/Views/Dormant.md" && say "RENAMED Views/Parked.md -> Views/Dormant.md"
+  BM="$VAULT/.obsidian/bookmarks.json"
+  if [ -f "$BM" ] && grep -q '"Views/Parked.md"' "$BM"; then
+    sed 's#"Views/Parked.md"#"Views/Dormant.md"#g' "$BM" > "$BM.tmp" && mv "$BM.tmp" "$BM" && say "UPDATED bookmark Parked -> Dormant"
+  fi
 fi
 for v in "$NEW/Views/"*.md; do
   b="$(basename "$v")"

@@ -275,7 +275,9 @@ if (-not $Apply) {
   Write-Output 'Would then:'
   foreach ($o in $OldFiles) { if (Test-Path -LiteralPath (Join-Path $Vault $o)) { Write-Output "  remove the v2.1 file $o (it's in the backup)" } }
   Write-Output '  copy in the v2.2 Templates\, Bases\ and Views\ (replacing files of the same name)'
-  if (Test-Path -LiteralPath (Join-Path $Vault 'Tending.md')) { Write-Output '  move Tending.md to Views\Tending (v2.1).md (the new one is Views\Tending.md)' }
+  if (Test-Path -LiteralPath (Join-Path $Vault 'Tending.md')) { Write-Output "  remove the v2.1 Tending.md (it's in the backup; the new one is Views\Tending.md)" }
+  if (Test-Path -LiteralPath (Join-Path $Vault 'Views\Tending (v2.1).md')) { Write-Output "  remove Views\Tending (v2.1).md (it's in the backup)" }
+  if ((Test-Path -LiteralPath (Join-Path $Vault 'Views\Parked.md')) -and -not (Test-Path -LiteralPath (Join-Path $Vault 'Views\Dormant.md'))) { Write-Output '  rename Views\Parked.md to Views\Dormant.md (and its bookmark)' }
   Write-Output '  update settings: property types, CSS snippets, new notes go to Inbox\'
   Write-Output '  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds\ to Inbox\'
   Write-Output '  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty'
@@ -295,10 +297,22 @@ foreach ($o in $OldFiles) {
 foreach ($d in @('Templates', 'Bases', 'Views')) { New-Item -ItemType Directory -Force -Path (Join-Path $Vault $d) | Out-Null }
 Copy-Item -Path (Join-Path $New 'Templates\*') -Destination (Join-Path $Vault 'Templates') -Recurse -Force
 Copy-Item -Path (Join-Path $New 'Bases\*') -Destination (Join-Path $Vault 'Bases') -Recurse -Force
-$oldTending = Join-Path $Vault 'Tending.md'
-$movedTending = Join-Path $Vault 'Views\Tending (v2.1).md'
-if ((Test-Path -LiteralPath $oldTending) -and -not (Test-Path -LiteralPath $movedTending)) {
-  [System.IO.File]::Move($oldTending, $movedTending); Say 'MOVED Tending.md -> Views\Tending (v2.1).md'
+foreach ($o in @('Tending.md', 'Views\Tending (v2.1).md')) {
+  $p = Join-Path $Vault $o
+  if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force; Say "REMOVED $o (kept in the backup)" }
+}
+$parked = Join-Path $Vault 'Views\Parked.md'
+$dormant = Join-Path $Vault 'Views\Dormant.md'
+if ((Test-Path -LiteralPath $parked) -and -not (Test-Path -LiteralPath $dormant)) {
+  [System.IO.File]::Move($parked, $dormant); Say 'RENAMED Views\Parked.md -> Views\Dormant.md'
+  $bm = Join-Path $Vault '.obsidian\bookmarks.json'
+  if (Test-Path -LiteralPath $bm) {
+    $txt = [System.IO.File]::ReadAllText($bm)
+    if ($txt.Contains('"Views/Parked.md"')) {
+      [System.IO.File]::WriteAllText($bm, $txt.Replace('"Views/Parked.md"', '"Views/Dormant.md"'), (New-Object System.Text.UTF8Encoding($false)))
+      Say 'UPDATED bookmark Parked -> Dormant'
+    }
+  }
 }
 foreach ($v in (Get-ChildItem -LiteralPath (Join-Path $New 'Views') -File -Filter '*.md')) {
   $dest = Join-Path (Join-Path $Vault 'Views') $v.Name
