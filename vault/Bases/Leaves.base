@@ -1,4 +1,7 @@
 formulas:
+  child: 'if(parents.isEmpty(), false, parents.filter(value.asFile().path == this.file.path).length > 0)'
+  badge: 'html(if(state.isEmpty(), "", "<span class=alm-s-" + state.lower() + ">" + escapeHTML(state) + "</span>"))'
+  doneFirst: 'if(state == "Done", 0, 1)'
   since: 'if(today().format("ddd") == "Mon", today() - "3d", today() - "1d")'
   wake: 'if(!visit_due.isEmpty() && visit_due <= today(), "Due a look", "")'
   stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
@@ -11,19 +14,16 @@ views:
     name: On this Shoot
     filters:
       and:
-        - file.hasLink(this.file)
-        - or:
-            - 'state == "Active" || state == "Dormant"'
-            - 'done >= formula.since'
-    order: [file.name, state, done]
+        - formula.child
+    order: [file.name, formula.badge, done]
     sort:
-      - property: formula.stateRank
+      - property: created
         direction: ASC
   - type: list
     name: On this Tree
     filters:
       and:
-        - file.hasLink(this.file)
+        - formula.child
         - 'state == "Active" || state == "Dormant"'
     order: [file.name, state]
     sort:
@@ -40,7 +40,9 @@ views:
       direction: ASC
     order: [file.name, state, done]
     sort:
-      - property: formula.stateRank
+      - property: formula.doneFirst
+        direction: ASC
+      - property: done
         direction: ASC
   - type: table
     name: Open

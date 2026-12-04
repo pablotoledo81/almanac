@@ -6,5 +6,3 @@ visit_due:
 created: {{date}}
 done:
 ---
-
-%% Description, links and detail. %%

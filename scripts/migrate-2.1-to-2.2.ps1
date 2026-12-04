@@ -147,8 +147,8 @@ function Convert-Note([string]$Path) {
   }
 
   $map = @{
-    '![[Tasks.base#For this Shoot]]'       = '![[Leaves.base#On this Shoot]]'
-    '![[Tasks.base#All for this Shoot]]'   = '![[Leaves.base#On this Shoot]]'
+    '![[Tasks.base#For this Shoot]]'       = '![[Leaves.base#On this Shoot|no-toolbar]]'
+    '![[Tasks.base#All for this Shoot]]'   = '![[Leaves.base#On this Shoot|no-toolbar]]'
     '![[Tasks.base#Standup]]'              = '![[Leaves.base#Standup]]'
     '![[Tasks.base#Open]]'                 = '![[Leaves.base#Open]]'
     '![[Tasks.base#Loose]]'                = '![[Leaves.base#Open]]'
@@ -162,7 +162,9 @@ function Convert-Note([string]$Path) {
   # A Tree's views: headed sections, embedded with |no-toolbar (quiet-views.css).
   # 2.2 notes with the first layout (Part of + four bare embeds) are updated too.
   $rt = '![[Trees.base#Related Trees|no-toolbar]]'
-  $sh = '![[Shoots.base#On this Tree|no-toolbar]]'
+  # A Tree's Shoots are wide cards (|no-toolbar wide); a Shoot's Leaves table is quiet too.
+  $sh = '![[Shoots.base#On this Tree|no-toolbar wide]]'
+  $ls = '![[Leaves.base#On this Shoot|no-toolbar]]'
   $lv = '![[Leaves.base#On this Tree|no-toolbar]]'
   function Section([string]$head, [string]$embed) {
     if ($O.Count -gt 0 -and $O[$O.Count - 1] -ne '') { $O.Add('') }
@@ -181,9 +183,12 @@ function Convert-Note([string]$Path) {
     if ($t -eq '![[Trees.base#Related Trees]]') { Section '## Related Trees' $rt; Note 'Tree views tidied'; continue }
     if ($t -eq '![[Shoots.base#On this Tree]]') { Section '## Shoots' $sh; Note 'Tree views tidied'; continue }
     if ($t -eq '![[Leaves.base#On this Tree]]') { Section '## Open Leaves' $lv; Note 'Tree views tidied'; continue }
+    # 2.2 notes from before the wide Shoot cards and the quiet Shoot table.
+    if ($t -eq '![[Shoots.base#On this Tree|no-toolbar]]') { $O.Add($sh); Note 'Shoots as wide cards'; continue }
+    if ($t -eq '![[Leaves.base#On this Shoot]]') { $O.Add($ls); Note 'Leaves table quietened'; continue }
     if ($map.ContainsKey($t)) {
       $r = $map[$t]
-      if ($r -eq '![[Leaves.base#On this Shoot]]' -and $O.Count -gt 0 -and $O[$O.Count - 1] -eq '## Tasks') { $O.RemoveAt($O.Count - 1) }
+      if ($r -eq $ls -and $O.Count -gt 0 -and $O[$O.Count - 1] -eq '## Tasks') { $O.RemoveAt($O.Count - 1) }
       $O.Add($r); Note 'views embed updated'; continue
     }
     $O.Add($line)

@@ -172,8 +172,10 @@ END {
   # Body: swap the old embeds for the new ones.
   # A Tree's views: headed sections, embedded with |no-toolbar (quiet-views.css).
   # 2.2 notes with the first layout (Part of + four bare embeds) are updated too.
+  # A Tree's Shoots are wide cards (|no-toolbar wide); a Shoot's Leaves table is quiet too.
   rt = "![[Trees.base#Related Trees|no-toolbar]]"
-  sh = "![[Shoots.base#On this Tree|no-toolbar]]"
+  sh = "![[Shoots.base#On this Tree|no-toolbar wide]]"
+  ls = "![[Leaves.base#On this Shoot|no-toolbar]]"
   lv = "![[Leaves.base#On this Tree|no-toolbar]]"
   for (i = (e > 0 ? e + 1 : 1); i <= n; i++) {
     line = L[i]; t = trim(line)
@@ -187,8 +189,11 @@ END {
     if (t == "![[Trees.base#Related Trees]]") { section("## Related Trees", rt); note("Tree views tidied"); continue }
     if (t == "![[Shoots.base#On this Tree]]") { section("## Shoots", sh); note("Tree views tidied"); continue }
     if (t == "![[Leaves.base#On this Tree]]") { section("## Open Leaves", lv); note("Tree views tidied"); continue }
+    # 2.2 notes from before the wide Shoot cards and the quiet Shoot table.
+    if (t == "![[Shoots.base#On this Tree|no-toolbar]]") { O[++out] = sh; note("Shoots as wide cards"); continue }
+    if (t == "![[Leaves.base#On this Shoot]]") { O[++out] = ls; note("Leaves table quietened"); continue }
     r = ""
-    if (t == "![[Tasks.base#For this Shoot]]" || t == "![[Tasks.base#All for this Shoot]]") r = "![[Leaves.base#On this Shoot]]"
+    if (t == "![[Tasks.base#For this Shoot]]" || t == "![[Tasks.base#All for this Shoot]]") r = ls
     if (t == "![[Tasks.base#Standup]]") r = "![[Leaves.base#Standup]]"
     if (t == "![[Tasks.base#Open]]" || t == "![[Tasks.base#Loose]]") r = "![[Leaves.base#Open]]"
     if (t == "![[Tasks.base#Pruned]]") r = "![[Leaves.base#Finished]]"
@@ -197,7 +202,7 @@ END {
     if (t == "![[Branches.base#Pruned]]") r = "![[Trees.base#Pruned]]"
     if (t == "![[Shoots.base#Dormant and Blocked]]") r = "![[Shoots.base#Dormant Shoots]]"
     if (r != "") {
-      if (r == "![[Leaves.base#On this Shoot]]" && out > 0 && O[out] == "## Tasks") out--
+      if (r == ls && out > 0 && O[out] == "## Tasks") out--
       O[++out] = r; note("views embed updated"); continue
     }
     O[++out] = line

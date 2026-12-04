@@ -29,7 +29,8 @@ The question when sorting a note: does it last (Tree), does it end (Shoot), is i
 - **Inbox**: any note with no `type`. New notes land in `Inbox/`. Sorting a note = giving it a type (and parents). `sort-notes` then files it into its folder; until it runs, nothing breaks, because the views go by `type`.
 - **Visit**: looking properly at one note, of any kind. **Tending**: going through the views and deciding what to Visit and what to do.
 - **`visit_due`**: the one date. On a Tree, when a Visit is due; on a Dormant Shoot or Leaf, when to wake it. A passed date shows the note in "Due a look"; it never changes the state.
-- **Visit log**: dated lines on a Tree, written on a Visit, newest first.
+- **Visit log**: optional dated lines on a Tree (in the Big Tree layout), written on a Visit, newest first.
+- **A Tree shows its own children only**: its Related Trees, its Shoots (not Done or Pruned) and its open Leaves. A Shoot shows its whole history of Leaves. To show a Shoot on a grandparent Tree as well, name both in its `parents`.
 
 **Names on trial** (may change at v2.2): Leaf (was Task), Drowning (was Overwatered), `parents`.
 

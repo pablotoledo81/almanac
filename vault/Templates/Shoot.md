@@ -7,6 +7,4 @@ created: {{date}}
 done:
 ---
 
-%% Description: what this Shoot is for, and what done looks like. %%
-
-![[Leaves.base#On this Shoot]]
+![[Leaves.base#On this Shoot|no-toolbar]]

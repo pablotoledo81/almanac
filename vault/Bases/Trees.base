@@ -1,4 +1,5 @@
 formulas:
+  child: 'if(parents.isEmpty(), false, parents.filter(value.asFile().path == this.file.path).length > 0)'
   due: 'if(!visit_due.isEmpty() && visit_due <= today(), "Visit due", "")'
   badge: 'html(if(state.isEmpty(), "", "<span class=alm-s-" + state.lower() + ">" + escapeHTML(state) + "</span>") + if(formula.due != "", "<span class=alm-flag>Visit due</span>", ""))'
 filters:
@@ -6,21 +7,11 @@ filters:
     - '!file.inFolder("Templates")'
     - 'type == "tree"'
 views:
-  - type: list
-    name: Part of
-    filters:
-      and:
-        - this.file.hasLink(file)
-        - 'file.path != this.file.path'
-    order: [file.name]
-    sort:
-      - property: file.name
-        direction: ASC
   - type: cards
     name: Related Trees
     filters:
       and:
-        - file.hasLink(this.file)
+        - formula.child
         - 'state != "Pruned"'
     order: [file.name, formula.badge]
     sort:
