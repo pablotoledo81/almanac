@@ -152,11 +152,11 @@ function Convert-Note([string]$Path) {
     '![[Tasks.base#Standup]]'              = '![[Leaves.base#Standup]]'
     '![[Tasks.base#Open]]'                 = '![[Leaves.base#Open]]'
     '![[Tasks.base#Loose]]'                = '![[Leaves.base#Open]]'
-    '![[Tasks.base#Pruned]]'               = '![[Leaves.base#Finished]]'
+    '![[Tasks.base#Pruned]]'               = '![[Pruned.base#Pruned]]'
     '![[Seeds.base#Seeds]]'                = '![[Inbox.base#Inbox]]'
     '![[Trees.base#Trees]]'                = '![[Trees.base#All Trees]]'
     '![[Branches.base#All Branches]]'      = '![[Trees.base#All Trees]]'
-    '![[Branches.base#Pruned]]'            = '![[Trees.base#Pruned]]'
+    '![[Branches.base#Pruned]]'            = '![[Pruned.base#Pruned]]'
     '![[Shoots.base#Dormant and Blocked]]' = '![[Shoots.base#Dormant Shoots]]'
   }
   # A Tree's views: headed sections, embedded with |no-toolbar (quiet-views.css).

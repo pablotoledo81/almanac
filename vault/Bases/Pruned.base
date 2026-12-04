@@ -1,0 +1,16 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - '!file.inFolder("Templates")'
+    - '!file.inFolder("Views")'
+    - 'state == "Pruned"'
+views:
+  - type: table
+    name: Pruned
+    groupBy:
+      property: type
+      direction: DESC
+    order: [file.name, parents, done]
+    sort:
+      - property: done
+        direction: DESC

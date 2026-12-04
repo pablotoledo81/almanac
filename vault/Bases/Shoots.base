@@ -44,8 +44,8 @@ views:
     name: Finished
     filters:
       and:
-        - 'state == "Done" || state == "Pruned"'
-    order: [file.name, formula.badge, done, parents]
+        - 'state == "Done"'
+    order: [file.name, done, parents]
     sort:
       - property: done
         direction: DESC

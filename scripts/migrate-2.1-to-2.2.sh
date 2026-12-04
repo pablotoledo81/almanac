@@ -196,10 +196,10 @@ END {
     if (t == "![[Tasks.base#For this Shoot]]" || t == "![[Tasks.base#All for this Shoot]]") r = ls
     if (t == "![[Tasks.base#Standup]]") r = "![[Leaves.base#Standup]]"
     if (t == "![[Tasks.base#Open]]" || t == "![[Tasks.base#Loose]]") r = "![[Leaves.base#Open]]"
-    if (t == "![[Tasks.base#Pruned]]") r = "![[Leaves.base#Finished]]"
+    if (t == "![[Tasks.base#Pruned]]") r = "![[Pruned.base#Pruned]]"
     if (t == "![[Seeds.base#Seeds]]") r = "![[Inbox.base#Inbox]]"
     if (t == "![[Trees.base#Trees]]" || t == "![[Branches.base#All Branches]]") r = "![[Trees.base#All Trees]]"
-    if (t == "![[Branches.base#Pruned]]") r = "![[Trees.base#Pruned]]"
+    if (t == "![[Branches.base#Pruned]]") r = "![[Pruned.base#Pruned]]"
     if (t == "![[Shoots.base#Dormant and Blocked]]") r = "![[Shoots.base#Dormant Shoots]]"
     if (r != "") {
       if (r == ls && out > 0 && O[out] == "## Tasks") out--

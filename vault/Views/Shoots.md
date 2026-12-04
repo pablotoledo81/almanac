@@ -1,4 +1,4 @@
-Shoots that are under way, and every finished one (Done or Pruned, newest first). Dormant Shoots are on Parked.
+Shoots under way, then every Done Shoot, newest first. Dormant Shoots are on Parked; Pruned ones on Pruned.
 
 ## Active
 ![[Shoots.base#Active Shoots]]
