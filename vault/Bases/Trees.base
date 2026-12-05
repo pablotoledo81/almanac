@@ -1,5 +1,6 @@
 formulas:
-  child: 'if(parents.isEmpty(), false, parents.filter(value.asFile().path == this.file.path).length > 0)'
+  namesThis: 'if(related.isEmpty(), false, related.filter(value.asFile().path == this.file.path).length > 0)'
+  namedHere: 'if(this.related.isEmpty(), false, this.related.filter(value.asFile().path == file.path).length > 0)'
   due: 'if(!visit_due.isEmpty() && visit_due <= today(), "Visit due", "")'
   badge: 'html(if(state.isEmpty(), "", "<span class=alm-s-" + state.lower() + ">" + escapeHTML(state) + "</span>") + if(formula.due != "", "<span class=alm-flag>Visit due</span>", ""))'
 filters:
@@ -11,8 +12,9 @@ views:
     name: Related Trees
     filters:
       and:
-        - formula.child
+        - 'formula.namesThis || formula.namedHere'
         - 'state != "Pruned"'
+        - 'file.path != this.file.path'
     order: [file.name, formula.badge]
     sort:
       - property: file.name
@@ -22,7 +24,7 @@ views:
     filters:
       and:
         - 'state != "Pruned"'
-    order: [file.name, state, formula.due, visit_due, parents]
+    order: [file.name, state, formula.due, visit_due, related]
     sort:
       - property: visit_due
         direction: ASC
@@ -31,7 +33,7 @@ views:
     filters:
       and:
         - 'state == "Pruned"'
-    order: [file.name, parents, done]
+    order: [file.name, related, done]
     sort:
       - property: done
         direction: DESC

@@ -1,6 +1,6 @@
 ---
 type: tree
-parents:
+related:
 state: Healthy
 visit_due:
 created: {{date}}

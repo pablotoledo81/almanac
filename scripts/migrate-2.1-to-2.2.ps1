@@ -98,7 +98,7 @@ function Convert-Note([string]$Path) {
 
   $O = New-Object System.Collections.Generic.List[string]
   # Short names: the mobile app cuts long ones off. Never overwrites a value.
-  $rename = @{ 'next_visit_on' = 'visit_due'; 'created_on' = 'created'; 'finished_on' = 'done'; 'finished' = 'done' }
+  $rename = @{ 'next_visit_on' = 'visit_due'; 'created_on' = 'created'; 'finished_on' = 'done'; 'finished' = 'done'; 'parents' = 'related' }
   $keys = @($entries | ForEach-Object { $_.Key })
   if ($e -gt 0) {
     $O.Add('---')
@@ -108,10 +108,10 @@ function Convert-Note([string]$Path) {
         if ($type -eq 'seed') { continue }
         if ($newtype -ne $type) { $O.Add("type: $newtype"); continue }
       } elseif ($pkey -ne '' -and $k -eq $pkey) {
-        Note "$k -> parents"
-        if ($en.Val -eq '[]') { $O.Add('parents: []') }
-        elseif ($en.Val -ne '') { $O.Add('parents:'); $O.Add('  - ' + $en.Val) }
-        else { $O.Add('parents:'); for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) } }
+        Note "$k -> related"
+        if ($en.Val -eq '[]') { $O.Add('related: []') }
+        elseif ($en.Val -ne '') { $O.Add('related:'); $O.Add('  - ' + $en.Val) }
+        else { $O.Add('related:'); for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) } }
         continue
       } elseif ($k -eq 'state') {
         $s = Unq $en.Val

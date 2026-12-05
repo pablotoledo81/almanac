@@ -1,6 +1,6 @@
 ---
 type: shoot
-parents:
+related:
 state: Active
 visit_due:
 created: {{date}}

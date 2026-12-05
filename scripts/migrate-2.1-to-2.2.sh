@@ -16,9 +16,10 @@
 #
 # What it changes, in each note's properties:
 #   Seed      -> no type (it's in the inbox again)
-#   Task      -> Leaf; `shoot` becomes `parents`
-#   Shoot     -> Shoot; `branch` becomes `parents`
-#   Branch    -> Tree;  `tree` becomes `parents`
+#   Task      -> Leaf; `shoot` becomes `related`
+#   Shoot     -> Shoot; `branch` becomes `related`
+#   Branch    -> Tree;  `tree` becomes `related`
+#   parents   -> related (2.2 notes from before Trees stopped being a hierarchy)
 #   Blocked   -> Dormant (and the note says it was Blocked)
 #   Overwatered -> Drowning
 #   next_visit_on -> visit_due, created_on -> created, finished_on (or finished) -> done
@@ -99,6 +100,7 @@ function keep(s) { kept = kept (kept == "" ? "" : "; ") s }
 END {
   changes = ""; kept = ""; e = 0
   RN["next_visit_on"] = "visit_due"; RN["created_on"] = "created"; RN["finished_on"] = "done"; RN["finished"] = "done"
+  RN["parents"] = "related"
   if (n >= 1 && L[1] == "---") {
     for (i = 2; i <= n; i++) if (L[i] == "---") { e = i; break }
   }
@@ -136,10 +138,10 @@ END {
         if (type == "seed") continue
         if (newtype != type) { O[++out] = "type: " newtype; continue }
       } else if (pkey != "" && k == pkey) {
-        note(k " -> parents")
-        if (ev[j] == "[]") { O[++out] = "parents: []" }
-        else if (ev[j] != "") { O[++out] = "parents:"; O[++out] = "  - " ev[j] }
-        else { O[++out] = "parents:"; for (i = es[j] + 1; i <= ee[j]; i++) O[++out] = L[i] }
+        note(k " -> related")
+        if (ev[j] == "[]") { O[++out] = "related: []" }
+        else if (ev[j] != "") { O[++out] = "related:"; O[++out] = "  - " ev[j] }
+        else { O[++out] = "related:"; for (i = es[j] + 1; i <= ee[j]; i++) O[++out] = L[i] }
         continue
       } else if (k == "state") {
         s = unq(ev[j])

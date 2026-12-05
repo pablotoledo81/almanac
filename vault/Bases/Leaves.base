@@ -1,5 +1,5 @@
 formulas:
-  child: 'if(parents.isEmpty(), false, parents.filter(value.asFile().path == this.file.path).length > 0)'
+  namesThis: 'if(related.isEmpty(), false, related.filter(value.asFile().path == this.file.path).length > 0)'
   badge: 'html(if(state.isEmpty(), "", "<span class=alm-s-" + state.lower() + ">" + escapeHTML(state) + "</span>"))'
   doneFirst: 'if(state == "Done", 0, 1)'
   since: 'if(today().format("ddd") == "Mon", today() - "3d", today() - "1d")'
@@ -14,7 +14,7 @@ views:
     name: On this Shoot
     filters:
       and:
-        - formula.child
+        - formula.namesThis
     order: [file.name, formula.badge, done]
     sort:
       - property: created
@@ -23,7 +23,7 @@ views:
     name: On this Tree
     filters:
       and:
-        - formula.child
+        - formula.namesThis
         - 'state == "Active" || state == "Dormant"'
     order: [file.name, state]
     sort:
@@ -36,7 +36,7 @@ views:
         - 'state == "Active"'
         - 'state == "Done" && done >= formula.since'
     groupBy:
-      property: parents
+      property: related
       direction: ASC
     order: [file.name, state, done]
     sort:
@@ -50,7 +50,7 @@ views:
       and:
         - 'state == "Active"'
     groupBy:
-      property: parents
+      property: related
       direction: ASC
     order: [file.name, formula.wake]
     sort:
@@ -61,7 +61,7 @@ views:
     filters:
       and:
         - 'state == "Dormant"'
-    order: [file.name, parents, visit_due, formula.wake]
+    order: [file.name, related, visit_due, formula.wake]
     sort:
       - property: visit_due
         direction: ASC
@@ -70,7 +70,7 @@ views:
     filters:
       and:
         - 'state == "Done" || state == "Pruned"'
-    order: [file.name, state, done, parents]
+    order: [file.name, state, done, related]
     sort:
       - property: done
         direction: DESC

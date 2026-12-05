@@ -18,23 +18,23 @@ Versions are git tags: `2.0` (first prototype), `2.1` (from its feedback), `2.2`
 
 | Kind | What it is | Example |
 | --- | --- | --- |
-| **Tree** | Something that lasts and needs care: an area of life, at any size. Trees can sit under other Trees. | Family, Holidays, Pensions, a work stream |
+| **Tree** | Something that lasts and needs care: an area of life, at any size. Trees link to other Trees. | Family, Holidays, Pensions, a work stream |
 | **Shoot** | Something that ends: a project. | Plan a summer holiday |
 | **Leaf** | A single action. Leaves feed Shoots; Shoots feed Trees. | Book the ferry |
 | **Reference** | Kept to be found, never tended. | A recipe |
 
 The question when sorting a note: does it last (Tree), does it end (Shoot), is it one action (Leaf), or is it just for keeping (Reference)?
 
-- **Parents**: every note names its parent or parents in `parents`. A Tree can have several parent Trees (Holidays under Family and Leisure) or none. A Shoot or Leaf names a Tree or Shoot, or nothing (a Loose Leaf). Links go from child to parent, once, when you sort the note.
-- **Inbox**: any note with no `type`. New notes land in `Inbox/`. Sorting a note = giving it a type (and parents). `sort-notes` then files it into its folder; until it runs, nothing breaks, because the views go by `type`.
+- **Related**: notes link in `related`. **Trees link to other Trees, with no hierarchy**: Self-care related to Health and Hobbies, Holidays related to Family and Leisure. Link once, from either end; the link shows on both Trees. A Shoot or Leaf names the Tree or Shoot it's for, or nothing (a Loose Leaf): the kind of note gives the direction.
+- **Inbox**: any note with no `type`. New notes land in `Inbox/`. Sorting a note = giving it a type (and `related`). `sort-notes` then files it into its folder; until it runs, nothing breaks, because the views go by `type`.
 - **Visit**: looking properly at one note, of any kind. **Tending**: going through the views and deciding what to Visit and what to do.
 - **`visit_due`**: the one date. On a Tree, when a Visit is due; on a Dormant Shoot or Leaf, when to wake it. A passed date shows the note in "Due a look"; it never changes the state.
 - **Visit log**: optional dated lines on a Tree (in the Big Tree layout), written on a Visit, newest first.
-- **A Tree shows its own children only**: its Related Trees, its Shoots (not Done or Pruned) and its open Leaves. A Shoot shows its whole history of Leaves. To show a Shoot on a grandparent Tree as well, name both in its `parents`.
+- **What a Tree shows**: its Related Trees (linked from either end), its own Shoots (not Done or Pruned) and its own open Leaves. A Shoot shows its whole history of Leaves. To show a Shoot on another Tree as well, name both in its `related`.
 
-**Names on trial** (may change at v2.2): Leaf (was Task), Drowning (was Overwatered), `parents`.
+**Names on trial** (may change at v2.2): Leaf (was Task), Drowning (was Overwatered), `related` (was `parents`; Trees no longer form a hierarchy).
 
-**Property names are kept short** (9 characters or fewer) so the mobile app doesn't cut them off: `type`, `state`, `parents`, `visit_due`, `created`, `done`. Renames are done by the migration script, never by hand.
+**Property names are kept short** (9 characters or fewer) so the mobile app doesn't cut them off: `type`, `state`, `related`, `visit_due`, `created`, `done`. Renames are done by the migration script, never by hand.
 
 ### States
 

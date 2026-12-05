@@ -10,7 +10,7 @@ views:
     groupBy:
       property: type
       direction: DESC
-    order: [file.name, parents, done]
+    order: [file.name, related, done]
     sort:
       - property: done
         direction: DESC

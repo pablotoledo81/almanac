@@ -1,5 +1,5 @@
 formulas:
-  child: 'if(parents.isEmpty(), false, parents.filter(value.asFile().path == this.file.path).length > 0)'
+  namesThis: 'if(related.isEmpty(), false, related.filter(value.asFile().path == this.file.path).length > 0)'
   wake: 'if(!visit_due.isEmpty() && visit_due <= today(), "Due a look", "")'
   badge: 'html(if(state.isEmpty(), "", "<span class=alm-s-" + state.lower() + ">" + escapeHTML(state) + "</span>") + if(formula.wake != "", "<span class=alm-flag>Due a look</span>", ""))'
   title: 'html("<span class=alm-b-" + if(state.isEmpty(), "none", state.lower()) + ">" + escapeHTML(file.name) + "</span>" + if(formula.wake != "", " <span class=alm-flag>Due a look</span>", ""))'
@@ -13,7 +13,7 @@ views:
     name: On this Tree
     filters:
       and:
-        - formula.child
+        - formula.namesThis
         - 'state != "Done" && state != "Pruned"'
     cardSize: 460
     order: [formula.title]
@@ -27,7 +27,7 @@ views:
     filters:
       and:
         - 'state == "Active"'
-    order: [file.name, parents, formula.wake]
+    order: [file.name, related, formula.wake]
     sort:
       - property: file.name
         direction: ASC
@@ -36,7 +36,7 @@ views:
     filters:
       and:
         - 'state == "Dormant"'
-    order: [file.name, parents, visit_due, formula.wake]
+    order: [file.name, related, visit_due, formula.wake]
     sort:
       - property: visit_due
         direction: ASC
@@ -45,7 +45,7 @@ views:
     filters:
       and:
         - 'state == "Done"'
-    order: [file.name, done, parents]
+    order: [file.name, done, related]
     sort:
       - property: done
         direction: DESC
