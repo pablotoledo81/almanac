@@ -78,6 +78,16 @@ body.theme-dark {
   min-height: 0;
 }
 
+/* On the phone Obsidian widens embedded views about 20pt past the text column on each side.
+   Rather than fight its sizing, pad the list back in so icons, names and state words line up
+   with the headings. Desktop is untouched. If it's off by a little, change only this number. */
+body.is-phone { --alm-phone-inset: 20px; }
+body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
+  padding-left: var(--alm-phone-inset);
+  padding-right: var(--alm-phone-inset);
+  box-sizing: border-box;
+}
+
 /* 3. Title and eyebrow (TREE, SHOOT, LEAF from the header's icon; VIEW, ALMANAC from the
    page's callout). One sans-serif face (the theme's); no monospace anywhere. */
 :is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="alm-header"], .callout[data-callout^="alm-"]) {
