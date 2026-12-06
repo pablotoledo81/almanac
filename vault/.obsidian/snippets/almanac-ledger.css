@@ -59,24 +59,31 @@ body.theme-dark {
 .cm-embed-block:has(.bases-embed[alt~="no-toolbar"]) > .edit-block-button {
   display: none;
 }
+/* Obsidian widens embedded views past the text column (on the phone, nearly edge to edge).
+   Every layer around an Almanac view is put back in the column, whichever one does the widening. */
 :is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="no-toolbar"]),
-:is(.cm-embed-block, .internal-embed):has(.bases-embed[alt~="no-toolbar"]),
 .bases-embed[alt~="no-toolbar"] {
   --bases-embed-width: 100%;
   --bases-embed-transform: none;
-}
-.bases-embed[alt~="no-toolbar"] {
   --bases-embed-border-width: 0;
   --bases-embed-border-radius: 0;
-  width: 100%;
-  max-width: 100%;
-  transform: none;
-  margin-inline: 0;
 }
+.cm-embed-block:has(.bases-embed[alt~="no-toolbar"]),
+:is(.el-p, .el-div, .el-embed-base):has(> .bases-embed[alt~="no-toolbar"], > * > .bases-embed[alt~="no-toolbar"]),
+.bases-embed[alt~="no-toolbar"],
 .bases-embed[alt~="no-toolbar"] :is(.bases-view, .bases-list-container, .bases-list-group, .bases-list-group ul) {
-  width: 100%;
-  min-height: 0;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  transform: none !important;
+  left: auto !important;
+  right: auto !important;
 }
+.bases-embed[alt~="no-toolbar"] :is(.bases-list-container, .bases-list-group) { min-height: 0; }
 
 /* 3. Title and eyebrow (TREE, SHOOT, LEAF from the header's icon; VIEW, ALMANAC from the
    page's callout). One sans-serif face (the theme's); no monospace anywhere. */
