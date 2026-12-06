@@ -1,9 +1,3 @@
----
-cssclasses:
-  - alm
-  - alm-view
----
-
 ![[Trees.base#All Trees|no-toolbar]]
 
 > [!alm-views] Views

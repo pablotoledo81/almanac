@@ -126,22 +126,20 @@ function Convert-Note([string]$Path) {
           for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) }
           continue
         }
-      } elseif ($k -eq 'cssclasses' -and $kind) {
-        $cl = ''; for ($i = $en.Start; $i -le $en.End; $i++) { $cl += ' ' + $L[$i] }
-        if ($cl -notmatch 'alm-(tree|shoot|leaf)') {
-          if ($en.Val -match '^\[.*\]$' -and $en.Val -ne '[]') {
-            $v = $en.Val.Substring(1, $en.Val.Length - 2)
-            $add = if ($v -match '(^|[ ,])alm( *,|$)') { '' } else { ', alm' }
-            $O.Add("cssclasses: [$v$add, alm-$newtype]"); Note 'cssclasses added'; continue
+      } elseif ($k -eq 'cssclasses') {
+        # An earlier Ledger build added alm and alm-<kind>; the CSS no longer needs them.
+        $almRe = '^alm(-(tree|shoot|leaf|view|home))?$'
+        $keepC = @(); $dropped = $false
+        if ($en.Val -match '^\[.*\]$') {
+          foreach ($x in $en.Val.Substring(1, $en.Val.Length - 2).Split(',')) {
+            $xt = $x.Trim(); if ((Unq $xt) -match $almRe) { $dropped = $true; continue }; if ($xt -ne '') { $keepC += $xt }
           }
-          if ($en.Val -ne '' -and $en.Val -ne '[]') { Note "cssclasses left: add alm and alm-$newtype by hand" }
-          else {
-            $O.Add('cssclasses:')
-            for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) }
-            if ($cl -notmatch '- alm( |$)') { $O.Add('  - alm') }
-            $O.Add("  - alm-$newtype"); Note 'cssclasses added'
-            continue
+          if ($dropped) { if ($keepC.Count -gt 0) { $O.Add('cssclasses: [' + ($keepC -join ', ') + ']') }; Note 'Almanac cssclasses removed'; continue }
+        } elseif ($en.Val -eq '') {
+          for ($i = $en.Start + 1; $i -le $en.End; $i++) {
+            $xt = (Unq ($L[$i].Trim() -replace '^-\s*', '')); if ($xt -match $almRe) { $dropped = $true; continue }; $keepC += $L[$i]
           }
+          if ($dropped) { if ($keepC.Count -gt 0) { $O.Add('cssclasses:'); foreach ($x in $keepC) { $O.Add($x) } }; Note 'Almanac cssclasses removed'; continue }
         }
       } elseif ($k -eq 'due_on' -or $k -eq 'visited_on' -or $k -eq 'interval_days') {
         $s = Unq $en.Val
@@ -159,10 +157,6 @@ function Convert-Note([string]$Path) {
     foreach ($en in $entries) { if ($en.Key -eq 'next_visit_on' -or $en.Key -eq 'visit_due') { $hasNv = $true } }
     if ($kind -and -not $hasNv) {
       $O.Add('visit_due:'); Note 'visit_due added'
-    }
-    if ($kind -and -not ($keys -contains 'cssclasses')) {
-      # The Ledger look: cssclasses alm and alm-<kind> (eyebrow, rows, headings).
-      $O.Add('cssclasses:'); $O.Add('  - alm'); $O.Add("  - alm-$newtype"); Note 'cssclasses added'
     }
     $O.Add('---')
     if ($O.Count -eq 2) { $O.Clear(); Note 'empty properties block removed' }

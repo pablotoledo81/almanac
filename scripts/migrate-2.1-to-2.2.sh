@@ -28,8 +28,8 @@
 #   every Tree, Shoot and Leaf gets `visit_due` (empty) if it lacks one
 #   due_on, visited_on, interval_days are retired; any value is written into
 #   the note's body, so nothing is lost.
-# The Ledger look (on every Tree, Shoot and Leaf): `cssclasses` gains alm and
-#   alm-<kind>; the Header view goes under the title; a Tree's sections become
+# The Ledger look (on every Tree, Shoot and Leaf): the Header view goes under
+#   the title (any alm / alm-<kind> cssclasses from an earlier build are removed); a Tree's sections become
 #   Open leaves, Shoots, Related trees (Shoots as rows, not wide cards); a
 #   Shoot's Leaves get a heading; Shoots and Leaves get a Related section.
 # In note bodies, embeds of the old views are swapped for the new ones. Nothing
@@ -209,21 +209,16 @@ END {
         else {
           sub(/^[^:]*:/, RN[k] ":", L[es[j]]); note(k " -> " RN[k])
         }
-      } else if (k == "cssclasses" && kind) {
-        cl = ""; for (i = es[j]; i <= ee[j]; i++) cl = cl " " L[i]
-        if (cl !~ /alm-(tree|shoot|leaf)/) {
-          if (ev[j] ~ /^\[.*\]$/ && ev[j] != "[]") {
-            v = substr(ev[j], 2, length(ev[j]) - 2)
-            O[++out] = "cssclasses: [" v (v ~ /(^|[ ,])alm( *,|$)/ ? "" : ", alm") ", alm-" newtype "]"; note("cssclasses added"); continue
-          }
-          if (ev[j] != "" && ev[j] != "[]") { note("cssclasses left: add alm and alm-" newtype " by hand") }
-          else {
-            O[++out] = "cssclasses:"
-            for (i = es[j] + 1; i <= ee[j]; i++) O[++out] = L[i]
-            if (cl !~ /- alm( |$)/) O[++out] = "  - alm"
-            O[++out] = "  - alm-" newtype; note("cssclasses added")
-            continue
-          }
+      } else if (k == "cssclasses") {
+        # An earlier Ledger build added alm and alm-<kind>; the CSS no longer needs them.
+        r = ""; dropped = 0
+        if (ev[j] ~ /^\[.*\]$/) {
+          nn = split(substr(ev[j], 2, length(ev[j]) - 2), P, ",")
+          for (pi = 1; pi <= nn; pi++) { x = unq(trim(P[pi])); if (x ~ /^alm(-(tree|shoot|leaf|view|home))?$/) { dropped = 1; continue }; if (x != "") r = r (r == "" ? "" : ", ") trim(P[pi]) }
+          if (dropped) { if (r != "") O[++out] = "cssclasses: [" r "]"; note("Almanac cssclasses removed"); continue }
+        } else if (ev[j] == "") {
+          for (i = es[j] + 1; i <= ee[j]; i++) { x = trim(L[i]); sub(/^- */, "", x); x = unq(x); if (x ~ /^alm(-(tree|shoot|leaf|view|home))?$/) { dropped = 1; continue }; r = r "\n" L[i] }
+          if (dropped) { if (r != "") { O[++out] = "cssclasses:"; nn = split(substr(r, 2), P, "\n"); for (pi = 1; pi <= nn; pi++) O[++out] = P[pi] }; note("Almanac cssclasses removed"); continue }
         }
       } else if (k == "due_on" || k == "visited_on" || k == "interval_days") {
         s = unq(ev[j])
@@ -239,10 +234,6 @@ END {
     }
     if (kind && !hasnv) {
       O[++out] = "visit_due:"; note("visit_due added")
-    }
-    if (kind && !("cssclasses" in has)) {
-      # The Ledger look: cssclasses alm and alm-<kind> (eyebrow, rows, headings).
-      O[++out] = "cssclasses:"; O[++out] = "  - alm"; O[++out] = "  - alm-" newtype; note("cssclasses added")
     }
     O[++out] = "---"
     if (out == 2) { out = 0; note("empty properties block removed") }

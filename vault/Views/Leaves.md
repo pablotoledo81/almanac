@@ -1,9 +1,3 @@
----
-cssclasses:
-  - alm
-  - alm-view
----
-
 ![[Leaves.base#Open|no-toolbar]]
 
 > [!alm-views] Views

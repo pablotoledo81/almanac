@@ -4,9 +4,6 @@ related:
 state: Healthy
 visit_due:
 created: {{date}}
-cssclasses:
-  - alm
-  - alm-tree
 ---
 
 ![[Header.base#Header|no-toolbar alm-header]]

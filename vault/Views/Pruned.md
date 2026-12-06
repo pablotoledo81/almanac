@@ -1,9 +1,3 @@
----
-cssclasses:
-  - alm
-  - alm-view
----
-
 Let go: the soft delete, newest first. Delete for good what you don't want, or give it another state to bring it back.
 
 ![[Pruned.base#Pruned|no-toolbar]]

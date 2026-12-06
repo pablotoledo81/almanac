@@ -1,9 +1,3 @@
----
-cssclasses:
-  - alm
-  - alm-view
----
-
 ## Due a look
 ![[Due.base#Due a look|no-toolbar]]
 

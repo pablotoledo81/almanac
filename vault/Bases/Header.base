@@ -16,7 +16,7 @@ formulas:
   forText: 'if(related.isEmpty(), "", escapeHTML(related.map(if(value.asFile(), value.asFile().basename, "")).filter(value != "").join(", ")))'
   typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
   stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
-  factTree: '"<span class=''alm-fact" + if(formula.due, " alm-past", "") + "''><span class=''alm-key''>next visit</span><span>" + if(visit_due.isEmpty(), "not set", visit_due.format("D MMM") + if(visit_due.format("YYYY-MM-DD") == today().format("YYYY-MM-DD"), " · today", " · " + visit_due.relative())) + "</span></span>"'
+  factTree: 'if(visit_due.isEmpty(), "", "<span class=''alm-fact" + if(formula.due, " alm-past", "") + "''><span class=''alm-key''>next visit</span><span>" + visit_due.format("D MMM") + if(visit_due.format("YYYY-MM-DD") == today().format("YYYY-MM-DD"), " · today", " · " + visit_due.relative()) + "</span></span>")'
   factWork: '"<span class=''alm-fact''><span class=''alm-key''>created</span><span>" + if(created.isEmpty(), "not set", created.format("D MMM")) + "</span></span>" + if(visit_due.isEmpty(), "", "<span class=''alm-fact" + if(formula.due, " alm-past", "") + "''><span class=''alm-key''>next look</span><span>" + visit_due.format("D MMM") + "</span></span>") + if(done.isEmpty(), "", "<span class=''alm-fact''><span class=''alm-key''>" + if(state == "Pruned", "pruned", "done") + "</span><span>" + done.format("D MMM") + "</span></span>")'
   facts: 'html("<span class=''alm-facts''>" + if(type == "tree", formula.factTree, formula.factWork) + "</span>")'
 filters:

@@ -2,13 +2,15 @@
    Notes and views pages read as a ledger: rows on hairlines under small headed sections,
    colour only for state, no cards. Works with one almanac-icons-* snippet turned on.
 
-   It styles pages that carry `cssclasses: [alm, …]` (every Tree, Shoot and Leaf from the
-   templates, and every page in Views/). Elsewhere Obsidian looks as it always does.
-   If an Obsidian update renames a class used here, that part just falls back to Obsidian's
-   own look: nothing breaks, it only looks plainer.
+   Nothing to set on a note: the CSS knows an Almanac page by what's on it. A Tree, Shoot or
+   Leaf has the header line (`![[Header.base#Header|no-toolbar alm-header]]`), whose icon
+   carries the kind; a views page has the Views footer (or Home's list). Rows are drawn
+   wherever a view shows the `mark` formula; frames and toolbars go on embeds marked
+   `|no-toolbar`. If an Obsidian update renames a class used here, that part falls back to
+   Obsidian's own look: nothing breaks, it only looks plainer.
 
-   Contents: 1 tokens · 2 quiet embeds · 3 title and eyebrow · 4 section headings ·
-   5 rows · 6 state, flags, dates · 7 a note's header · 8 Home and the Views footer. */
+   Contents: 1 tokens · 2 embeds · 3 title and eyebrow · 4 section headings · 5 rows ·
+   6 state, flags, dates · 7 a note's header · 8 Home and the Views footer. */
 
 /* 1. Tokens. The only hex values in the Almanac's CSS. Text, muted and line follow the theme. */
 body.theme-light {
@@ -47,8 +49,9 @@ body.theme-dark {
 .alm-s-pruned   { --alm-c: var(--alm-pruned); }
 /* Any other state (or none) keeps --alm-muted, and still shows: it also turns up in Odd notes. */
 
-/* 2. Quiet embeds. Views embedded with |no-toolbar show only their results:
-   no toolbar, no view name or count, no edit-block button, no frame. */
+/* 2. Embeds marked |no-toolbar show only their results: no toolbar, view name or count,
+   no edit-block button, no frame. They also stay inside the text column: Obsidian
+   normally widens embedded views past it, which pushed the icons into the margin. */
 .bases-embed[alt~="no-toolbar"] .bases-header,
 .bases-embed[alt~="no-toolbar"] .bases-toolbar,
 .bases-embed[alt~="no-toolbar"] .bases-toolbar-item,
@@ -56,24 +59,38 @@ body.theme-dark {
 .cm-embed-block:has(.bases-embed[alt~="no-toolbar"]) > .edit-block-button {
   display: none;
 }
-.alm .bases-embed {
+:is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="no-toolbar"]),
+:is(.cm-embed-block, .internal-embed):has(.bases-embed[alt~="no-toolbar"]),
+.bases-embed[alt~="no-toolbar"] {
+  --bases-embed-width: 100%;
+  --bases-embed-transform: none;
+}
+.bases-embed[alt~="no-toolbar"] {
   --bases-embed-border-width: 0;
   --bases-embed-border-radius: 0;
+  width: 100%;
+  max-width: 100%;
+  transform: none;
+  margin-inline: 0;
 }
-.alm .bases-list-container { min-height: 0; }
+.bases-embed[alt~="no-toolbar"] :is(.bases-view, .bases-list-container, .bases-list-group, .bases-list-group ul) {
+  width: 100%;
+  min-height: 0;
+}
 
-/* 3. Title and eyebrow. One sans-serif face (the theme's); no monospace anywhere. */
-.alm {
+/* 3. Title and eyebrow (TREE, SHOOT, LEAF from the header's icon; VIEW, ALMANAC from the
+   page's callout). One sans-serif face (the theme's); no monospace anywhere. */
+:is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="alm-header"], .callout[data-callout^="alm-"]) {
   --font-text-size: 15px;
   --font-monospace: var(--font-text);
 }
-.alm .inline-title {
+:is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="alm-header"], .callout[data-callout^="alm-"]) .inline-title {
   font-size: 34px;
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.025em;
 }
-.alm .inline-title::before {
+:is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="alm-header"], .callout[data-callout^="alm-"]) .inline-title::before {
   content: var(--alm-eyebrow, none);
   display: block;
   margin-bottom: 8px;
@@ -83,16 +100,16 @@ body.theme-dark {
   line-height: 1.2;
   color: var(--alm-muted);
 }
-.alm-tree   { --alm-eyebrow: "TREE"; }
-.alm-shoot  { --alm-eyebrow: "SHOOT"; }
-.alm-leaf   { --alm-eyebrow: "LEAF"; }
-.alm-view   { --alm-eyebrow: "VIEW"; }
-.alm-home   { --alm-eyebrow: "ALMANAC"; }
+:is(.markdown-source-view, .markdown-preview-view):has(.callout[data-callout="alm-views"]) { --alm-eyebrow: "VIEW"; }
+:is(.markdown-source-view, .markdown-preview-view):has(.callout[data-callout="alm-home"]) { --alm-eyebrow: "ALMANAC"; }
+:is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="alm-header"] .alm-k-tree) { --alm-eyebrow: "TREE"; }
+:is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="alm-header"] .alm-k-shoot) { --alm-eyebrow: "SHOOT"; }
+:is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="alm-header"] .alm-k-leaf) { --alm-eyebrow: "LEAF"; }
 
-/* 4. Section headings: a ## heading straight above an embedded view or an Almanac callout
+/* 4. Section headings: a ## heading straight above a |no-toolbar view or an Almanac callout
    ("Open leaves", "Shoots", "Due a look"). Other ## headings in your own writing stay as they are. */
-.alm .HyperMD-header-2:has(+ .cm-embed-block),
-.alm .el-h2:has(+ div :is(.bases-embed, .callout[data-callout^="alm-"])) h2 {
+.HyperMD-header-2:has(+ .cm-embed-block :is(.bases-embed[alt~="no-toolbar"], .callout[data-callout^="alm-"])),
+.el-h2:has(+ div :is(.bases-embed[alt~="no-toolbar"], .callout[data-callout^="alm-"])) h2 {
   --h2-size: 13px;
   --h2-weight: 700;
   --h2-line-height: 1.3;
@@ -104,83 +121,108 @@ body.theme-dark {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--alm-text);
 }
-.alm .HyperMD-header-2:has(+ .cm-embed-block) .cm-header-2 { font-size: 13px; }
 
-/* 5. Rows. Every view is a Bases List: one row per note, on a hairline, at least 48px tall.
-   The icon (the `mark` formula) is moved in front of the name; the state word, flag or date
-   (`end`, `date`) goes to the far right; `sub` is an optional muted second line. */
-.alm .bases-list-group ul,
-.alm ul.bases-list-group-list {
+/* 5. Rows. Every Almanac view is a Bases List whose rows carry the `mark` formula: one row per
+   note, full width, on a hairline, at least 48px tall. The name is the first cell; the icon is
+   moved in front of it; the state word, flag or date (`end`, `date`) sits at the far right;
+   `sub` is an optional muted second line. Empty cells are hidden. */
+.bases-list-group:has(.alm-mark) ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.alm .bases-list-item {
+.bases-list-item:has(.alm-mark) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  width: 100%;
+  max-width: none;
+  align-self: stretch;
   list-style: none;
   margin: 0;
-  padding: 6px 0;
+  padding: 8px 0;
   min-height: 48px;
   box-sizing: border-box;
   border-bottom: 1px solid var(--alm-line);
   font-size: 15px;
   line-height: 1.3;
 }
-.alm .bases-list-item::marker { content: ""; }
-.alm .bases-list-item :is(.list-bullet, .bases-list-marker) { display: none; }
-.alm .bases-list-separator { display: none; }
-.alm :is(.bases-list-item, .bases-list-item > *):has(> .bases-list-property) {
+.bases-list-item:has(.alm-mark)::marker { content: ""; }
+.bases-list-item:has(.alm-mark) :is(.list-bullet, .bases-list-marker, .bases-list-separator) { display: none; }
+/* If core wraps the cells in an inner element, that element gets the row layout instead. */
+.bases-list-item:has(.alm-mark) > :has(> .bases-list-property) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   column-gap: 12px;
   row-gap: 2px;
+  flex: 1 1 100%;
+  min-width: 0;
 }
-.alm .bases-list-item > :has(> .bases-list-property) { flex: 1 1 100%; }
-/* A zero-height break, so `sub` always starts a line of its own. */
-.alm :is(.bases-list-item, .bases-list-item > *):has(> .bases-list-property)::after {
+/* A zero-height break, so a `sub` line starts on a line of its own. */
+:is(.bases-list-item, .bases-list-item > *):has(> .bases-list-property .alm-sub)::after {
   content: "";
   order: 3;
   flex-basis: 100%;
   height: 0;
 }
-.alm .bases-list-property { order: 0; min-width: 0; }
-/* The name: the one cell with no alm- class inside. It takes the space, pushing the end right. */
-.alm .bases-list-property:not(:has([class*="alm-"])) { flex: 1 1 0; }
-.alm .bases-list-property:has(.alm-mark) { order: -1; flex: none; display: inline-flex; }
-.alm .bases-list-property:has(:is(.alm-end, .alm-date)) { order: 2; flex: none; }
-.alm .bases-list-property:has(.alm-sub) { order: 4; flex: 1 1 100%; padding-left: 27px; }
-.alm .bases-list-property:has(.alm-end:empty) { display: none; }
-.alm .bases-list-item a.internal-link {
+.bases-list-item:has(.alm-mark) .bases-list-property { order: 0; min-width: 0; }
+.bases-list-item:has(.alm-mark) .bases-list-property:not(:first-child):not(:has([class*="alm-"])),
+.bases-list-item:has(.alm-mark) .bases-list-property:has(.alm-end:empty) { display: none; }
+/* The name: takes the free space, so everything after it is pushed to the right. */
+.bases-list-item:has(.alm-mark) .bases-list-property:first-child {
+  flex: 1 1 0;
   color: var(--alm-text);
   font-weight: 600;
+}
+.bases-list-item:has(.alm-mark) .bases-list-property:first-child :is(a, .internal-link) {
+  color: inherit;
+  font-weight: inherit;
   text-decoration: none;
 }
-.alm .bases-list-item:has(:is(.alm-k-leaf, .alm-k-none, .alm-k-reference)) a.internal-link { font-weight: 400; }
-.alm .bases-list-item:has(.alm-k-leaf:is(.alm-s-done, .alm-s-pruned)) a.internal-link { color: var(--alm-muted); }
+.bases-list-item:has(.alm-mark:not(.alm-k-tree, .alm-k-shoot)) .bases-list-property:first-child { font-weight: 400; }
+.bases-list-item:has(.alm-k-leaf:is(.alm-s-done, .alm-s-pruned)) .bases-list-property:first-child { color: var(--alm-muted); }
+.bases-list-item:has(.alm-mark) .bases-list-property:has(.alm-mark) {
+  order: -1;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  line-height: 0;
+}
+.bases-list-item:has(.alm-mark) .bases-list-property:has(:is(.alm-end, .alm-date)) {
+  order: 2;
+  flex: none;
+  margin-left: auto;
+  text-align: right;
+}
+.bases-list-item:has(.alm-mark) .bases-list-property:has(.alm-sub) { order: 4; flex: 1 1 100%; padding-left: 27px; }
 
 /* Group headings (Standup, Leaves, Trees, Pruned): drawn like section headings. */
-.alm .bases-group-heading {
+.bases-list-group:has(.alm-mark) .bases-group-heading {
   margin: 0;
   padding: 24px 0 8px;
   background: none;
   border-radius: 0;
   border-bottom: 1px solid var(--alm-text);
 }
-.alm .bases-group-heading .bases-group-property { display: none; }
-.alm .bases-group-heading .bases-group-value {
+.bases-list-group:has(.alm-mark) .bases-group-heading .bases-group-property { display: none; }
+.bases-list-group:has(.alm-mark) .bases-group-heading .bases-group-value {
   font-size: 13px;
   font-weight: 700;
   color: var(--alm-text);
 }
-.alm .bases-group-heading a { color: inherit; text-decoration: none; }
+.bases-list-group:has(.alm-mark) .bases-group-heading a { color: inherit; text-decoration: none; }
 
 /* 6. State, flags, dates. */
 .alm-mark {
   display: inline-block;
+  vertical-align: middle;
   flex: none;
   width: 15px;
   height: 15px;
-  vertical-align: -2px;
   border-radius: 3px; /* only shows if no icon snippet is on */
   background-color: var(--alm-c, var(--alm-muted));
   -webkit-mask: var(--alm-icon) center / contain no-repeat;
@@ -244,21 +286,21 @@ body.theme-dark {
 
 /* 7. A note's header: the embedded Header view under the title (state, flags, dates).
    One note, so no hairline and no row height; the name is hidden (the title already says it). */
-.alm .bases-embed[alt~="alm-header"] { margin: 8px 0 24px; }
-.alm .bases-embed[alt~="alm-header"] .bases-list-item {
+.bases-embed[alt~="alm-header"] { margin: 8px 0 24px; }
+.bases-embed[alt~="alm-header"] .bases-list-item:has(.alm-mark) {
   min-height: 0;
   padding: 0;
   border-bottom: none;
-}
-.alm .bases-embed[alt~="alm-header"] :is(.bases-list-item, .bases-list-item > *):has(> .bases-list-property) {
   column-gap: 8px;
   row-gap: 8px;
 }
-.alm .bases-embed[alt~="alm-header"] .bases-list-property:not(:has([class*="alm-"])) { display: none; }
-.alm .bases-embed[alt~="alm-header"] .bases-list-property:has(.alm-flag) { margin-left: 4px; }
-.alm .bases-embed[alt~="alm-header"] .bases-list-property:has(.alm-facts) { order: 4; flex: 1 1 100%; }
-.alm .bases-embed[alt~="alm-header"] .alm-mark { width: 16px; height: 16px; }
-.alm .bases-embed[alt~="alm-header"] .alm-word { font-size: 16px; font-weight: 600; }
+.bases-embed[alt~="alm-header"] .bases-list-item:has(.alm-mark) > :has(> .bases-list-property) { column-gap: 8px; row-gap: 8px; }
+.bases-embed[alt~="alm-header"] .bases-list-property:first-child,
+.bases-embed[alt~="alm-header"] .bases-list-property:has(.alm-facts:empty) { display: none; }
+.bases-embed[alt~="alm-header"] .bases-list-property:has(.alm-flag) { margin-left: 4px; }
+.bases-embed[alt~="alm-header"] .bases-list-property:has(.alm-facts) { order: 4; flex: 1 1 100%; }
+.bases-embed[alt~="alm-header"] .alm-mark { width: 16px; height: 16px; }
+.bases-embed[alt~="alm-header"] .alm-word { font-size: 16px; font-weight: 600; }
 .alm-facts {
   display: flex;
   flex-direction: column;
@@ -272,7 +314,7 @@ body.theme-dark {
 .alm-past { font-weight: 700; }
 
 /* 8. Home and the Views footer: callouts, so they are plain markdown and easy to edit. */
-.alm .callout:is([data-callout="alm-views"], [data-callout="alm-home"]) {
+.callout:is([data-callout="alm-views"], [data-callout="alm-home"]) {
   margin: 32px 0 0;
   padding: 0;
   background: none;
@@ -281,10 +323,10 @@ body.theme-dark {
   mix-blend-mode: normal;
   color: var(--alm-text);
 }
-.alm .callout:is([data-callout="alm-views"], [data-callout="alm-home"]) .callout-icon { display: none; }
-.alm .callout[data-callout="alm-home"] { margin-top: 0; }
-.alm .callout[data-callout="alm-home"] > .callout-title { display: none; }
-.alm .callout[data-callout="alm-views"] > .callout-title {
+.callout:is([data-callout="alm-views"], [data-callout="alm-home"]) .callout-icon { display: none; }
+.callout[data-callout="alm-home"] { margin-top: 0; }
+.callout[data-callout="alm-home"] > .callout-title { display: none; }
+.callout[data-callout="alm-views"] > .callout-title {
   padding: 0 0 8px;
   gap: 0;
   border-bottom: 1px solid var(--alm-text);
@@ -292,24 +334,24 @@ body.theme-dark {
   font-weight: 700;
   color: var(--alm-text);
 }
-.alm .callout:is([data-callout="alm-views"], [data-callout="alm-home"]) > .callout-content { padding: 0; }
-.alm .callout:is([data-callout="alm-views"], [data-callout="alm-home"]) ul {
+.callout:is([data-callout="alm-views"], [data-callout="alm-home"]) > .callout-content { padding: 0; }
+.callout:is([data-callout="alm-views"], [data-callout="alm-home"]) ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.alm .callout:is([data-callout="alm-views"], [data-callout="alm-home"]) li { margin: 0; padding: 0; list-style: none; }
-.alm .callout:is([data-callout="alm-views"], [data-callout="alm-home"]) li::marker { content: ""; }
-.alm .callout:is([data-callout="alm-views"], [data-callout="alm-home"]) :is(.list-bullet, .list-collapse-indicator) { display: none; }
+.callout:is([data-callout="alm-views"], [data-callout="alm-home"]) li { margin: 0; padding: 0; list-style: none; }
+.callout:is([data-callout="alm-views"], [data-callout="alm-home"]) li::marker { content: ""; }
+.callout:is([data-callout="alm-views"], [data-callout="alm-home"]) :is(.list-bullet, .list-collapse-indicator) { display: none; }
 
 /* The footer: one outlined chip per page; the current page is bold text with a dark outline. */
-.alm .callout[data-callout="alm-views"] ul {
+.callout[data-callout="alm-views"] ul {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 14px;
 }
-.alm .callout[data-callout="alm-views"] li > :is(a, strong) {
+.callout[data-callout="alm-views"] li > :is(a, strong) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -322,13 +364,13 @@ body.theme-dark {
   color: var(--alm-text);
   text-decoration: none;
 }
-.alm .callout[data-callout="alm-views"] li > strong {
+.callout[data-callout="alm-views"] li > strong {
   border-color: var(--alm-text);
   font-weight: 700;
 }
 
 /* Home's Views list: rows with a one-line description and a chevron. */
-.alm .callout[data-callout="alm-home"] li {
+.callout[data-callout="alm-home"] li {
   display: grid;
   grid-template-columns: 1fr 16px;
   column-gap: 12px;
@@ -339,21 +381,21 @@ body.theme-dark {
   box-sizing: border-box;
   border-bottom: 1px solid var(--alm-line);
 }
-.alm .callout[data-callout="alm-home"] li > a {
+.callout[data-callout="alm-home"] li > a {
   grid-column: 1;
   font-size: 15px;
   font-weight: 600;
   color: var(--alm-text);
   text-decoration: none;
 }
-.alm .callout[data-callout="alm-home"] li > em {
+.callout[data-callout="alm-home"] li > em {
   grid-column: 1;
   font-style: normal;
   font-size: 12px;
   line-height: 1.35;
   color: var(--alm-muted);
 }
-.alm .callout[data-callout="alm-home"] li::after {
+.callout[data-callout="alm-home"] li::after {
   content: "";
   grid-column: 2;
   grid-row: 1 / span 2;

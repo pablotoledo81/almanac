@@ -1,9 +1,3 @@
----
-cssclasses:
-  - alm
-  - alm-view
----
-
 Done since the last working day first, then what's open, by the Shoot or Tree it's for.
 
 ![[Leaves.base#Standup|no-toolbar]]
