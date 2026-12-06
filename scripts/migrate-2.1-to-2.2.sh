@@ -28,10 +28,17 @@
 #   every Tree, Shoot and Leaf gets `visit_due` (empty) if it lacks one
 #   due_on, visited_on, interval_days are retired; any value is written into
 #   the note's body, so nothing is lost.
-# In note bodies, embeds of the old views are swapped for the new ones.
+# The Ledger look (on every Tree, Shoot and Leaf): `cssclasses` gains alm and
+#   alm-<kind>; the Header view goes under the title; a Tree's sections become
+#   Open leaves, Shoots, Related trees (Shoots as rows, not wide cards); a
+#   Shoot's Leaves get a heading; Shoots and Leaves get a Related section.
+# In note bodies, embeds of the old views are swapped for the new ones. Nothing
+# else in a body changes.
 # Anything it doesn't recognise (e.g. a Tree still "Uneven") is left as it is:
 # the Odd notes view on Tending will show it.
-# Then it installs the v2.2 Templates, Bases and Views, updates the settings
+# Then it installs the v2.2 Templates, Bases and Views (Views pages are replaced;
+# Home is new and bookmarked first), turns on the almanac-ledger and Plants icon
+# snippets (quiet-views is folded into almanac-ledger), updates the settings
 # (new notes go to Inbox), moves Seeds to Inbox/ and files every typed note
 # into its folder (sort-notes.sh).
 
@@ -96,6 +103,55 @@ function section(head, embed) {
   O[++out] = head; O[++out] = embed
 }
 function keep(s) { kept = kept (kept == "" ? "" : "; ") s }
+function has_line(x,   i) { for (i = fmEnd + 1; i <= out; i++) if (trim(O[i]) == x) return i; return 0 }
+function has_prefix(x,   i) { for (i = fmEnd + 1; i <= out; i++) if (index(trim(O[i]), x) == 1) return i; return 0 }
+function insert_at(p, x,   i) { for (i = out; i >= p; i--) O[i + 1] = O[i]; O[p] = x; out++ }
+function drop_at(p,   i) { for (i = p; i < out; i++) O[i] = O[i + 1]; delete O[out]; out-- }
+function append_section(head, embed) {
+  while (out > fmEnd && O[out] == "") out--
+  if (out > fmEnd) O[++out] = ""
+  O[++out] = head; O[++out] = embed
+}
+# The Ledger: a note's header under the title; a Tree's sections in the order Open leaves,
+# Shoots, Related trees; a Shoot's Leaves headed; Related on Shoots and Leaves.
+# Changes only embed lines and the headings that go with them.
+function ledger(   a, b, c, p, q, x) {
+  if (!has_prefix("![[Header.base#")) {
+    p = fmEnd + 1
+    if (p <= out && O[p] != "") insert_at(p, "")
+    insert_at(p, hd); note("header added")
+  }
+  if (newtype == "tree") {
+    a = has_line(lv); b = has_line(sh); c = has_line(rt)
+    if (a > 1 && b > 1 && c > 1 && O[a - 1] ~ /^## / && O[b - 1] ~ /^## / && O[c - 1] ~ /^## / && !(a < b && b < c && O[a - 1] == "## Open leaves" && O[c - 1] == "## Related trees")) {
+      p = a; if (b < p) p = b; if (c < p) p = c
+      p--
+      # Take the three headed sections out, bottom up (each with a blank line after it) ...
+      for (q = 0; q < 3; q++) {
+        x = a; if (b > x) x = b; if (c > x) x = c
+        if (x + 1 <= out && O[x + 1] == "") drop_at(x + 1)
+        drop_at(x); drop_at(x - 1)
+        if (x == a) a = 0; else if (x == b) b = 0; else c = 0
+      }
+      # ... and put them back where the first one was, in the new order.
+      if (p <= out) insert_at(p, "")
+      insert_at(p, rt); insert_at(p, "## Related trees"); insert_at(p, "")
+      insert_at(p, sh); insert_at(p, "## Shoots"); insert_at(p, "")
+      insert_at(p, lv); insert_at(p, "## Open leaves")
+      note("Tree sections reordered: Open leaves, Shoots, Related trees")
+    }
+  }
+  if (newtype == "shoot") {
+    a = has_line(ls)
+    if (a > 0 && (a == 1 || O[a - 1] !~ /^## /)) {
+      if (a > fmEnd + 1 && O[a - 1] != "") { insert_at(a, ""); a++ }
+      insert_at(a, "## Leaves"); note("Leaves heading added")
+    }
+  }
+  if ((newtype == "shoot" || newtype == "leaf") && !has_line(re)) {
+    append_section("## Related", re); note("Related added")
+  }
+}
 { sub(/\r$/, ""); L[++n] = $0 }
 END {
   changes = ""; kept = ""; e = 0
@@ -129,6 +185,7 @@ END {
   if (type == "shoot")  { pkey = "branch" }
   if (type == "branch") { newtype = "tree"; pkey = "tree";   note("Branch -> Tree") }
 
+  kind = (newtype == "tree" || newtype == "shoot" || newtype == "leaf")
   out = 0
   if (e > 0) {
     O[++out] = "---"
@@ -152,6 +209,22 @@ END {
         else {
           sub(/^[^:]*:/, RN[k] ":", L[es[j]]); note(k " -> " RN[k])
         }
+      } else if (k == "cssclasses" && kind) {
+        cl = ""; for (i = es[j]; i <= ee[j]; i++) cl = cl " " L[i]
+        if (cl !~ /alm-(tree|shoot|leaf)/) {
+          if (ev[j] ~ /^\[.*\]$/ && ev[j] != "[]") {
+            v = substr(ev[j], 2, length(ev[j]) - 2)
+            O[++out] = "cssclasses: [" v (v ~ /(^|[ ,])alm( *,|$)/ ? "" : ", alm") ", alm-" newtype "]"; note("cssclasses added"); continue
+          }
+          if (ev[j] != "" && ev[j] != "[]") { note("cssclasses left: add alm and alm-" newtype " by hand") }
+          else {
+            O[++out] = "cssclasses:"
+            for (i = es[j] + 1; i <= ee[j]; i++) O[++out] = L[i]
+            if (cl !~ /- alm( |$)/) O[++out] = "  - alm"
+            O[++out] = "  - alm-" newtype; note("cssclasses added")
+            continue
+          }
+        }
       } else if (k == "due_on" || k == "visited_on" || k == "interval_days") {
         s = unq(ev[j])
         note(k " retired")
@@ -164,21 +237,27 @@ END {
       }
       for (i = es[j]; i <= ee[j]; i++) O[++out] = L[i]
     }
-    if ((newtype == "tree" || newtype == "shoot" || newtype == "leaf") && !hasnv) {
+    if (kind && !hasnv) {
       O[++out] = "visit_due:"; note("visit_due added")
+    }
+    if (kind && !("cssclasses" in has)) {
+      # The Ledger look: cssclasses alm and alm-<kind> (eyebrow, rows, headings).
+      O[++out] = "cssclasses:"; O[++out] = "  - alm"; O[++out] = "  - alm-" newtype; note("cssclasses added")
     }
     O[++out] = "---"
     if (out == 2) { out = 0; note("empty properties block removed") }
   }
+  fmEnd = out
 
   # Body: swap the old embeds for the new ones.
-  # A Tree's views: headed sections, embedded with |no-toolbar (quiet-views.css).
-  # 2.2 notes with the first layout (Part of + four bare embeds) are updated too.
-  # A Tree's Shoots are wide cards (|no-toolbar wide); a Shoot's Leaves table is quiet too.
+  # A Tree's views: headed sections, embedded with |no-toolbar (almanac-ledger.css):
+  # Open leaves, Shoots, Related trees. Older layouts are brought to this.
   rt = "![[Trees.base#Related Trees|no-toolbar]]"
-  sh = "![[Shoots.base#On this Tree|no-toolbar wide]]"
+  sh = "![[Shoots.base#On this Tree|no-toolbar]]"
   ls = "![[Leaves.base#On this Shoot|no-toolbar]]"
   lv = "![[Leaves.base#On this Tree|no-toolbar]]"
+  hd = "![[Header.base#Header|no-toolbar alm-header]]"
+  re = "![[Related.base#Named here|no-toolbar]]"
   for (i = (e > 0 ? e + 1 : 1); i <= n; i++) {
     line = L[i]; t = trim(line)
     if (t == "## Tree Remarks") { O[++out] = "## Visit log"; note("Tree Remarks -> Visit log"); continue }
@@ -191,8 +270,8 @@ END {
     if (t == "![[Trees.base#Related Trees]]") { section("## Related Trees", rt); note("Tree views tidied"); continue }
     if (t == "![[Shoots.base#On this Tree]]") { section("## Shoots", sh); note("Tree views tidied"); continue }
     if (t == "![[Leaves.base#On this Tree]]") { section("## Open Leaves", lv); note("Tree views tidied"); continue }
-    # 2.2 notes from before the wide Shoot cards and the quiet Shoot table.
-    if (t == "![[Shoots.base#On this Tree|no-toolbar]]") { O[++out] = sh; note("Shoots as wide cards"); continue }
+    # 2.2 notes from before the Ledger (wide Shoot cards) and the quiet Shoot table.
+    if (t == "![[Shoots.base#On this Tree|no-toolbar wide]]") { O[++out] = sh; note("Shoots as rows"); continue }
     if (t == "![[Leaves.base#On this Shoot]]") { O[++out] = ls; note("Leaves table quietened"); continue }
     r = ""
     if (t == "![[Tasks.base#For this Shoot]]" || t == "![[Tasks.base#All for this Shoot]]") r = ls
@@ -209,6 +288,8 @@ END {
     }
     O[++out] = line
   }
+
+  if (kind) ledger()
 
   if (kept != "") {
     O[++out] = ""
@@ -286,11 +367,12 @@ if [ "$APPLY" -eq 0 ]; then
   echo
   echo "Would then:"
   for o in $OLD_FILES; do [ -e "$VAULT/$o" ] && echo "  remove the v2.1 file $o (it's in the backup)"; done
-  echo "  copy in the v2.2 Templates/, Bases/ and Views/ (replacing files of the same name)"
+  echo "  copy in the v2.2 Templates/, Bases/ and Views/ (replacing files of the same name; Views/Home is new)"
+  echo "  bookmark Views/Home first, if it isn't bookmarked"
   [ -e "$VAULT/Tending.md" ] && echo "  remove the v2.1 Tending.md (it's in the backup; the new one is Views/Tending.md)"
   [ -e "$VAULT/Views/Tending (v2.1).md" ] && echo "  remove Views/Tending (v2.1).md (it's in the backup)"
   [ -e "$VAULT/Views/Parked.md" ] && [ ! -e "$VAULT/Views/Dormant.md" ] && echo "  rename Views/Parked.md to Views/Dormant.md (and its bookmark)"
-  echo "  update settings: property types, CSS snippets, new notes go to Inbox/"
+  echo "  update settings: property types, CSS snippets (almanac-ledger and the Plants icons on; quiet-views removed), new notes go to Inbox/"
   echo "  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds/ to Inbox/"
   echo "  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty"
   echo
@@ -318,19 +400,35 @@ if [ -e "$VAULT/Views/Parked.md" ] && [ ! -e "$VAULT/Views/Dormant.md" ]; then
     sed 's#"Views/Parked.md"#"Views/Dormant.md"#g' "$BM" > "$BM.tmp" && mv "$BM.tmp" "$BM" && say "UPDATED bookmark Parked -> Dormant"
   fi
 fi
-for v in "$NEW/Views/"*.md; do
-  b="$(basename "$v")"
-  if [ -e "$VAULT/Views/$b" ]; then say "LEFT Views/$b (already there)"; else cp "$v" "$VAULT/Views/$b"; fi
-done
-say "INSTALLED v2.2 Templates, Bases and Views"
+cp -R "$NEW/Views/." "$VAULT/Views/"
+say "INSTALLED v2.2 Templates, Bases and Views (Views pages replaced: the Ledger pages, each with the Views footer)"
+BM="$VAULT/.obsidian/bookmarks.json"
+if [ -f "$BM" ] && ! grep -q '"Views/Home.md"' "$BM"; then
+  if grep -q '"items":[ ]*\[' "$BM"; then
+    sed 's#"items":[ ]*\[#&\
+    { "type": "file", "ctime": 1764547200000, "path": "Views/Home.md" },#' "$BM" > "$WORK/bm.json" \
+      && sed 's/,\([ ]*\]\)/\1/' "$WORK/bm.json" > "$WORK/bm2.json" && cat "$WORK/bm2.json" > "$BM" && say "BOOKMARKED Views/Home first"
+  else
+    say "BOOKMARKS couldn't add Home: bookmark Views/Home by hand"
+  fi
+elif [ ! -f "$BM" ]; then
+  cp "$NEW/.obsidian/bookmarks.json" "$BM" && say "BOOKMARKED every page in Views/"
+fi
 
 mkdir -p "$VAULT/.obsidian/snippets"
 cp "$NEW/.obsidian/snippets/"*.css "$VAULT/.obsidian/snippets/"
+# quiet-views grew into almanac-ledger.
+if [ -e "$VAULT/.obsidian/snippets/quiet-views.css" ]; then
+  rm -f "$VAULT/.obsidian/snippets/quiet-views.css" && say "REMOVED snippet quiet-views (now part of almanac-ledger)"
+fi
 AP="$VAULT/.obsidian/appearance.json"
 if [ ! -f "$AP" ]; then
   cp "$NEW/.obsidian/appearance.json" "$AP"
 elif grep -q '"enabledCssSnippets"' "$AP"; then
-  for sn in hide-templates hide-bases quiet-views; do
+  sed 's/"quiet-views",[ ]*//; s/,[ ]*"quiet-views"//; s/"quiet-views"//' "$AP" > "$WORK/ap.json" && cat "$WORK/ap.json" > "$AP"
+  ICONS="almanac-icons-plants"
+  grep -q '"almanac-icons-' "$AP" && ICONS=""
+  for sn in hide-templates hide-bases almanac-ledger $ICONS; do
     if ! grep -q "\"$sn\"" "$AP"; then
       sed "s/\"enabledCssSnippets\":[ ]*\[/&\"$sn\", /; s/, \]/]/" "$AP" > "$WORK/ap.json" && cat "$WORK/ap.json" > "$AP"
     fi

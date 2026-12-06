@@ -30,7 +30,16 @@ The question when sorting a note: does it last (Tree), does it end (Shoot), is i
 - **Visit**: looking properly at one note, of any kind. **Tending**: going through the views and deciding what to Visit and what to do.
 - **`visit_due`**: the one date. On a Tree, when a Visit is due; on a Dormant Shoot or Leaf, when to wake it. A passed date shows the note in "Due a look"; it never changes the state.
 - **Visit log**: optional dated lines on a Tree (in the Big Tree layout), written on a Visit, newest first.
-- **What a Tree shows**: its Related Trees (linked from either end), its own Shoots (not Done or Pruned) and its own open Leaves. A Shoot shows its whole history of Leaves. To show a Shoot on another Tree as well, name both in its `related`.
+- **What a Tree shows**: its own open Leaves, its own Shoots (not Done or Pruned) and its Related Trees (linked from either end). A Shoot shows its whole history of Leaves, then what its `related` names; a Leaf shows what its `related` names. To show a Shoot on another Tree as well, name both in its `related`.
+
+### The look (Ledger)
+
+Every note and views page reads the same way, top to bottom: kind, title, state and flags, dates, your writing, what grows here, Related. Lists are rows on hairlines under small headed sections; no cards.
+
+- **Colour only means state**, on the kind's icon and the state word: a tree for a Tree, a sprout for a Shoot, a leaf for a Leaf (outlined while open, solid when Done or Pruned).
+- **Flags** are a clock and a bold word: "Visit due" on a Tree past its `visit_due`, "Due a look" on a Shoot or Leaf past it.
+- **Home** (`Views/Home`, first bookmark) shows what needs a look and links to every page; every other views page ends with the **Views** footer.
+- Drawn by two CSS snippets: `almanac-ledger` (the look) and one icon set: `almanac-icons-plants` (default), `-shapes`, `-firs` or `-monograms`. Turn on exactly one icon set.
 
 **Names on trial** (may change at v2.2): Leaf (was Task), Drowning (was Overwatered), `related` (was `parents`; Trees no longer form a hierarchy).
 

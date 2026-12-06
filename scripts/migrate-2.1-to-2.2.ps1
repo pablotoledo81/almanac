@@ -96,6 +96,7 @@ function Convert-Note([string]$Path) {
   if ($type -eq 'shoot')  { $pkey = 'branch' }
   if ($type -eq 'branch') { $newtype = 'tree'; $pkey = 'tree';   Note 'Branch -> Tree' }
 
+  $kind = ($newtype -eq 'tree' -or $newtype -eq 'shoot' -or $newtype -eq 'leaf')
   $O = New-Object System.Collections.Generic.List[string]
   # Short names: the mobile app cuts long ones off. Never overwrites a value.
   $rename = @{ 'next_visit_on' = 'visit_due'; 'created_on' = 'created'; 'finished_on' = 'done'; 'finished' = 'done'; 'parents' = 'related' }
@@ -125,6 +126,23 @@ function Convert-Note([string]$Path) {
           for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) }
           continue
         }
+      } elseif ($k -eq 'cssclasses' -and $kind) {
+        $cl = ''; for ($i = $en.Start; $i -le $en.End; $i++) { $cl += ' ' + $L[$i] }
+        if ($cl -notmatch 'alm-(tree|shoot|leaf)') {
+          if ($en.Val -match '^\[.*\]$' -and $en.Val -ne '[]') {
+            $v = $en.Val.Substring(1, $en.Val.Length - 2)
+            $add = if ($v -match '(^|[ ,])alm( *,|$)') { '' } else { ', alm' }
+            $O.Add("cssclasses: [$v$add, alm-$newtype]"); Note 'cssclasses added'; continue
+          }
+          if ($en.Val -ne '' -and $en.Val -ne '[]') { Note "cssclasses left: add alm and alm-$newtype by hand" }
+          else {
+            $O.Add('cssclasses:')
+            for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) }
+            if ($cl -notmatch '- alm( |$)') { $O.Add('  - alm') }
+            $O.Add("  - alm-$newtype"); Note 'cssclasses added'
+            continue
+          }
+        }
       } elseif ($k -eq 'due_on' -or $k -eq 'visited_on' -or $k -eq 'interval_days') {
         $s = Unq $en.Val
         Note "$k retired"
@@ -139,12 +157,17 @@ function Convert-Note([string]$Path) {
     }
     $hasNv = $false
     foreach ($en in $entries) { if ($en.Key -eq 'next_visit_on' -or $en.Key -eq 'visit_due') { $hasNv = $true } }
-    if (($newtype -eq 'tree' -or $newtype -eq 'shoot' -or $newtype -eq 'leaf') -and -not $hasNv) {
+    if ($kind -and -not $hasNv) {
       $O.Add('visit_due:'); Note 'visit_due added'
+    }
+    if ($kind -and -not ($keys -contains 'cssclasses')) {
+      # The Ledger look: cssclasses alm and alm-<kind> (eyebrow, rows, headings).
+      $O.Add('cssclasses:'); $O.Add('  - alm'); $O.Add("  - alm-$newtype"); Note 'cssclasses added'
     }
     $O.Add('---')
     if ($O.Count -eq 2) { $O.Clear(); Note 'empty properties block removed' }
   }
+  $fmEnd = $O.Count
 
   $map = @{
     '![[Tasks.base#For this Shoot]]'       = '![[Leaves.base#On this Shoot|no-toolbar]]'
@@ -159,11 +182,12 @@ function Convert-Note([string]$Path) {
     '![[Branches.base#Pruned]]'            = '![[Pruned.base#Pruned]]'
     '![[Shoots.base#Dormant and Blocked]]' = '![[Shoots.base#Dormant Shoots]]'
   }
-  # A Tree's views: headed sections, embedded with |no-toolbar (quiet-views.css).
-  # 2.2 notes with the first layout (Part of + four bare embeds) are updated too.
+  # A Tree's views: headed sections, embedded with |no-toolbar (almanac-ledger.css):
+  # Open leaves, Shoots, Related trees. Older layouts are brought to this.
   $rt = '![[Trees.base#Related Trees|no-toolbar]]'
-  # A Tree's Shoots are wide cards (|no-toolbar wide); a Shoot's Leaves table is quiet too.
-  $sh = '![[Shoots.base#On this Tree|no-toolbar wide]]'
+  $sh = '![[Shoots.base#On this Tree|no-toolbar]]'
+  $hd = '![[Header.base#Header|no-toolbar alm-header]]'
+  $re = '![[Related.base#Named here|no-toolbar]]'
   $ls = '![[Leaves.base#On this Shoot|no-toolbar]]'
   $lv = '![[Leaves.base#On this Tree|no-toolbar]]'
   function Section([string]$head, [string]$embed) {
@@ -183,8 +207,8 @@ function Convert-Note([string]$Path) {
     if ($t -eq '![[Trees.base#Related Trees]]') { Section '## Related Trees' $rt; Note 'Tree views tidied'; continue }
     if ($t -eq '![[Shoots.base#On this Tree]]') { Section '## Shoots' $sh; Note 'Tree views tidied'; continue }
     if ($t -eq '![[Leaves.base#On this Tree]]') { Section '## Open Leaves' $lv; Note 'Tree views tidied'; continue }
-    # 2.2 notes from before the wide Shoot cards and the quiet Shoot table.
-    if ($t -eq '![[Shoots.base#On this Tree|no-toolbar]]') { $O.Add($sh); Note 'Shoots as wide cards'; continue }
+    # 2.2 notes from before the Ledger (wide Shoot cards) and the quiet Shoot table.
+    if ($t -eq '![[Shoots.base#On this Tree|no-toolbar wide]]') { $O.Add($sh); Note 'Shoots as rows'; continue }
     if ($t -eq '![[Leaves.base#On this Shoot]]') { $O.Add($ls); Note 'Leaves table quietened'; continue }
     if ($map.ContainsKey($t)) {
       $r = $map[$t]
@@ -192,6 +216,48 @@ function Convert-Note([string]$Path) {
       $O.Add($r); Note 'views embed updated'; continue
     }
     $O.Add($line)
+  }
+
+  # The Ledger: a note's header under the title; a Tree's sections in the order Open leaves,
+  # Shoots, Related trees; a Shoot's Leaves headed; Related on Shoots and Leaves.
+  # Changes only embed lines and the headings that go with them. (Mirrors ledger() in the .sh.)
+  if ($kind) {
+    function Find-Line([string]$x) { for ($i = $fmEnd; $i -lt $O.Count; $i++) { if ($O[$i].Trim() -eq $x) { return $i } }; return -1 }
+    $hasHeader = $false
+    for ($i = $fmEnd; $i -lt $O.Count; $i++) { if ($O[$i].Trim().StartsWith('![[Header.base#')) { $hasHeader = $true } }
+    if (-not $hasHeader) {
+      if ($fmEnd -lt $O.Count -and $O[$fmEnd] -ne '') { $O.Insert($fmEnd, '') }
+      $O.Insert($fmEnd, $hd); Note 'header added'
+    }
+    if ($newtype -eq 'tree') {
+      $a = Find-Line $lv; $b = Find-Line $sh; $c = Find-Line $rt
+      if ($a -gt $fmEnd -and $b -gt $fmEnd -and $c -gt $fmEnd -and $O[$a - 1].StartsWith('## ') -and $O[$b - 1].StartsWith('## ') -and $O[$c - 1].StartsWith('## ') -and
+          -not ($a -lt $b -and $b -lt $c -and $O[$a - 1] -ceq '## Open leaves' -and $O[$c - 1] -ceq '## Related trees')) {
+        $p = [Math]::Min($a, [Math]::Min($b, $c)) - 1
+        # Take the three headed sections out, bottom up (each with a blank line after it) ...
+        foreach ($x in @(@($a, $b, $c) | Sort-Object -Descending)) {
+          if ($x + 1 -lt $O.Count -and $O[$x + 1] -eq '') { $O.RemoveAt($x + 1) }
+          $O.RemoveAt($x); $O.RemoveAt($x - 1)
+        }
+        # ... and put them back where the first one was, in the new order.
+        $block = @('## Open leaves', $lv, '', '## Shoots', $sh, '', '## Related trees', $rt)
+        if ($p -lt $O.Count) { $block += '' }
+        $O.InsertRange($p, [string[]]$block)
+        Note 'Tree sections reordered: Open leaves, Shoots, Related trees'
+      }
+    }
+    if ($newtype -eq 'shoot') {
+      $a = Find-Line $ls
+      if ($a -ge 0 -and ($a -eq 0 -or -not $O[$a - 1].StartsWith('## '))) {
+        if ($a -gt $fmEnd -and $O[$a - 1] -ne '') { $O.Insert($a, ''); $a++ }
+        $O.Insert($a, '## Leaves'); Note 'Leaves heading added'
+      }
+    }
+    if (($newtype -eq 'shoot' -or $newtype -eq 'leaf') -and (Find-Line $re) -lt 0) {
+      while ($O.Count -gt $fmEnd -and $O[$O.Count - 1] -eq '') { $O.RemoveAt($O.Count - 1) }
+      if ($O.Count -gt $fmEnd) { $O.Add('') }
+      $O.Add('## Related'); $O.Add($re); Note 'Related added'
+    }
   }
 
   if ($kept.Count -gt 0) {
@@ -274,11 +340,12 @@ if (-not $Apply) {
   Write-Output ''
   Write-Output 'Would then:'
   foreach ($o in $OldFiles) { if (Test-Path -LiteralPath (Join-Path $Vault $o)) { Write-Output "  remove the v2.1 file $o (it's in the backup)" } }
-  Write-Output '  copy in the v2.2 Templates\, Bases\ and Views\ (replacing files of the same name)'
+  Write-Output '  copy in the v2.2 Templates\, Bases\ and Views\ (replacing files of the same name; Views\Home is new)'
+  Write-Output "  bookmark Views\Home first, if it isn't bookmarked"
   if (Test-Path -LiteralPath (Join-Path $Vault 'Tending.md')) { Write-Output "  remove the v2.1 Tending.md (it's in the backup; the new one is Views\Tending.md)" }
   if (Test-Path -LiteralPath (Join-Path $Vault 'Views\Tending (v2.1).md')) { Write-Output "  remove Views\Tending (v2.1).md (it's in the backup)" }
   if ((Test-Path -LiteralPath (Join-Path $Vault 'Views\Parked.md')) -and -not (Test-Path -LiteralPath (Join-Path $Vault 'Views\Dormant.md'))) { Write-Output '  rename Views\Parked.md to Views\Dormant.md (and its bookmark)' }
-  Write-Output '  update settings: property types, CSS snippets, new notes go to Inbox\'
+  Write-Output '  update settings: property types, CSS snippets (almanac-ledger and the Plants icons on; quiet-views removed), new notes go to Inbox\'
   Write-Output '  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds\ to Inbox\'
   Write-Output '  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty'
   Write-Output ''
@@ -314,22 +381,38 @@ if ((Test-Path -LiteralPath $parked) -and -not (Test-Path -LiteralPath $dormant)
     }
   }
 }
-foreach ($v in (Get-ChildItem -LiteralPath (Join-Path $New 'Views') -File -Filter '*.md')) {
-  $dest = Join-Path (Join-Path $Vault 'Views') $v.Name
-  if (Test-Path -LiteralPath $dest) { Say "LEFT Views\$($v.Name) (already there)" } else { Copy-Item -LiteralPath $v.FullName -Destination $dest }
+Copy-Item -Path (Join-Path $New 'Views\*') -Destination (Join-Path $Vault 'Views') -Recurse -Force
+Say 'INSTALLED v2.2 Templates, Bases and Views (Views pages replaced: the Ledger pages, each with the Views footer)'
+$bm = Join-Path $Vault '.obsidian\bookmarks.json'
+if (Test-Path -LiteralPath $bm) {
+  $txt = [System.IO.File]::ReadAllText($bm, $Utf8)
+  if (-not $txt.Contains('"Views/Home.md"')) {
+    if ($txt -match '"items"\s*:\s*\[') {
+      $txt = [regex]::Replace($txt, '("items"\s*:\s*\[)', ('$1' + "`n" + '    { "type": "file", "ctime": 1764547200000, "path": "Views/Home.md" },'), 1)
+      $txt = [regex]::Replace($txt, ',(\s*\])', '$1')
+      [System.IO.File]::WriteAllText($bm, $txt, $Utf8); Say 'BOOKMARKED Views/Home first'
+    } else { Say "BOOKMARKS couldn't add Home: bookmark Views/Home by hand" }
+  }
+} else {
+  Copy-Item -LiteralPath (Join-Path $New '.obsidian\bookmarks.json') -Destination $bm; Say 'BOOKMARKED every page in Views\'
 }
-Say 'INSTALLED v2.2 Templates, Bases and Views'
 
 $snip = Join-Path $Vault '.obsidian\snippets'
 New-Item -ItemType Directory -Force -Path $snip | Out-Null
 Copy-Item -Path (Join-Path $New '.obsidian\snippets\*.css') -Destination $snip -Force
+# quiet-views grew into almanac-ledger.
+$qv = Join-Path $snip 'quiet-views.css'
+if (Test-Path -LiteralPath $qv) { Remove-Item -LiteralPath $qv -Force; Say 'REMOVED snippet quiet-views (now part of almanac-ledger)' }
 $ap = Join-Path $Vault '.obsidian\appearance.json'
 if (-not (Test-Path -LiteralPath $ap)) {
   Copy-Item -LiteralPath (Join-Path $New '.obsidian\appearance.json') -Destination $ap
 } else {
   $apText = [System.IO.File]::ReadAllText($ap, $Utf8)
   if ($apText -match '"enabledCssSnippets"\s*:\s*\[') {
-    foreach ($sn in @('hide-templates', 'hide-bases', 'quiet-views')) {
+    $apText = $apText -replace '"quiet-views"\s*,\s*', '' -replace ',\s*"quiet-views"', '' -replace '"quiet-views"', ''
+    $want = @('hide-templates', 'hide-bases', 'almanac-ledger')
+    if ($apText -notmatch '"almanac-icons-') { $want += 'almanac-icons-plants' }
+    foreach ($sn in $want) {
       if ($apText -notmatch ('"' + $sn + '"')) {
         $apText = [regex]::Replace($apText, '("enabledCssSnippets"\s*:\s*\[)', ('$1"' + $sn + '", '))
         $apText = $apText -replace ',\s*\]', ']'

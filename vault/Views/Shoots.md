@@ -1,7 +1,21 @@
-Shoots under way, then every Done Shoot, newest first. Dormant Shoots are on Dormant; Pruned ones on Pruned.
+---
+cssclasses:
+  - alm
+  - alm-view
+---
 
 ## Active
-![[Shoots.base#Active Shoots]]
+![[Shoots.base#Active Shoots|no-toolbar]]
 
-## Finished
-![[Shoots.base#Finished]]
+## Done
+![[Shoots.base#Finished|no-toolbar]]
+
+> [!alm-views] Views
+> - [[Views/Home|Home]]
+> - [[Views/Tending|Tending]]
+> - [[Views/Standup|Standup]]
+> - [[Views/Trees|Trees]]
+> - **Shoots**
+> - [[Views/Leaves|Leaves]]
+> - [[Views/Dormant|Dormant]]
+> - [[Views/Pruned|Pruned]]

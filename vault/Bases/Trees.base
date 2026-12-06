@@ -1,39 +1,58 @@
+# Almanac (Ledger). Every view is a List: [name, mark, …]; almanac-ledger.css draws the rows.
 formulas:
+  kclass: 'if(type.isEmpty(), "none", type.lower())'
+  sclass: 'if(state.isEmpty(), "none", state.lower())'
   namesThis: 'if(related.isEmpty(), false, related.filter(value.asFile().path == this.file.path).length > 0)'
+  due: '!visit_due.isEmpty() && visit_due <= today() && state != "Done" && state != "Pruned"'
+  mark: 'html("<span class=''alm-mark alm-k-" + formula.kclass + " alm-s-" + formula.sclass + "''></span>")'
+  flagText: 'if(formula.due, "<span class=''alm-flag''>" + if(type == "tree", "Visit due", "Due a look") + "</span>", "")'
+  wordText: '"<span class=''alm-word alm-s-" + formula.sclass + "''>" + if(state.isEmpty(), "No state", escapeHTML(state)) + "</span>"'
+  finText: 'if((state == "Done" || state == "Pruned") && !done.isEmpty(), "<span class=''alm-word alm-s-" + formula.sclass + "''>" + state + " " + done.format("D MMM") + "</span>", "")'
+  end: 'html("<span class=''alm-end''>" + formula.flagText + if(type == "tree" || type == "shoot", formula.wordText, formula.finText) + "</span>")'
+  flag: 'html(formula.flagText)'
+  stateword: 'html(formula.wordText)'
+  when: 'if(done.isEmpty(), "", html("<span class=''alm-date''>" + done.format("D MMM") + "</span>"))'
+  lookText: 'if(visit_due.isEmpty(), "", if(type == "tree", "next visit ", if(visit_due < today(), "look was ", "look by ")) + visit_due.format("D MMM"))'
+  forText: 'if(related.isEmpty(), "", escapeHTML(related.map(if(value.asFile(), value.asFile().basename, "")).filter(value != "").join(", ")))'
+  typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
+  stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
   namedHere: 'if(this.related.isEmpty(), false, this.related.filter(value.asFile().path == file.path).length > 0)'
-  due: 'if(!visit_due.isEmpty() && visit_due <= today(), "Visit due", "")'
-  badge: 'html(if(state.isEmpty(), "", "<span class=alm-s-" + state.lower() + ">" + escapeHTML(state) + "</span>") + if(formula.due != "", "<span class=alm-flag>Visit due</span>", ""))'
+  group: 'if(formula.due, "Visit due", if(state == "Dormant", "Dormant", "Next visit"))'
+  sub: 'if([formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.lookText].filter(value != "").join(" · ") + "</span>"))'
 filters:
   and:
     - '!file.inFolder("Templates")'
     - 'type == "tree"'
 views:
-  - type: cards
+  - type: list
     name: Related Trees
     filters:
       and:
         - 'formula.namesThis || formula.namedHere'
         - 'state != "Pruned"'
         - 'file.path != this.file.path'
-    order: [file.name, formula.badge]
+    order: [file.name, formula.mark, formula.end]
     sort:
       - property: file.name
         direction: ASC
-  - type: table
+  - type: list
     name: All Trees
     filters:
       and:
         - 'state != "Pruned"'
-    order: [file.name, state, formula.due, visit_due, related]
+    groupBy:
+      property: formula.group
+      direction: DESC
+    order: [file.name, formula.mark, formula.end, formula.sub]
     sort:
       - property: visit_due
         direction: ASC
-  - type: table
+  - type: list
     name: Pruned
     filters:
       and:
         - 'state == "Pruned"'
-    order: [file.name, related, done]
+    order: [file.name, formula.mark, formula.when]
     sort:
       - property: done
         direction: DESC

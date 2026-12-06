@@ -1,0 +1,31 @@
+# Almanac (Ledger). Every view is a List: [name, mark, …]; almanac-ledger.css draws the rows.
+formulas:
+  kclass: 'if(type.isEmpty(), "none", type.lower())'
+  sclass: 'if(state.isEmpty(), "none", state.lower())'
+  namesThis: 'if(related.isEmpty(), false, related.filter(value.asFile().path == this.file.path).length > 0)'
+  due: '!visit_due.isEmpty() && visit_due <= today() && state != "Done" && state != "Pruned"'
+  mark: 'html("<span class=''alm-mark alm-k-" + formula.kclass + " alm-s-" + formula.sclass + "''></span>")'
+  flagText: 'if(formula.due, "<span class=''alm-flag''>" + if(type == "tree", "Visit due", "Due a look") + "</span>", "")'
+  wordText: '"<span class=''alm-word alm-s-" + formula.sclass + "''>" + if(state.isEmpty(), "No state", escapeHTML(state)) + "</span>"'
+  finText: 'if((state == "Done" || state == "Pruned") && !done.isEmpty(), "<span class=''alm-word alm-s-" + formula.sclass + "''>" + state + " " + done.format("D MMM") + "</span>", "")'
+  end: 'html("<span class=''alm-end''>" + formula.flagText + if(type == "tree" || type == "shoot", formula.wordText, formula.finText) + "</span>")'
+  flag: 'html(formula.flagText)'
+  stateword: 'html(formula.wordText)'
+  when: 'if(done.isEmpty(), "", html("<span class=''alm-date''>" + done.format("D MMM") + "</span>"))'
+  lookText: 'if(visit_due.isEmpty(), "", if(type == "tree", "next visit ", if(visit_due < today(), "look was ", "look by ")) + visit_due.format("D MMM"))'
+  forText: 'if(related.isEmpty(), "", escapeHTML(related.map(if(value.asFile(), value.asFile().basename, "")).filter(value != "").join(", ")))'
+  typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
+  stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
+  factTree: '"<span class=''alm-fact" + if(formula.due, " alm-past", "") + "''><span class=''alm-key''>next visit</span><span>" + if(visit_due.isEmpty(), "not set", visit_due.format("D MMM") + if(visit_due.format("YYYY-MM-DD") == today().format("YYYY-MM-DD"), " · today", " · " + visit_due.relative())) + "</span></span>"'
+  factWork: '"<span class=''alm-fact''><span class=''alm-key''>created</span><span>" + if(created.isEmpty(), "not set", created.format("D MMM")) + "</span></span>" + if(visit_due.isEmpty(), "", "<span class=''alm-fact" + if(formula.due, " alm-past", "") + "''><span class=''alm-key''>next look</span><span>" + visit_due.format("D MMM") + "</span></span>") + if(done.isEmpty(), "", "<span class=''alm-fact''><span class=''alm-key''>" + if(state == "Pruned", "pruned", "done") + "</span><span>" + done.format("D MMM") + "</span></span>")'
+  facts: 'html("<span class=''alm-facts''>" + if(type == "tree", formula.factTree, formula.factWork) + "</span>")'
+filters:
+  and:
+    - 'file.ext == "md"'
+    - '!file.inFolder("Templates")'
+    - '!file.inFolder("Views")'
+    - 'file.path == this.file.path'
+views:
+  - type: list
+    name: Header
+    order: [file.name, formula.mark, formula.stateword, formula.flag, formula.facts]

@@ -1,21 +1,36 @@
+# Almanac (Ledger). Every view is a List: [name, mark, …]; almanac-ledger.css draws the rows.
 formulas:
+  kclass: 'if(type.isEmpty(), "none", type.lower())'
+  sclass: 'if(state.isEmpty(), "none", state.lower())'
   namesThis: 'if(related.isEmpty(), false, related.filter(value.asFile().path == this.file.path).length > 0)'
-  badge: 'html(if(state.isEmpty(), "", "<span class=alm-s-" + state.lower() + ">" + escapeHTML(state) + "</span>"))'
+  due: '!visit_due.isEmpty() && visit_due <= today() && state != "Done" && state != "Pruned"'
+  mark: 'html("<span class=''alm-mark alm-k-" + formula.kclass + " alm-s-" + formula.sclass + "''></span>")'
+  flagText: 'if(formula.due, "<span class=''alm-flag''>" + if(type == "tree", "Visit due", "Due a look") + "</span>", "")'
+  wordText: '"<span class=''alm-word alm-s-" + formula.sclass + "''>" + if(state.isEmpty(), "No state", escapeHTML(state)) + "</span>"'
+  finText: 'if((state == "Done" || state == "Pruned") && !done.isEmpty(), "<span class=''alm-word alm-s-" + formula.sclass + "''>" + state + " " + done.format("D MMM") + "</span>", "")'
+  end: 'html("<span class=''alm-end''>" + formula.flagText + if(type == "tree" || type == "shoot", formula.wordText, formula.finText) + "</span>")'
+  flag: 'html(formula.flagText)'
+  stateword: 'html(formula.wordText)'
+  when: 'if(done.isEmpty(), "", html("<span class=''alm-date''>" + done.format("D MMM") + "</span>"))'
+  lookText: 'if(visit_due.isEmpty(), "", if(type == "tree", "next visit ", if(visit_due < today(), "look was ", "look by ")) + visit_due.format("D MMM"))'
+  forText: 'if(related.isEmpty(), "", escapeHTML(related.map(if(value.asFile(), value.asFile().basename, "")).filter(value != "").join(", ")))'
+  typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
+  stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
   doneFirst: 'if(state == "Done", 0, 1)'
   since: 'if(today().format("ddd") == "Mon", today() - "3d", today() - "1d")'
-  wake: 'if(!visit_due.isEmpty() && visit_due <= today(), "Due a look", "")'
-  stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
+  subFor: 'if([if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").join(" · ") + "</span>"))'
+  subTree: 'if([formula.forText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.forText].filter(value != "").join(" · ") + "</span>"))'
 filters:
   and:
     - '!file.inFolder("Templates")'
     - 'type == "leaf"'
 views:
-  - type: table
+  - type: list
     name: On this Shoot
     filters:
       and:
-        - formula.namesThis
-    order: [file.name, formula.badge, done]
+        - 'formula.namesThis'
+    order: [file.name, formula.mark, formula.end]
     sort:
       - property: created
         direction: ASC
@@ -23,13 +38,15 @@ views:
     name: On this Tree
     filters:
       and:
-        - formula.namesThis
+        - 'formula.namesThis'
         - 'state == "Active" || state == "Dormant"'
-    order: [file.name, state]
+    order: [file.name, formula.mark, formula.end]
     sort:
       - property: formula.stateRank
         direction: ASC
-  - type: table
+      - property: file.name
+        direction: ASC
+  - type: list
     name: Standup
     filters:
       or:
@@ -38,13 +55,13 @@ views:
     groupBy:
       property: related
       direction: ASC
-    order: [file.name, state, done]
+    order: [file.name, formula.mark, formula.end]
     sort:
       - property: formula.doneFirst
         direction: ASC
       - property: done
         direction: ASC
-  - type: table
+  - type: list
     name: Open
     filters:
       and:
@@ -52,25 +69,25 @@ views:
     groupBy:
       property: related
       direction: ASC
-    order: [file.name, formula.wake]
+    order: [file.name, formula.mark, formula.end]
     sort:
       - property: file.name
         direction: ASC
-  - type: table
+  - type: list
     name: Dormant Leaves
     filters:
       and:
         - 'state == "Dormant"'
-    order: [file.name, related, visit_due, formula.wake]
+    order: [file.name, formula.mark, formula.end, formula.subFor]
     sort:
       - property: visit_due
         direction: ASC
-  - type: table
+  - type: list
     name: Finished
     filters:
       and:
         - 'state == "Done" || state == "Pruned"'
-    order: [file.name, state, done, related]
+    order: [file.name, formula.mark, formula.end, formula.subTree]
     sort:
       - property: done
         direction: DESC

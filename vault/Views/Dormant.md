@@ -1,7 +1,21 @@
-Resting on purpose. Anything with a date that has passed is due a look.
+---
+cssclasses:
+  - alm
+  - alm-view
+---
 
-## Dormant Shoots
-![[Shoots.base#Dormant Shoots]]
+## Shoots
+![[Shoots.base#Dormant Shoots|no-toolbar]]
 
-## Dormant Leaves
-![[Leaves.base#Dormant Leaves]]
+## Leaves
+![[Leaves.base#Dormant Leaves|no-toolbar]]
+
+> [!alm-views] Views
+> - [[Views/Home|Home]]
+> - [[Views/Tending|Tending]]
+> - [[Views/Standup|Standup]]
+> - [[Views/Trees|Trees]]
+> - [[Views/Shoots|Shoots]]
+> - [[Views/Leaves|Leaves]]
+> - **Dormant**
+> - [[Views/Pruned|Pruned]]

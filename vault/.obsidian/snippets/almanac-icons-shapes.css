@@ -1,0 +1,10 @@
+/* Almanac icons: Shapes (set 2): a circle, a square, a ring.
+   Turn on exactly one almanac-icons-* snippet (Settings > Appearance > CSS snippets).
+   Each icon is a mask, so almanac-ledger.css can paint it in any state colour, light or dark.
+   An open Leaf (Active, Dormant) uses leaf-open; a finished one (Done, Pruned) uses leaf-solid. */
+body {
+  --alm-icon-tree: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3C/svg%3E");
+  --alm-icon-shoot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Crect x='2' y='2' width='10' height='10' rx='2'/%3E%3C/svg%3E");
+  --alm-icon-leaf-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='4.6' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E");
+  --alm-icon-leaf-solid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='4.6' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E");
+}
