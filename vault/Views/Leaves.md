@@ -1,10 +1,10 @@
 ## Active
-What's open, and what's been done since the last working day (done first), by the Shoot or Tree it's for.
+Open or recently done leaves.
 
 ![[Leaves.base#Active|no-toolbar]]
 
-## Finished
-Done before that, newest first. Delete old ones when you like.
+## Done
+Leaves done more than a day ago.
 
 ![[Leaves.base#Finished|no-toolbar]]
 

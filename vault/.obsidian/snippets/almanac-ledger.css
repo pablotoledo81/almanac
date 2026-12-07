@@ -221,7 +221,7 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 }
 .bases-list-item:has(.alm-mark) .bases-list-property:has(.alm-sub) { order: 4; flex: 1 1 100%; padding-left: 27px; }
 
-/* Group headings (Leaves, Trees, Pruned): drawn like section headings.
+/* Group headings (Leaves, Trees): drawn like section headings.
    Keyed on the embed, not only on :has(.alm-mark): Bases measures a group's heading once,
    before its rows exist, so a rule that only matches once rows are in left every group
    about 33px too short. The list then overflowed its embed and scrolled (2026-12-07). */

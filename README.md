@@ -40,7 +40,7 @@ Every note and views page reads the same way, top to bottom: kind, title, state 
 - **Colour only means state**, on the kind's icon and the state word: a tree for a Tree, a sprout for a Shoot, a leaf for a Leaf (outlined while open, solid when Done or Pruned).
 - **Flags** are a clock and a bold word: "Visit due" on any note past its `visit_due`. The muted line under a row says "visit due 9 Dec".
 - **Home** (`Views/Home`, first bookmark) links to every page and shows what's due a visit; every other views page ends with the **Views** footer.
-- **Pages**: Trees, Shoots (Active, then Done), Leaves (Active, with what's just been done, then Finished), Dormant, and **Shed** for housekeeping: Seeds to sort, Odd notes, Pruned.
+- **Pages**: Trees, Shoots (Active, then Done), Leaves (Active: open or recently done; then Done), Dormant, and **Shed** for housekeeping: Seeds to sort, Odd notes, Pruned.
 - Drawn by two CSS snippets: `almanac-ledger` (the look) and one icon set: `almanac-icons-plants` (default), `-shapes`, `-firs` or `-monograms`. Turn on exactly one icon set.
 
 **Names settled** (retro, 2026-12-07): Tree, Shoot, Leaf (was Task), Seed (a note with no type yet); water as the metaphor for care. "Tending" is no longer a term. **On trial** until the retro locks v2.2: Drowning (was Overwatered), `related` (was `parents`; Trees no longer form a hierarchy).
@@ -55,7 +55,7 @@ Every note and views page reads the same way, top to bottom: kind, title, state 
 | Thirsty | yes | | | getting too little |
 | Drowning | yes | | | getting too much (on trial; was Overwatered) |
 | Active | | yes | yes | being worked on; new Shoots and Leaves start here |
-| Done | | yes | yes | finished (stamps `done`); old Done Leaves are deleted from the Leaves page's Finished list |
+| Done | | yes | yes | finished (stamps `done`); old Done Leaves are deleted from the Leaves page's Done list |
 | Dormant | yes | yes | yes | resting on purpose, maybe with a date to wake |
 | Pruned | yes | yes | yes | not needed any more: a soft delete (stamps `done`); not used on Done notes |
 
