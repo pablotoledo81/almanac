@@ -221,21 +221,24 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 }
 .bases-list-item:has(.alm-mark) .bases-list-property:has(.alm-sub) { order: 4; flex: 1 1 100%; padding-left: 27px; }
 
-/* Group headings (Standup, Leaves, Trees, Pruned): drawn like section headings. */
-.bases-list-group:has(.alm-mark) .bases-group-heading {
+/* Group headings (Standup, Leaves, Trees, Pruned): drawn like section headings.
+   Keyed on the embed, not only on :has(.alm-mark): Bases measures a group's heading once,
+   before its rows exist, so a rule that only matches once rows are in left every group
+   about 33px too short. The list then overflowed its embed and scrolled (2026-12-07). */
+:is(.bases-embed[alt~="no-toolbar"], .bases-list-group:has(.alm-mark)) .bases-group-heading {
   margin: 0;
   padding: 24px 0 8px;
   background: none;
   border-radius: 0;
   border-bottom: 1px solid var(--alm-text);
 }
-.bases-list-group:has(.alm-mark) .bases-group-heading .bases-group-property { display: none; }
-.bases-list-group:has(.alm-mark) .bases-group-heading .bases-group-value {
+:is(.bases-embed[alt~="no-toolbar"], .bases-list-group:has(.alm-mark)) .bases-group-heading .bases-group-property { display: none; }
+:is(.bases-embed[alt~="no-toolbar"], .bases-list-group:has(.alm-mark)) .bases-group-heading .bases-group-value {
   font-size: 13px;
   font-weight: 700;
   color: var(--alm-text);
 }
-.bases-list-group:has(.alm-mark) .bases-group-heading a { color: inherit; text-decoration: none; }
+:is(.bases-embed[alt~="no-toolbar"], .bases-list-group:has(.alm-mark)) .bases-group-heading a { color: inherit; text-decoration: none; }
 
 /* 6. State, flags, dates. */
 .alm-mark {
