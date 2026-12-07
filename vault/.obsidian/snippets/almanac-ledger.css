@@ -75,7 +75,8 @@ body.theme-dark {
 }
 .bases-embed[alt~="no-toolbar"] :is(.bases-view, .bases-list-container, .bases-list-group, .bases-list-group ul) {
   width: 100%;
-  min-height: 0;
+  /* No min-height override here: Bases uses these heights to decide how many rows to draw.
+     Setting min-height: 0 made embedded lists draw only the first rows until scrolled (2026-12-07). */
 }
 
 /* On the phone Obsidian widens embedded views about 20pt past the text column on each side.
