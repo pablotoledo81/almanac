@@ -6,10 +6,8 @@
 
 > [!alm-views] Views
 > - [[Views/Home|Home]]
-> - [[Views/Tending|Tending]]
-> - [[Views/Standup|Standup]]
 > - [[Views/Trees|Trees]]
 > - **Shoots**
 > - [[Views/Leaves|Leaves]]
 > - [[Views/Dormant|Dormant]]
-> - [[Views/Pruned|Pruned]]
+> - [[Views/Shed|Shed]]

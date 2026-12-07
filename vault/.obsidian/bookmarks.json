@@ -1,12 +1,10 @@
 {
   "items": [
     { "type": "file", "ctime": 1764547200000, "path": "Views/Home.md" },
-    { "type": "file", "ctime": 1764547200000, "path": "Views/Tending.md" },
-    { "type": "file", "ctime": 1764547200000, "path": "Views/Standup.md" },
     { "type": "file", "ctime": 1764547200000, "path": "Views/Trees.md" },
     { "type": "file", "ctime": 1764547200000, "path": "Views/Shoots.md" },
     { "type": "file", "ctime": 1764547200000, "path": "Views/Leaves.md" },
     { "type": "file", "ctime": 1764547200000, "path": "Views/Dormant.md" },
-    { "type": "file", "ctime": 1764547200000, "path": "Views/Pruned.md" }
+    { "type": "file", "ctime": 1764547200000, "path": "Views/Shed.md" }
   ]
 }

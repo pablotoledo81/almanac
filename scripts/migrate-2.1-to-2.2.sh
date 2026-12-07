@@ -15,7 +15,7 @@
 # Either way it writes a log to <vault>/.almanac/logs/ in the migrated vault.
 #
 # What it changes, in each note's properties:
-#   Seed      -> no type (it's in the inbox again)
+#   Seed      -> no type (a Seed is now just a note with no type yet)
 #   Task      -> Leaf; `shoot` becomes `related`
 #   Shoot     -> Shoot; `branch` becomes `related`
 #   Branch    -> Tree;  `tree` becomes `related`
@@ -35,12 +35,13 @@
 # In note bodies, embeds of the old views are swapped for the new ones. Nothing
 # else in a body changes.
 # Anything it doesn't recognise (e.g. a Tree still "Uneven") is left as it is:
-# the Odd notes view on Tending will show it.
+# the Odd notes view on Shed will show it.
 # Then it installs the v2.2 Templates, Bases and Views (Views pages are replaced;
-# Home is new and bookmarked first), turns on the almanac-ledger and Plants icon
-# snippets (quiet-views is folded into almanac-ledger), updates the settings
-# (new notes go to Inbox), moves Seeds to Inbox/ and files every typed note
-# into its folder (sort-notes.sh).
+# Home is bookmarked first; Tending, Standup and Pruned pages are removed, Shed
+# is added), turns on the almanac-ledger and Plants icon snippets (quiet-views is
+# folded into almanac-ledger), updates the settings (new notes go to Seeds), moves
+# untyped notes from an older 2.2 Inbox/ to Seeds/ and files every typed note into
+# its folder (sort-notes.sh).
 
 set -u
 
@@ -107,6 +108,12 @@ function has_line(x,   i) { for (i = fmEnd + 1; i <= out; i++) if (trim(O[i]) ==
 function has_prefix(x,   i) { for (i = fmEnd + 1; i <= out; i++) if (index(trim(O[i]), x) == 1) return i; return 0 }
 function insert_at(p, x,   i) { for (i = out; i >= p; i--) O[i + 1] = O[i]; O[p] = x; out++ }
 function drop_at(p,   i) { for (i = p; i < out; i++) O[i] = O[i + 1]; delete O[out]; out-- }
+# An embed of view `from`, with or without a |suffix, becomes view `to` (suffix kept).
+function swap(t, from, to) {
+  if (t == "![[" from "]]") return "![[" to "]]"
+  if (index(t, "![[" from "|") == 1) return "![[" to substr(t, length(from) + 4)
+  return ""
+}
 function append_section(head, embed) {
   while (out > fmEnd && O[out] == "") out--
   if (out > fmEnd) O[++out] = ""
@@ -180,7 +187,7 @@ END {
   }
 
   newtype = type; pkey = ""
-  if (type == "seed")   { newtype = "";     note("Seed -> no type (inbox)") }
+  if (type == "seed")   { newtype = "";     note("Seed -> no type") }
   if (type == "task")   { newtype = "leaf"; pkey = "shoot";  note("Task -> Leaf") }
   if (type == "shoot")  { pkey = "branch" }
   if (type == "branch") { newtype = "tree"; pkey = "tree";   note("Branch -> Tree") }
@@ -266,10 +273,14 @@ END {
     if (t == "![[Leaves.base#On this Shoot]]") { O[++out] = ls; note("Leaves table quietened"); continue }
     r = ""
     if (t == "![[Tasks.base#For this Shoot]]" || t == "![[Tasks.base#All for this Shoot]]") r = ls
-    if (t == "![[Tasks.base#Standup]]") r = "![[Leaves.base#Standup]]"
-    if (t == "![[Tasks.base#Open]]" || t == "![[Tasks.base#Loose]]") r = "![[Leaves.base#Open]]"
+    if (t == "![[Tasks.base#Standup]]") r = "![[Leaves.base#In flight]]"
+    if (t == "![[Tasks.base#Open]]" || t == "![[Tasks.base#Loose]]") r = "![[Leaves.base#In flight]]"
     if (t == "![[Tasks.base#Pruned]]") r = "![[Pruned.base#Pruned]]"
-    if (t == "![[Seeds.base#Seeds]]") r = "![[Inbox.base#Inbox]]"
+    # Older 2.2 views: Standup and Open became In flight, Inbox became Seeds, Due a look became Due a visit.
+    if (r == "") r = swap(t, "Leaves.base#Standup", "Leaves.base#In flight")
+    if (r == "") r = swap(t, "Leaves.base#Open", "Leaves.base#In flight")
+    if (r == "") r = swap(t, "Inbox.base#Inbox", "Seeds.base#Seeds")
+    if (r == "") r = swap(t, "Due.base#Due a look", "Due.base#Due a visit")
     if (t == "![[Trees.base#Trees]]" || t == "![[Branches.base#All Branches]]") r = "![[Trees.base#All Trees]]"
     if (t == "![[Branches.base#Pruned]]") r = "![[Pruned.base#Pruned]]"
     if (t == "![[Shoots.base#Dormant and Blocked]]") r = "![[Shoots.base#Dormant Shoots]]"
@@ -340,7 +351,7 @@ while IFS= read -r -d '' f; do
     if [ -e "$VAULT/$dest/$(basename "$rel")" ]; then where=" (stays put: a note of that name is already in $dest/)"
     else where=" (then filed into $dest/)"; fi
   fi
-  if [ "$ntype" = "" ] && [ "$(dirname "$rel")" = "Seeds" ]; then where=" (then moved to Inbox/)"; fi
+  if [ "$ntype" = "" ] && [ "$(dirname "$rel")" = "Inbox" ]; then where=" (then moved to Seeds/)"; fi
   if [ "$APPLY" -eq 1 ]; then
     cat "$WORK/out" > "$f"
     say "CHANGED $rel: $changes$where"
@@ -353,19 +364,24 @@ done < <(find "$VAULT" \
   -o -type f -name "*.md" -print0)
 
 # 2. Install the v2.2 templates, views and settings.
-OLD_FILES="Templates/Seed.md Templates/Task.md Templates/Branch.md Templates/Blocked.md Bases/Branches.base Bases/Seeds.base Bases/Tasks.base"
+# v2.1-only files. (v2.1's Bases/Seeds.base is replaced by 2.2's Seeds.base of the same name.)
+OLD_FILES="Templates/Seed.md Templates/Task.md Templates/Branch.md Templates/Blocked.md Bases/Branches.base Bases/Tasks.base"
+# Files from older 2.2 builds that are gone now: Inbox became Seeds; the Tending, Standup and Pruned
+# pages became Home's Due a visit, Leaves and Shed.
+RETIRED="Bases/Inbox.base Views/Tending.md Views/Standup.md Views/Pruned.md"
 if [ "$APPLY" -eq 0 ]; then
   echo
   echo "Would then:"
   for o in $OLD_FILES; do [ -e "$VAULT/$o" ] && echo "  remove the v2.1 file $o (it's in the backup)"; done
-  echo "  copy in the v2.2 Templates/, Bases/ and Views/ (replacing files of the same name; Views/Home is new)"
-  echo "  bookmark Views/Home first, if it isn't bookmarked"
-  [ -e "$VAULT/Tending.md" ] && echo "  remove the v2.1 Tending.md (it's in the backup; the new one is Views/Tending.md)"
+  for o in $RETIRED; do [ -e "$VAULT/$o" ] && echo "  remove $o (it's in the backup; replaced by Seeds, Leaves, Shed and Home)"; done
+  echo "  copy in the v2.2 Templates/, Bases/ and Views/ (replacing files of the same name)"
+  echo "  bookmarks: Home first, Shed added; Tending, Standup and Pruned removed"
+  [ -e "$VAULT/Tending.md" ] && echo "  remove the v2.1 Tending.md (it's in the backup)"
   [ -e "$VAULT/Views/Tending (v2.1).md" ] && echo "  remove Views/Tending (v2.1).md (it's in the backup)"
   [ -e "$VAULT/Views/Parked.md" ] && [ ! -e "$VAULT/Views/Dormant.md" ] && echo "  rename Views/Parked.md to Views/Dormant.md (and its bookmark)"
-  echo "  update settings: property types, CSS snippets (almanac-ledger and the Plants icons on; quiet-views removed), new notes go to Inbox/"
-  echo "  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds/ to Inbox/"
-  echo "  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty"
+  echo "  update settings: property types, CSS snippets (almanac-ledger and the Plants icons on; quiet-views removed), new notes go to Seeds/"
+  echo "  make folders Seeds, Trees, Shoots, Leaves, Reference"
+  echo "  file every typed note into its folder, move untyped notes from Inbox/ to Seeds/, then remove the Inbox, Tasks and Branches folders if empty"
   echo
   if [ -n "$DEST" ]; then
     echo "Dry run: $count notes would change, in a copy at $DEST. Nothing was changed. Run again with --apply to make the copy and migrate it."
@@ -375,7 +391,7 @@ if [ "$APPLY" -eq 0 ]; then
   exit 0
 fi
 
-for o in $OLD_FILES; do
+for o in $OLD_FILES $RETIRED; do
   if [ -e "$VAULT/$o" ]; then rm -f "$VAULT/$o" && say "REMOVED $o (kept in the backup)"; fi
 done
 mkdir -p "$VAULT/Templates" "$VAULT/Bases" "$VAULT/Views"
@@ -405,6 +421,27 @@ if [ -f "$BM" ] && ! grep -q '"Views/Home.md"' "$BM"; then
 elif [ ! -f "$BM" ]; then
   cp "$NEW/.obsidian/bookmarks.json" "$BM" && say "BOOKMARKED every page in Views/"
 fi
+# Pages that are gone: their bookmarks go too, and Pruned's place goes to Shed.
+if [ -f "$BM" ]; then
+  if BMOUT="$(perl -e '
+    local $/; my $s = <STDIN>; my $was = $s;
+    my $file = sub { my $p = quotemeta shift; qr/\{[^{}]*"path"\s*:\s*"$p"[^{}]*\}/ };
+    my $shed = q({ "type": "file", "ctime": 1764547200000, "path": "Views/Shed.md" });
+    if ($s !~ $file->("Views/Shed.md")) { $s =~ s/"Views\/Pruned\.md"/"Views\/Shed.md"/ }
+    for my $p ("Views/Tending.md", "Views/Standup.md", "Views/Pruned.md", "Tending.md", "Views/Tending (v2.1).md") {
+      my $re = $file->($p); $s =~ s/$re\s*,?\s*//g;
+    }
+    $s =~ s/,(\s*\])/$1/g;
+    if ($s !~ $file->("Views/Shed.md")) {
+      $s =~ s/\[\s*\]/[\n    $shed\n  ]/ or $s =~ s/(\})(\s*\]\s*\}\s*)$/$1,\n    $shed$2/;
+    }
+    print $s; exit($s eq $was ? 3 : 0);
+  ' < "$BM")"; then
+    printf '%s\n' "$BMOUT" > "$BM" && say "BOOKMARKS Tending, Standup and Pruned removed; Shed bookmarked"
+  elif [ $? -ne 3 ]; then
+    say "BOOKMARKS couldn't update: bookmark Views/Shed and remove Tending, Standup and Pruned by hand"
+  fi
+fi
 
 mkdir -p "$VAULT/.obsidian/snippets"
 cp "$NEW/.obsidian/snippets/"*.css "$VAULT/.obsidian/snippets/"
@@ -429,32 +466,33 @@ else
 fi
 cp "$NEW/.obsidian/types.json" "$VAULT/.obsidian/types.json"
 if [ -f "$VAULT/.obsidian/app.json" ] && grep -q '"newFileFolderPath"' "$VAULT/.obsidian/app.json"; then
-  sed 's/"newFileFolderPath":[ ]*"[^"]*"/"newFileFolderPath": "Inbox"/' "$VAULT/.obsidian/app.json" > "$WORK/app.json" \
+  sed 's/"newFileFolderPath":[ ]*"[^"]*"/"newFileFolderPath": "Seeds"/' "$VAULT/.obsidian/app.json" > "$WORK/app.json" \
     && cat "$WORK/app.json" > "$VAULT/.obsidian/app.json"
-  say "SETTINGS new notes now go to Inbox/"
+  say "SETTINGS new notes now go to Seeds/"
 else
-  say "SETTINGS couldn't set the new-notes folder: set it by hand (Settings > Files and links > Default location for new notes: Inbox)"
+  say "SETTINGS couldn't set the new-notes folder: set it by hand (Settings > Files and links > Default location for new notes: Seeds)"
 fi
 say "SETTINGS property types and CSS snippets updated"
 
-for d in Inbox Trees Shoots Leaves Reference; do mkdir -p "$VAULT/$d"; done
+for d in Seeds Trees Shoots Leaves Reference; do mkdir -p "$VAULT/$d"; done
 bash "$SCRIPT_DIR/sort-notes.sh" "$VAULT" --apply | while IFS= read -r l; do say "$l"; done
-# Whatever is left in Seeds/ is untyped (or of an unknown type): it goes to the inbox.
-if [ -d "$VAULT/Seeds" ]; then
-  for s in "$VAULT/Seeds/"*.md; do
+# Whatever is left in an older 2.2 Inbox/ is untyped (or of an unknown type): it's a Seed.
+if [ -d "$VAULT/Inbox" ]; then
+  for s in "$VAULT/Inbox/"*.md; do
     [ -e "$s" ] || continue
     b="$(basename "$s")"
-    if [ -e "$VAULT/Inbox/$b" ]; then say "LEFT Seeds/$b (a note of that name is already in Inbox/)"
-    else mv -n "$s" "$VAULT/Inbox/$b" && say "MOVED Seeds/$b -> Inbox/$b"; fi
+    if [ -e "$VAULT/Seeds/$b" ]; then say "LEFT Inbox/$b (a note of that name is already in Seeds/)"
+    else mv -n "$s" "$VAULT/Seeds/$b" && say "MOVED Inbox/$b -> Seeds/$b"; fi
   done
 fi
 
-
-for d in Seeds Tasks Branches; do
+for d in Inbox Tasks Branches; do
+  # A vault first copied from the repo has a .gitkeep in Inbox/: alone, it shouldn't keep the folder.
+  if [ -f "$VAULT/$d/.gitkeep" ] && [ "$(ls -A "$VAULT/$d")" = ".gitkeep" ]; then rm -f "$VAULT/$d/.gitkeep"; fi
   if [ -d "$VAULT/$d" ] && rmdir "$VAULT/$d" 2>/dev/null; then say "REMOVED empty folder $d/"; fi
 done
 
 say ""
 if [ -n "$BACKUP" ]; then say "Migrated: $count notes changed. Backup: $BACKUP"
 else say "Migrated: $count notes changed in $VAULT. The v2.1 vault is untouched: $SOURCE"; fi
-say "Next: open the vault, open Views/Tending, and check Odd notes. Log: $LOG"
+say "Next: open the vault, open Views/Shed, and check Odd notes and Seeds. Log: $LOG"

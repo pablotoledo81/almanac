@@ -1,11 +1,11 @@
-![[Leaves.base#Open|no-toolbar]]
+Done since the last working day first, then what's open, by the Shoot or Tree it's for.
+
+![[Leaves.base#In flight|no-toolbar]]
 
 > [!alm-views] Views
 > - [[Views/Home|Home]]
-> - [[Views/Tending|Tending]]
-> - [[Views/Standup|Standup]]
 > - [[Views/Trees|Trees]]
 > - [[Views/Shoots|Shoots]]
 > - **Leaves**
 > - [[Views/Dormant|Dormant]]
-> - [[Views/Pruned|Pruned]]
+> - [[Views/Shed|Shed]]

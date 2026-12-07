@@ -91,7 +91,7 @@ function Convert-Note([string]$Path) {
   }
 
   $newtype = $type; $pkey = ''
-  if ($type -eq 'seed')   { $newtype = '';     Note 'Seed -> no type (inbox)' }
+  if ($type -eq 'seed')   { $newtype = '';     Note 'Seed -> no type' }
   if ($type -eq 'task')   { $newtype = 'leaf'; $pkey = 'shoot';  Note 'Task -> Leaf' }
   if ($type -eq 'shoot')  { $pkey = 'branch' }
   if ($type -eq 'branch') { $newtype = 'tree'; $pkey = 'tree';   Note 'Branch -> Tree' }
@@ -163,14 +163,21 @@ function Convert-Note([string]$Path) {
   }
   $fmEnd = $O.Count
 
+  # Older 2.2 views: Standup and Open became In flight, Inbox became Seeds, Due a look became Due a visit.
+  # An embed with or without a |suffix is swapped; the suffix is kept.
+  $swaps = @(
+    @('Leaves.base#Standup', 'Leaves.base#In flight'),
+    @('Leaves.base#Open', 'Leaves.base#In flight'),
+    @('Inbox.base#Inbox', 'Seeds.base#Seeds'),
+    @('Due.base#Due a look', 'Due.base#Due a visit')
+  )
   $map = @{
     '![[Tasks.base#For this Shoot]]'       = '![[Leaves.base#On this Shoot|no-toolbar]]'
     '![[Tasks.base#All for this Shoot]]'   = '![[Leaves.base#On this Shoot|no-toolbar]]'
-    '![[Tasks.base#Standup]]'              = '![[Leaves.base#Standup]]'
-    '![[Tasks.base#Open]]'                 = '![[Leaves.base#Open]]'
-    '![[Tasks.base#Loose]]'                = '![[Leaves.base#Open]]'
+    '![[Tasks.base#Standup]]'              = '![[Leaves.base#In flight]]'
+    '![[Tasks.base#Open]]'                 = '![[Leaves.base#In flight]]'
+    '![[Tasks.base#Loose]]'                = '![[Leaves.base#In flight]]'
     '![[Tasks.base#Pruned]]'               = '![[Pruned.base#Pruned]]'
-    '![[Seeds.base#Seeds]]'                = '![[Inbox.base#Inbox]]'
     '![[Trees.base#Trees]]'                = '![[Trees.base#All Trees]]'
     '![[Branches.base#All Branches]]'      = '![[Trees.base#All Trees]]'
     '![[Branches.base#Pruned]]'            = '![[Pruned.base#Pruned]]'
@@ -204,8 +211,15 @@ function Convert-Note([string]$Path) {
     # 2.2 notes from before the Ledger (wide Shoot cards) and the quiet Shoot table.
     if ($t -eq '![[Shoots.base#On this Tree|no-toolbar wide]]') { $O.Add($sh); Note 'Shoots as rows'; continue }
     if ($t -eq '![[Leaves.base#On this Shoot]]') { $O.Add($ls); Note 'Leaves table quietened'; continue }
-    if ($map.ContainsKey($t)) {
-      $r = $map[$t]
+    $r = ''
+    if ($map.ContainsKey($t)) { $r = $map[$t] }
+    else {
+      foreach ($sw in $swaps) {
+        if ($t -ceq ('![[' + $sw[0] + ']]')) { $r = '![[' + $sw[1] + ']]'; break }
+        if ($t.StartsWith('![[' + $sw[0] + '|', [System.StringComparison]::Ordinal)) { $r = '![[' + $sw[1] + $t.Substring($sw[0].Length + 3); break }
+      }
+    }
+    if ($r -ne '') {
       if ($r -eq $ls -and $O.Count -gt 0 -and $O[$O.Count - 1] -eq '## Tasks') { $O.RemoveAt($O.Count - 1) }
       $O.Add($r); Note 'views embed updated'; continue
     }
@@ -317,7 +331,7 @@ foreach ($f in $files) {
     if (Test-Path -LiteralPath (Join-Path (Join-Path $Vault $dest) $f.Name)) { $where = " (stays put: a note of that name is already in $dest\)" }
     else { $where = " (then filed into $dest\)" }
   }
-  if ($res.NewType -eq '' -and $dir -eq 'Seeds') { $where = ' (then moved to Inbox\)' }
+  if ($res.NewType -eq '' -and $dir -eq 'Inbox') { $where = ' (then moved to Seeds\)' }
   if ($Apply) {
     $body = ''
     if ($res.Lines.Count -gt 0) { $body = ($res.Lines -join "`n") + "`n" }
@@ -329,19 +343,24 @@ foreach ($f in $files) {
 }
 
 # 2. Install the v2.2 templates, views and settings.
-$OldFiles = @('Templates\Seed.md', 'Templates\Task.md', 'Templates\Branch.md', 'Templates\Blocked.md', 'Bases\Branches.base', 'Bases\Seeds.base', 'Bases\Tasks.base')
+# v2.1-only files. (v2.1's Bases\Seeds.base is replaced by 2.2's Seeds.base of the same name.)
+$OldFiles = @('Templates\Seed.md', 'Templates\Task.md', 'Templates\Branch.md', 'Templates\Blocked.md', 'Bases\Branches.base', 'Bases\Tasks.base')
+# Files from older 2.2 builds that are gone now: Inbox became Seeds; the Tending, Standup and Pruned
+# pages became Home's Due a visit, Leaves and Shed.
+$Retired = @('Bases\Inbox.base', 'Views\Tending.md', 'Views\Standup.md', 'Views\Pruned.md')
 if (-not $Apply) {
   Write-Output ''
   Write-Output 'Would then:'
   foreach ($o in $OldFiles) { if (Test-Path -LiteralPath (Join-Path $Vault $o)) { Write-Output "  remove the v2.1 file $o (it's in the backup)" } }
-  Write-Output '  copy in the v2.2 Templates\, Bases\ and Views\ (replacing files of the same name; Views\Home is new)'
-  Write-Output "  bookmark Views\Home first, if it isn't bookmarked"
-  if (Test-Path -LiteralPath (Join-Path $Vault 'Tending.md')) { Write-Output "  remove the v2.1 Tending.md (it's in the backup; the new one is Views\Tending.md)" }
+  foreach ($o in $Retired) { if (Test-Path -LiteralPath (Join-Path $Vault $o)) { Write-Output "  remove $o (it's in the backup; replaced by Seeds, Leaves, Shed and Home)" } }
+  Write-Output '  copy in the v2.2 Templates\, Bases\ and Views\ (replacing files of the same name)'
+  Write-Output '  bookmarks: Home first, Shed added; Tending, Standup and Pruned removed'
+  if (Test-Path -LiteralPath (Join-Path $Vault 'Tending.md')) { Write-Output "  remove the v2.1 Tending.md (it's in the backup)" }
   if (Test-Path -LiteralPath (Join-Path $Vault 'Views\Tending (v2.1).md')) { Write-Output "  remove Views\Tending (v2.1).md (it's in the backup)" }
   if ((Test-Path -LiteralPath (Join-Path $Vault 'Views\Parked.md')) -and -not (Test-Path -LiteralPath (Join-Path $Vault 'Views\Dormant.md'))) { Write-Output '  rename Views\Parked.md to Views\Dormant.md (and its bookmark)' }
-  Write-Output '  update settings: property types, CSS snippets (almanac-ledger and the Plants icons on; quiet-views removed), new notes go to Inbox\'
-  Write-Output '  make folders Inbox, Trees, Shoots, Leaves, Reference; move untyped notes from Seeds\ to Inbox\'
-  Write-Output '  file every typed note into its folder, then remove the Seeds, Tasks and Branches folders if empty'
+  Write-Output '  update settings: property types, CSS snippets (almanac-ledger and the Plants icons on; quiet-views removed), new notes go to Seeds\'
+  Write-Output '  make folders Seeds, Trees, Shoots, Leaves, Reference'
+  Write-Output '  file every typed note into its folder, move untyped notes from Inbox\ to Seeds\, then remove the Inbox, Tasks and Branches folders if empty'
   Write-Output ''
   if ($Destination -ne '') {
     Write-Output "Dry run: $count notes would change, in a copy at $Destination. Nothing was changed. Run again with -Apply to make the copy and migrate it."
@@ -351,7 +370,7 @@ if (-not $Apply) {
   exit 0
 }
 
-foreach ($o in $OldFiles) {
+foreach ($o in ($OldFiles + $Retired)) {
   $p = Join-Path $Vault $o
   if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force; Say "REMOVED $o (kept in the backup)" }
 }
@@ -390,6 +409,24 @@ if (Test-Path -LiteralPath $bm) {
 } else {
   Copy-Item -LiteralPath (Join-Path $New '.obsidian\bookmarks.json') -Destination $bm; Say 'BOOKMARKED every page in Views\'
 }
+# Pages that are gone: their bookmarks go too, and Pruned's place goes to Shed.
+try {
+  $txt = [System.IO.File]::ReadAllText($bm, $Utf8); $was = $txt
+  function BmItem([string]$p) { '\{[^{}]*"path"\s*:\s*"' + [regex]::Escape($p) + '"[^{}]*\}' }
+  $shedItem = '{ "type": "file", "ctime": 1764547200000, "path": "Views/Shed.md" }'
+  if ($txt -notmatch (BmItem 'Views/Shed.md')) { $txt = $txt.Replace('"Views/Pruned.md"', '"Views/Shed.md"') }
+  foreach ($p in @('Views/Tending.md', 'Views/Standup.md', 'Views/Pruned.md', 'Tending.md', 'Views/Tending (v2.1).md')) {
+    $txt = [regex]::Replace($txt, (BmItem $p) + '\s*,?\s*', '')
+  }
+  $txt = [regex]::Replace($txt, ',(\s*\])', '$1')
+  if ($txt -notmatch (BmItem 'Views/Shed.md')) {
+    if ($txt -match '\[\s*\]') { $txt = [regex]::Replace($txt, '\[\s*\]', ('[' + "`n    " + $shedItem + "`n  ]"), 1) }
+    else { $txt = [regex]::Replace($txt, '(\})(\s*\]\s*\}\s*)$', ('$1,' + "`n    " + $shedItem + '$2')) }
+  }
+  if ($txt -ne $was) { [System.IO.File]::WriteAllText($bm, $txt, $Utf8); Say 'BOOKMARKS Tending, Standup and Pruned removed; Shed bookmarked' }
+} catch {
+  Say "BOOKMARKS couldn't update: bookmark Views\Shed and remove Tending, Standup and Pruned by hand"
+}
 
 $snip = Join-Path $Vault '.obsidian\snippets'
 New-Item -ItemType Directory -Force -Path $snip | Out-Null
@@ -421,30 +458,33 @@ Copy-Item -LiteralPath (Join-Path $New '.obsidian\types.json') -Destination (Joi
 $app = Join-Path $Vault '.obsidian\app.json'
 $appText = if (Test-Path -LiteralPath $app) { [System.IO.File]::ReadAllText($app, $Utf8) } else { '' }
 if ($appText -match '"newFileFolderPath"') {
-  $appText = [regex]::Replace($appText, '"newFileFolderPath":\s*"[^"]*"', '"newFileFolderPath": "Inbox"')
+  $appText = [regex]::Replace($appText, '"newFileFolderPath":\s*"[^"]*"', '"newFileFolderPath": "Seeds"')
   [System.IO.File]::WriteAllText($app, $appText, $Utf8)
-  Say 'SETTINGS new notes now go to Inbox\'
+  Say 'SETTINGS new notes now go to Seeds\'
 } else {
-  Say "SETTINGS couldn't set the new-notes folder: set it by hand (Settings > Files and links > Default location for new notes: Inbox)"
+  Say "SETTINGS couldn't set the new-notes folder: set it by hand (Settings > Files and links > Default location for new notes: Seeds)"
 }
 Say 'SETTINGS property types and CSS snippets updated'
 
-foreach ($d in @('Inbox', 'Trees', 'Shoots', 'Leaves', 'Reference')) { New-Item -ItemType Directory -Force -Path (Join-Path $Vault $d) | Out-Null }
+foreach ($d in @('Seeds', 'Trees', 'Shoots', 'Leaves', 'Reference')) { New-Item -ItemType Directory -Force -Path (Join-Path $Vault $d) | Out-Null }
 
 & (Join-Path $PSScriptRoot 'sort-notes.ps1') -Vault $Vault -Apply | ForEach-Object { Say $_ }
 
-# Whatever is left in Seeds\ is untyped (or of an unknown type): it goes to the inbox.
-$seeds = Join-Path $Vault 'Seeds'
-if (Test-Path -LiteralPath $seeds) {
-  foreach ($s in (Get-ChildItem -LiteralPath $seeds -File -Filter '*.md')) {
-    $dest = Join-Path (Join-Path $Vault 'Inbox') $s.Name
-    if (Test-Path -LiteralPath $dest) { Say "LEFT Seeds\$($s.Name) (a note of that name is already in Inbox\)" }
-    else { [System.IO.File]::Move($s.FullName, $dest); Say "MOVED Seeds\$($s.Name) -> Inbox\$($s.Name)" }
+# Whatever is left in an older 2.2 Inbox\ is untyped (or of an unknown type): it's a Seed.
+$inbox = Join-Path $Vault 'Inbox'
+if (Test-Path -LiteralPath $inbox) {
+  foreach ($s in (Get-ChildItem -LiteralPath $inbox -File -Filter '*.md')) {
+    $dest = Join-Path (Join-Path $Vault 'Seeds') $s.Name
+    if (Test-Path -LiteralPath $dest) { Say "LEFT Inbox\$($s.Name) (a note of that name is already in Seeds\)" }
+    else { [System.IO.File]::Move($s.FullName, $dest); Say "MOVED Inbox\$($s.Name) -> Seeds\$($s.Name)" }
   }
 }
 
-foreach ($d in @('Seeds', 'Tasks', 'Branches')) {
+foreach ($d in @('Inbox', 'Tasks', 'Branches')) {
   $p = Join-Path $Vault $d
+  # A vault first copied from the repo has a .gitkeep in Inbox\: alone, it shouldn't keep the folder.
+  $gk = Join-Path $p '.gitkeep'
+  if ((Test-Path -LiteralPath $gk) -and @(Get-ChildItem -LiteralPath $p -Force).Count -eq 1) { Remove-Item -LiteralPath $gk -Force }
   if ((Test-Path -LiteralPath $p) -and -not (Get-ChildItem -LiteralPath $p -Force)) {
     Remove-Item -LiteralPath $p -Force; Say "REMOVED empty folder $d\"
   }
@@ -453,4 +493,4 @@ foreach ($d in @('Seeds', 'Tasks', 'Branches')) {
 Say ''
 if ($Backup) { Say "Migrated: $count notes changed. Backup: $Backup" }
 else { Say "Migrated: $count notes changed in $Vault. The v2.1 vault is untouched: $Source" }
-Say "Next: open the vault, open Views\Tending, and check Odd notes. Log: $Log"
+Say "Next: open the vault, open Views\Shed, and check Odd notes and Seeds. Log: $Log"

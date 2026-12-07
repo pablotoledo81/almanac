@@ -118,7 +118,7 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 :is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="alm-header"] .alm-k-leaf) { --alm-eyebrow: "LEAF"; }
 
 /* 4. Section headings: every ## heading on an Almanac page ("Open leaves", "Shoots",
-   "Due a look", and your own ## headings too), 13/700 with a dark rule under it.
+   "Due a visit", and your own ## headings too), 13/700 with a dark rule under it.
    In editing view the space above is padding, not margin: the editor measures line heights. */
 :is(.markdown-source-view, .markdown-preview-view):has(.bases-embed[alt~="alm-header"], .callout[data-callout^="alm-"]) {
   --h2-size: 13px;
@@ -221,7 +221,7 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 }
 .bases-list-item:has(.alm-mark) .bases-list-property:has(.alm-sub) { order: 4; flex: 1 1 100%; padding-left: 27px; }
 
-/* Group headings (Standup, Leaves, Trees, Pruned): drawn like section headings.
+/* Group headings (Leaves, Trees, Pruned): drawn like section headings.
    Keyed on the embed, not only on :has(.alm-mark): Bases measures a group's heading once,
    before its rows exist, so a rule that only matches once rows are in left every group
    about 33px too short. The list then overflowed its embed and scrolled (2026-12-07). */
@@ -259,7 +259,7 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 .alm-k-tree.alm-s-uneven {
   background: linear-gradient(90deg, var(--alm-thirsty) 50%, var(--alm-drowning) 50%);
 }
-/* No type (the Inbox) or Reference: a small dot in the muted colour. */
+/* No type (a Seed) or Reference: a small dot in the muted colour. */
 .alm-mark:not(.alm-k-tree, .alm-k-shoot, .alm-k-leaf) {
   -webkit-mask: none;
   mask: none;

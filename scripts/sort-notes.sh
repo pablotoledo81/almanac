@@ -7,7 +7,7 @@
 # tree -> Trees/, shoot -> Shoots/, leaf -> Leaves/, reference -> Reference/.
 # Never deletes and never overwrites: if a note of the same name is already in
 # the target folder, the note is left where it is and reported.
-# Untyped notes (the inbox) and notes of an unknown type are left alone.
+# Untyped notes (Seeds) and notes of an unknown type are left alone.
 # Skips .obsidian, .trash, Templates, Bases and Views.
 # Moving is safe for links: Obsidian finds [[links]] by note name.
 

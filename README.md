@@ -1,6 +1,6 @@
 # Almanac
 
-Obsidian templates for the Almanac: tending life and work for balance, not productivity.
+Obsidian templates for the Almanac: caring for life and work for balance, not productivity.
 
 A hand-run Obsidian system for noticing where attention goes across the lasting areas of life and work. It holds the areas of life you care about, the projects and actions that feed them, and nudges you to look in on each of them from time to time, so your choices about where time and attention go are more conscious. It is a manual system first: everything works by hand, on desktop and phone. Core Obsidian only: Templates and Bases, no community plugins.
 
@@ -26,9 +26,10 @@ Versions are git tags: `2.0` (first prototype), `2.1` (from its feedback), `2.2`
 The question when sorting a note: does it last (Tree), does it end (Shoot), is it one action (Leaf), or is it just for keeping (Reference)?
 
 - **Related**: notes link in `related`. **Trees link to other Trees, with no hierarchy**: Self-care related to Health and Hobbies, Holidays related to Family and Leisure. Link once, from either end; the link shows on both Trees. A Shoot or Leaf names the Tree or Shoot it's for, or nothing (a Loose Leaf): the kind of note gives the direction.
-- **Inbox**: any note with no `type`. New notes land in `Inbox/`. Sorting a note = giving it a type (and `related`). `sort-notes` then files it into its folder; until it runs, nothing breaks, because the views go by `type`.
-- **Visit**: looking properly at one note, of any kind. **Tending**: going through the views and deciding what to Visit and what to do.
-- **`visit_due`**: the one date. On a Tree, when a Visit is due; on a Dormant Shoot or Leaf, when to wake it. A passed date shows the note in "Due a look"; it never changes the state.
+- **Seed**: any note with no `type` yet. New notes land in `Seeds/`. Sorting a Seed = giving it a type (and `related`): it grows into a Tree, Shoot, Leaf or Reference. `sort-notes` then files it into its folder; until it runs, nothing breaks, because the views go by `type`. (Not v2.1's Seed, which was a template of its own.)
+- **Visit**: looking properly at one note, of any kind.
+- **`visit_due`**: the one date. When to Visit a note: a Tree's next Visit, or when to wake a Dormant Shoot or Leaf. It's a promise to look, not a deadline. A passed date shows the note under "Due a visit" on Home; it never changes the state.
+- **Seasonal walk**: looking at all your big Trees together, to see where attention is going and what's being neglected. Done by hand: from the Trees page, or from a Tree of its own related to the big Trees, with a `visit_due`.
 - **Visit log**: optional dated lines on a Tree (in the Big Tree layout), written on a Visit, newest first.
 - **What a Tree shows**: its own open Leaves, its own Shoots (not Done or Pruned) and its Related Trees (linked from either end). A Shoot shows its whole history of Leaves, then what its `related` names; a Leaf shows what its `related` names. To show a Shoot on another Tree as well, name both in its `related`.
 
@@ -37,11 +38,12 @@ The question when sorting a note: does it last (Tree), does it end (Shoot), is i
 Every note and views page reads the same way, top to bottom: kind, title, state and flags, dates, your writing, what grows here, Related. Lists are rows on hairlines under small headed sections; no cards.
 
 - **Colour only means state**, on the kind's icon and the state word: a tree for a Tree, a sprout for a Shoot, a leaf for a Leaf (outlined while open, solid when Done or Pruned).
-- **Flags** are a clock and a bold word: "Visit due" on a Tree past its `visit_due`, "Due a look" on a Shoot or Leaf past it.
-- **Home** (`Views/Home`, first bookmark) shows what needs a look and links to every page; every other views page ends with the **Views** footer.
+- **Flags** are a clock and a bold word: "Visit due" on any note past its `visit_due`. The muted line under a row says "visit due 9 Dec".
+- **Home** (`Views/Home`, first bookmark) links to every page and shows what's due a visit; every other views page ends with the **Views** footer.
+- **Pages**: Trees, Shoots, Leaves (what's in flight, and what's just been done), Dormant, and **Shed** for housekeeping: Seeds to sort, Odd notes, Finished Leaves, Pruned.
 - Drawn by two CSS snippets: `almanac-ledger` (the look) and one icon set: `almanac-icons-plants` (default), `-shapes`, `-firs` or `-monograms`. Turn on exactly one icon set.
 
-**Names on trial** (may change at v2.2): Leaf (was Task), Drowning (was Overwatered), `related` (was `parents`; Trees no longer form a hierarchy).
+**Names settled** (retro, 2026-12-07): Tree, Shoot, Leaf (was Task), Seed (a note with no type yet); water as the metaphor for care. "Tending" is no longer a term. **On trial** until the retro locks v2.2: Drowning (was Overwatered), `related` (was `parents`; Trees no longer form a hierarchy).
 
 **Property names are kept short** (9 characters or fewer) so the mobile app doesn't cut them off: `type`, `state`, `related`, `visit_due`, `created`, `done`. Renames are done by the migration script, never by hand.
 
@@ -53,8 +55,8 @@ Every note and views page reads the same way, top to bottom: kind, title, state 
 | Thirsty | yes | | | getting too little |
 | Drowning | yes | | | getting too much (on trial; was Overwatered) |
 | Active | | yes | yes | being worked on; new Shoots and Leaves start here |
-| Done | | yes | yes | finished (stamps `done`) |
+| Done | | yes | yes | finished (stamps `done`); old Done Leaves are deleted from Shed's Finished list |
 | Dormant | yes | yes | yes | resting on purpose, maybe with a date to wake |
-| Pruned | yes | yes | yes | let go: a soft delete (stamps `done`) |
+| Pruned | yes | yes | yes | not needed any more: a soft delete (stamps `done`); not used on Done notes |
 
-Any state template can be put on any note. The **Odd notes** view at the bottom of Tending lists anything that doesn't fit (a Tree that's Done, a Leaf that's Thirsty, a note with no state, an unknown type), so you don't have to remember the rules. Reference has no state.
+Any state template can be put on any note. The **Odd notes** view on Shed lists anything that doesn't fit (a Tree that's Done, a Leaf that's Thirsty, a note with no state, an unknown type), so you don't have to remember the rules. Reference has no state.
