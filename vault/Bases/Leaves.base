@@ -47,7 +47,7 @@ views:
       - property: file.name
         direction: ASC
   - type: list
-    name: In flight
+    name: Active
     filters:
       or:
         - 'state == "Active"'
@@ -75,6 +75,7 @@ views:
     filters:
       and:
         - 'state == "Done"'
+        - 'done.isEmpty() || done < formula.since'
     order: [file.name, formula.mark, formula.end, formula.subTree]
     sort:
       - property: done

@@ -1,6 +1,12 @@
-Done since the last working day first, then what's open, by the Shoot or Tree it's for.
+## Active
+What's open, and what's been done since the last working day (done first), by the Shoot or Tree it's for.
 
-![[Leaves.base#In flight|no-toolbar]]
+![[Leaves.base#Active|no-toolbar]]
+
+## Finished
+Done before that, newest first. Delete old ones when you like.
+
+![[Leaves.base#Finished|no-toolbar]]
 
 > [!alm-views] Views
 > - [[Views/Home|Home]]

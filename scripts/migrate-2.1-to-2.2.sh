@@ -273,12 +273,13 @@ END {
     if (t == "![[Leaves.base#On this Shoot]]") { O[++out] = ls; note("Leaves table quietened"); continue }
     r = ""
     if (t == "![[Tasks.base#For this Shoot]]" || t == "![[Tasks.base#All for this Shoot]]") r = ls
-    if (t == "![[Tasks.base#Standup]]") r = "![[Leaves.base#In flight]]"
-    if (t == "![[Tasks.base#Open]]" || t == "![[Tasks.base#Loose]]") r = "![[Leaves.base#In flight]]"
+    if (t == "![[Tasks.base#Standup]]") r = "![[Leaves.base#Active]]"
+    if (t == "![[Tasks.base#Open]]" || t == "![[Tasks.base#Loose]]") r = "![[Leaves.base#Active]]"
     if (t == "![[Tasks.base#Pruned]]") r = "![[Pruned.base#Pruned]]"
-    # Older 2.2 views: Standup and Open became In flight, Inbox became Seeds, Due a look became Due a visit.
-    if (r == "") r = swap(t, "Leaves.base#Standup", "Leaves.base#In flight")
-    if (r == "") r = swap(t, "Leaves.base#Open", "Leaves.base#In flight")
+    # Older 2.2 views: Standup, Open and In flight became Active, Inbox became Seeds, Due a look became Due a visit.
+    if (r == "") r = swap(t, "Leaves.base#Standup", "Leaves.base#Active")
+    if (r == "") r = swap(t, "Leaves.base#Open", "Leaves.base#Active")
+    if (r == "") r = swap(t, "Leaves.base#In flight", "Leaves.base#Active")
     if (r == "") r = swap(t, "Inbox.base#Inbox", "Seeds.base#Seeds")
     if (r == "") r = swap(t, "Due.base#Due a look", "Due.base#Due a visit")
     if (t == "![[Trees.base#Trees]]" || t == "![[Branches.base#All Branches]]") r = "![[Trees.base#All Trees]]"

@@ -163,20 +163,21 @@ function Convert-Note([string]$Path) {
   }
   $fmEnd = $O.Count
 
-  # Older 2.2 views: Standup and Open became In flight, Inbox became Seeds, Due a look became Due a visit.
+  # Older 2.2 views: Standup, Open and In flight became Active, Inbox became Seeds, Due a look became Due a visit.
   # An embed with or without a |suffix is swapped; the suffix is kept.
   $swaps = @(
-    @('Leaves.base#Standup', 'Leaves.base#In flight'),
-    @('Leaves.base#Open', 'Leaves.base#In flight'),
+    @('Leaves.base#Standup', 'Leaves.base#Active'),
+    @('Leaves.base#Open', 'Leaves.base#Active'),
+    @('Leaves.base#In flight', 'Leaves.base#Active'),
     @('Inbox.base#Inbox', 'Seeds.base#Seeds'),
     @('Due.base#Due a look', 'Due.base#Due a visit')
   )
   $map = @{
     '![[Tasks.base#For this Shoot]]'       = '![[Leaves.base#On this Shoot|no-toolbar]]'
     '![[Tasks.base#All for this Shoot]]'   = '![[Leaves.base#On this Shoot|no-toolbar]]'
-    '![[Tasks.base#Standup]]'              = '![[Leaves.base#In flight]]'
-    '![[Tasks.base#Open]]'                 = '![[Leaves.base#In flight]]'
-    '![[Tasks.base#Loose]]'                = '![[Leaves.base#In flight]]'
+    '![[Tasks.base#Standup]]'              = '![[Leaves.base#Active]]'
+    '![[Tasks.base#Open]]'                 = '![[Leaves.base#Active]]'
+    '![[Tasks.base#Loose]]'                = '![[Leaves.base#Active]]'
     '![[Tasks.base#Pruned]]'               = '![[Pruned.base#Pruned]]'
     '![[Trees.base#Trees]]'                = '![[Trees.base#All Trees]]'
     '![[Branches.base#All Branches]]'      = '![[Trees.base#All Trees]]'
