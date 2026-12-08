@@ -2,7 +2,7 @@
 formulas:
   kclass: 'if(type.isEmpty(), "none", type.lower())'
   sclass: 'if(state.isEmpty(), "none", state.lower())'
-  namesThis: 'if(related.isEmpty(), false, related.filter(value.asFile().path == this.file.path).length > 0)'
+  namesThis: 'if(related.isEmpty(), false, related.filter(if(value.asFile(), value.asFile().path == this.file.path, false)).length > 0)'
   due: '!visit_due.isEmpty() && visit_due <= today() && state != "Done" && state != "Pruned"'
   mark: 'html("<span class=''alm-mark alm-k-" + formula.kclass + " alm-s-" + formula.sclass + "''></span>")'
   flagText: 'if(formula.due, "<span class=''alm-flag''>" + "Visit due" + "</span>", "")'
@@ -18,7 +18,7 @@ formulas:
   stateRank: 'if(state == "Active", 0, if(state == "Waiting", 1, if(state == "Dormant", 2, if(state == "Done", 3, 4))))'
   inFlight: 'if(state == "Done", 0, if(state == "Waiting", 1, 2))'
   group: 'if(related.isEmpty(), "Loose leaves", related)'
-  since: 'if(today().format("ddd") == "Mon", today() - "3d", today() - "1d")'
+  since: 'if(today().format("E") == "1", today() - "3d", today() - "1d")'
   subFor: 'if([if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").join(" · ") + "</span>"))'
   subTree: 'if([formula.forText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.forText].filter(value != "").join(" · ") + "</span>"))'
 filters:
