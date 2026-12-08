@@ -8,14 +8,15 @@ formulas:
   flagText: 'if(formula.due, "<span class=''alm-flag''>" + "Visit due" + "</span>", "")'
   wordText: '"<span class=''alm-word alm-s-" + formula.sclass + "''>" + if(state.isEmpty(), "No state", escapeHTML(state)) + "</span>"'
   finText: 'if((state == "Done" || state == "Pruned") && !done.isEmpty(), "<span class=''alm-word alm-s-" + formula.sclass + "''>" + state + " " + done.format("D MMM") + "</span>", "")'
-  end: 'html("<span class=''alm-end''>" + formula.flagText + if(type == "tree" || type == "shoot", formula.wordText, formula.finText) + "</span>")'
+  end: 'html("<span class=''alm-end''>" + formula.flagText + if(type == "tree" || type == "shoot" || state == "Waiting", formula.wordText, formula.finText) + "</span>")'
   flag: 'html(formula.flagText)'
   stateword: 'html(formula.wordText)'
   when: 'if(done.isEmpty(), "", html("<span class=''alm-date''>" + done.format("D MMM") + "</span>"))'
   lookText: 'if(visit_due.isEmpty(), "", "visit due " + visit_due.format("D MMM"))'
   forText: 'if(related.isEmpty(), "", escapeHTML(related.map(if(value.asFile(), value.asFile().basename, "")).filter(value != "").join(", ")))'
   typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
-  stateRank: 'if(state == "Active", 0, if(state == "Dormant", 1, if(state == "Done", 2, 3)))'
+  stateRank: 'if(state == "Active", 0, if(state == "Waiting", 1, if(state == "Dormant", 2, if(state == "Done", 3, 4))))'
+  inFlight: 'if(state == "Done", 0, if(state == "Waiting", 1, 2))'
   sub: 'if([formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.lookText].filter(value != "").join(" · ") + "</span>"))'
   subFor: 'if([if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").join(" · ") + "</span>"))'
   subTree: 'if([formula.forText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.forText].filter(value != "").join(" · ") + "</span>"))'
@@ -42,9 +43,11 @@ views:
     name: Active Shoots
     filters:
       and:
-        - 'state == "Active"'
+        - 'state == "Active" || state == "Waiting"'
     order: [file.name, formula.mark, formula.end, formula.subFor]
     sort:
+      - property: formula.inFlight
+        direction: ASC
       - property: visit_due
         direction: ASC
       - property: file.name

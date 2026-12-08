@@ -23,6 +23,7 @@ body.theme-light {
   --alm-uneven: #5E4E3A;
   --alm-dormant: #575B55;
   --alm-active: #0B6660;
+  --alm-waiting: #9A2F5E;
   --alm-done: #5A3E8C;
   --alm-pruned: #6B6E69;
 }
@@ -36,6 +37,7 @@ body.theme-dark {
   --alm-uneven: #C9B79C;
   --alm-dormant: #A3A7A0;
   --alm-active: #5FD0C6;
+  --alm-waiting: #EE8FB8;
   --alm-done: #C3A8F0;
   --alm-pruned: #8E918B;
 }
@@ -45,6 +47,7 @@ body.theme-dark {
 .alm-s-uneven   { --alm-c: var(--alm-uneven); }
 .alm-s-dormant  { --alm-c: var(--alm-dormant); }
 .alm-s-active   { --alm-c: var(--alm-active); }
+.alm-s-waiting  { --alm-c: var(--alm-waiting); }
 .alm-s-done     { --alm-c: var(--alm-done); }
 .alm-s-pruned   { --alm-c: var(--alm-pruned); }
 /* Any other state (or none) keeps --alm-muted, and still shows: it also turns up in Odd notes. */
@@ -221,7 +224,7 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 }
 .bases-list-item:has(.alm-mark) .bases-list-property:has(.alm-sub) { order: 4; flex: 1 1 100%; padding-left: 27px; }
 
-/* Group headings (Leaves, Trees): drawn like section headings.
+/* Group headings (Trees): drawn like section headings (but see alm-subgroups below).
    Keyed on the embed, not only on :has(.alm-mark): Bases measures a group's heading once,
    before its rows exist, so a rule that only matches once rows are in left every group
    about 33px too short. The list then overflowed its embed and scrolled (2026-12-07). */
@@ -239,6 +242,19 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
   color: var(--alm-text);
 }
 :is(.bases-embed[alt~="no-toolbar"], .bases-list-group:has(.alm-mark)) .bases-group-heading a { color: inherit; text-decoration: none; }
+/* Groups inside a section (`|no-toolbar alm-subgroups`, as on the Leaves page's Active): quiet
+   labels in the eyebrow style, no rule, so they never read as another section heading. */
+.bases-embed[alt~="alm-subgroups"] .bases-group-heading {
+  padding: 20px 0 4px;
+  border-bottom: none;
+}
+.bases-embed[alt~="alm-subgroups"] .bases-group-heading .bases-group-value {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--alm-muted);
+}
 
 /* 6. State, flags, dates. */
 .alm-mark {

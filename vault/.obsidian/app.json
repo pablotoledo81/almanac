@@ -2,5 +2,6 @@
   "newFileLocation": "folder",
   "newFileFolderPath": "Seeds",
   "propertiesInDocument": "hidden",
-  "alwaysUpdateLinks": true
+  "alwaysUpdateLinks": true,
+  "defaultViewMode": "preview"
 }

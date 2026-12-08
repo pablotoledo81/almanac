@@ -1,11 +1,7 @@
 ## Active
-Open or recently done leaves.
-
-![[Leaves.base#Active|no-toolbar]]
+![[Leaves.base#Active|no-toolbar alm-subgroups]]
 
 ## Done
-Leaves done more than a day ago.
-
 ![[Leaves.base#Finished|no-toolbar]]
 
 > [!alm-views] Views

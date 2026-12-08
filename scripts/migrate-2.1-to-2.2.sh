@@ -20,7 +20,7 @@
 #   Shoot     -> Shoot; `branch` becomes `related`
 #   Branch    -> Tree;  `tree` becomes `related`
 #   parents   -> related (2.2 notes from before Trees stopped being a hierarchy)
-#   Blocked   -> Dormant (and the note says it was Blocked)
+#   Blocked   -> Waiting
 #   Overwatered -> Drowning
 #   next_visit_on -> visit_due, created_on -> created, finished_on (or finished) -> done
 #     (short names: the mobile app cuts long ones off). Never overwrites: if a
@@ -209,7 +209,7 @@ END {
         continue
       } else if (k == "state") {
         s = unq(ev[j])
-        if (s == "Blocked") { O[++out] = "state: Dormant"; note("Blocked -> Dormant"); keep("was Blocked"); continue }
+        if (s == "Blocked") { O[++out] = "state: Waiting"; note("Blocked -> Waiting"); continue }
         if (s == "Overwatered") { O[++out] = "state: Drowning"; note("Overwatered -> Drowning"); continue }
       } else if (k in RN) {
         if (RN[k] in has) { note(k " left: " RN[k] " is already set") }
@@ -370,11 +370,14 @@ OLD_FILES="Templates/Seed.md Templates/Task.md Templates/Branch.md Templates/Blo
 # Files from older 2.2 builds that are gone now: Inbox became Seeds; the Tending, Standup and Pruned
 # pages became Home's Due a visit, Leaves and Shed.
 RETIRED="Bases/Inbox.base Views/Tending.md Views/Standup.md Views/Pruned.md"
+# Layouts from before the lock (2026-12-08): Big Tree and Small Tree became one Tree layout.
+OLD_LAYOUTS=("Templates/Layouts/Layout - Big Tree.md" "Templates/Layouts/Layout - Small Tree.md")
 if [ "$APPLY" -eq 0 ]; then
   echo
   echo "Would then:"
   for o in $OLD_FILES; do [ -e "$VAULT/$o" ] && echo "  remove the v2.1 file $o (it's in the backup)"; done
   for o in $RETIRED; do [ -e "$VAULT/$o" ] && echo "  remove $o (it's in the backup; replaced by Seeds, Leaves, Shed and Home)"; done
+  for o in "${OLD_LAYOUTS[@]}"; do [ -e "$VAULT/$o" ] && echo "  remove $o (it's in the backup; replaced by Layout - Tree)"; done
   echo "  copy in the v2.2 Templates/, Bases/ and Views/ (replacing files of the same name)"
   echo "  bookmarks: Home first, Shed added; Tending, Standup and Pruned removed"
   [ -e "$VAULT/Tending.md" ] && echo "  remove the v2.1 Tending.md (it's in the backup)"
@@ -393,6 +396,9 @@ if [ "$APPLY" -eq 0 ]; then
 fi
 
 for o in $OLD_FILES $RETIRED; do
+  if [ -e "$VAULT/$o" ]; then rm -f "$VAULT/$o" && say "REMOVED $o (kept in the backup)"; fi
+done
+for o in "${OLD_LAYOUTS[@]}"; do
   if [ -e "$VAULT/$o" ]; then rm -f "$VAULT/$o" && say "REMOVED $o (kept in the backup)"; fi
 done
 mkdir -p "$VAULT/Templates" "$VAULT/Bases" "$VAULT/Views"

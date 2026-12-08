@@ -8,6 +8,6 @@
 
 ## Questions
 
-## Links
+## Notes
 
-## Visit log
+## Links

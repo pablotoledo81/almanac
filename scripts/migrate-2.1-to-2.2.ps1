@@ -116,7 +116,7 @@ function Convert-Note([string]$Path) {
         continue
       } elseif ($k -eq 'state') {
         $s = Unq $en.Val
-        if ($s -eq 'Blocked') { $O.Add('state: Dormant'); Note 'Blocked -> Dormant'; $kept.Add('was Blocked'); continue }
+        if ($s -eq 'Blocked') { $O.Add('state: Waiting'); Note 'Blocked -> Waiting'; continue }
         if ($s -eq 'Overwatered') { $O.Add('state: Drowning'); Note 'Overwatered -> Drowning'; continue }
       } elseif ($rename.ContainsKey($k)) {
         $nk = $rename[$k]
@@ -349,11 +349,14 @@ $OldFiles = @('Templates\Seed.md', 'Templates\Task.md', 'Templates\Branch.md', '
 # Files from older 2.2 builds that are gone now: Inbox became Seeds; the Tending, Standup and Pruned
 # pages became Home's Due a visit, Leaves and Shed.
 $Retired = @('Bases\Inbox.base', 'Views\Tending.md', 'Views\Standup.md', 'Views\Pruned.md')
+# Layouts from before the lock (2026-12-08): Big Tree and Small Tree became one Tree layout.
+$OldLayouts = @('Templates\Layouts\Layout - Big Tree.md', 'Templates\Layouts\Layout - Small Tree.md')
 if (-not $Apply) {
   Write-Output ''
   Write-Output 'Would then:'
   foreach ($o in $OldFiles) { if (Test-Path -LiteralPath (Join-Path $Vault $o)) { Write-Output "  remove the v2.1 file $o (it's in the backup)" } }
   foreach ($o in $Retired) { if (Test-Path -LiteralPath (Join-Path $Vault $o)) { Write-Output "  remove $o (it's in the backup; replaced by Seeds, Leaves, Shed and Home)" } }
+  foreach ($o in $OldLayouts) { if (Test-Path -LiteralPath (Join-Path $Vault $o)) { Write-Output "  remove $o (it's in the backup; replaced by Layout - Tree)" } }
   Write-Output '  copy in the v2.2 Templates\, Bases\ and Views\ (replacing files of the same name)'
   Write-Output '  bookmarks: Home first, Shed added; Tending, Standup and Pruned removed'
   if (Test-Path -LiteralPath (Join-Path $Vault 'Tending.md')) { Write-Output "  remove the v2.1 Tending.md (it's in the backup)" }
@@ -371,7 +374,7 @@ if (-not $Apply) {
   exit 0
 }
 
-foreach ($o in ($OldFiles + $Retired)) {
+foreach ($o in ($OldFiles + $Retired + $OldLayouts)) {
   $p = Join-Path $Vault $o
   if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force; Say "REMOVED $o (kept in the backup)" }
 }
