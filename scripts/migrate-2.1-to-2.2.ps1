@@ -106,6 +106,7 @@ function Convert-Note([string]$Path) {
   $rename['finished'] = 'done'
   $rename['parents'] = 'related'
   $keys = @($entries | ForEach-Object { $_.Key })
+  $hasCss = $false
   if ($e -gt 0) {
     $O.Add('---')
     foreach ($en in $entries) {
@@ -132,20 +133,28 @@ function Convert-Note([string]$Path) {
           continue
         }
       } elseif ($k -ceq 'cssclasses') {
-        # An earlier Ledger build added alm and alm-<kind>; the CSS no longer needs them.
-        $almRe = '^alm(-(tree|shoot|leaf|view|home))?$'
-        $keepC = @(); $dropped = $false
-        if ($en.Val -cmatch '^\[.*\]$') {
-          foreach ($x in $en.Val.Substring(1, $en.Val.Length - 2).Split(',')) {
-            $xt = $x.Trim(); if ((Unq $xt) -cmatch $almRe) { $dropped = $true; continue }; if ($xt -cne '') { $keepC += $xt }
-          }
-          if ($dropped) { if ($keepC.Count -gt 0) { $O.Add('cssclasses: [' + ($keepC -join ', ') + ']') }; Note 'Almanac cssclasses removed'; continue }
-        } elseif ($en.Val -ceq '') {
-          for ($i = $en.Start + 1; $i -le $en.End; $i++) {
-            $xt = (Unq ($L[$i].Trim() -replace '^-\s*', '')); if ($xt -cmatch $almRe) { $dropped = $true; continue }; $keepC += $L[$i]
-          }
-          if ($dropped) { if ($keepC.Count -gt 0) { $O.Add('cssclasses:'); foreach ($x in $keepC) { $O.Add($x) } }; Note 'Almanac cssclasses removed'; continue }
+        # The look class (Obsidian's own per-note styling hook): a Tree, Shoot or Leaf carries
+        # alm-<kind> and no other alm class; any other note carries none. Other classes are kept.
+        $hasCss = $true; $want = if ($kind) { 'alm-' + $newtype } else { '' }
+        $almRe = '^alm(-[a-z]+)?$'
+        $items = @()
+        if ($en.Val -cmatch '^\[.*\]$') { $items = @($en.Val.Substring(1, $en.Val.Length - 2).Split(',') | ForEach-Object { $_.Trim() }) }
+        elseif ($en.Val -cne '') { $items = @($en.Val) }
+        else { for ($i = $en.Start + 1; $i -le $en.End; $i++) { $items += ($L[$i].Trim() -replace '^-\s*', '') } }
+        $keepC = @(); $found = $false; $dropped = $false
+        foreach ($y in $items) {
+          $x = Unq $y; if ($x -ceq '') { continue }
+          if (($x -cmatch $almRe) -and -not ($want -ceq '' -and ($x -ceq 'alm-view' -or $x -ceq 'alm-home'))) { if ($x -ceq $want -and -not $found) { $found = $true } else { $dropped = $true }; continue }
+          $keepC += $y
         }
+        if ((($want -ceq '') -or $found) -and -not $dropped) { for ($i = $en.Start; $i -le $en.End; $i++) { $O.Add($L[$i]) }; continue }
+        if ($want -cne '' -or $keepC.Count -gt 0) {
+          $O.Add('cssclasses:')
+          if ($want -cne '') { $O.Add('  - ' + $want) }
+          foreach ($y in $keepC) { $O.Add('  - ' + $y) }
+        }
+        if ($want -cne '') { Note 'look class set' } else { Note 'Almanac cssclasses removed' }
+        continue
       } elseif ($k -ceq 'due_on' -or $k -ceq 'visited_on' -or $k -ceq 'interval_days') {
         $s = Unq $en.Val
         Note "$k retired"
@@ -162,6 +171,9 @@ function Convert-Note([string]$Path) {
     foreach ($en in $entries) { if ($en.Key -ceq 'next_visit_on' -or $en.Key -ceq 'visit_due') { $hasNv = $true } }
     if ($kind -and -not $hasNv) {
       $O.Add('visit_due:'); Note 'visit_due added'
+    }
+    if ($kind -and -not $hasCss) {
+      $O.Add('cssclasses:'); $O.Add('  - alm-' + $newtype); Note 'look class added'
     }
     $O.Add('---')
     if ($O.Count -ceq 2) { $O.Clear(); Note 'empty properties block removed' }

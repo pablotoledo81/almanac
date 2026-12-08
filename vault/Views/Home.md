@@ -1,3 +1,7 @@
+---
+cssclasses:
+  - alm-home
+---
 ## Views
 > [!alm-home]
 > - [[Views/Trees|Trees]] *Every Tree, Visit due first.*

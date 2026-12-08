@@ -1,3 +1,7 @@
+---
+cssclasses:
+  - alm-view
+---
 ## Active
 ![[Leaves.base#Active|no-toolbar alm-subgroups]]
 

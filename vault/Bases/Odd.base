@@ -20,7 +20,8 @@ formulas:
   health: 'state == "Healthy" || state == "Thirsty" || state == "Drowning"'
   work: 'state == "Active" || state == "Waiting" || state == "Done"'
   anyState: 'formula.health || formula.work || state == "Dormant" || state == "Pruned"'
-  problem: 'if(!formula.known, "Unknown type", if(type == "reference", if(state.isEmpty(), "", "Reference with a state"), if(state.isEmpty(), "No state", if(!formula.anyState, "Unknown state", if(type == "tree" && formula.work, "Tree in a work state", if(type != "tree" && formula.health, "Health state on a " + type, ""))))))'
+  lookOk: 'if(cssclasses.isEmpty(), false, cssclasses.contains("alm-" + type))'
+  problem: 'if(!formula.known, "Unknown type", if(type == "reference", if(state.isEmpty(), "", "Reference with a state"), if(state.isEmpty(), "No state", if(!formula.anyState, "Unknown state", if(type == "tree" && formula.work, "Tree in a work state", if(type != "tree" && formula.health, "Health state on a " + type, if(type == "reference" || formula.lookOk, "", "No look class: apply its template again")))))))'
   problemText: 'html("<span class=''alm-date''>" + formula.problem + "</span>")'
 filters:
   and:

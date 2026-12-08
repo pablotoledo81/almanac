@@ -9,6 +9,9 @@ A hand-run Obsidian system for noticing where attention goes across the lasting 
 - `vault/`: a ready-to-open vault (settings included). Templates, views and the views pages.
 - `scripts/`: `sort-notes` files notes into folders by kind; `migrate-2.1-to-2.2` moves a v2.1 vault (or an earlier 2.2 build) onto v2.2. Each comes as `.sh` (Mac) and `.ps1` (Windows).
 - `SETUP.md`: opening the vault, daily use, and migrating a v2.1 vault.
+- `OBSIDIAN-NOTES.md`: where the Almanac follows Obsidian's advice, where it relies on undocumented behaviour, and why. Read it before upgrading Obsidian.
+
+Needs **Obsidian 1.10.3 or later**.
 
 **This repo holds templates, views, scripts and documentation only. Nothing personal or work-related, ever; examples are generic.**
 
@@ -41,11 +44,12 @@ Every note and views page reads the same way, top to bottom: kind, title, state 
 - **Flags** are a clock and a bold word: "Visit due" on any note past its `visit_due`. The muted line under a row says "visit due 9 Dec".
 - **Home** (`Views/Home`, first bookmark) links to every page and shows what's due a visit; every other views page ends with the **Views** footer.
 - **Pages**: Trees, Shoots (Active and Waiting, then Done), Leaves (Active: open or recently done, grouped by Shoot or Tree; then Done), Dormant, and **Shed** for housekeeping: Seeds to sort, Odd notes, Pruned.
+- Each Tree, Shoot and Leaf carries a **look class** in `cssclasses` (`alm-tree`, `alm-shoot`, `alm-leaf`; views pages `alm-view` or `alm-home`), Obsidian's own hook for styling a note. The templates set it; you never type it. If a note loses it (say you change `type` by hand), Odd notes on Shed says so: apply its template again.
 - Drawn by two CSS snippets: `almanac-ledger` (the look) and one icon set: `almanac-icons-plants` (default), `-shapes`, `-firs` or `-monograms`. Turn on exactly one icon set.
 
 **Names** (locked 2026-12-08): Tree, Shoot, Leaf (was Task), Seed (a note with no type yet); water as the metaphor for care; Drowning (was Overwatered); `related` (was `parents`; Trees no longer form a hierarchy). "Tending" is no longer a term.
 
-**Property names are kept short** (9 characters or fewer) so the mobile app doesn't cut them off: `type`, `state`, `related`, `visit_due`, `created`, `done`. Renames are done by the migration script, never by hand.
+**Property names are kept short** (9 characters or fewer) so the mobile app doesn't cut them off: `type`, `state`, `related`, `visit_due`, `created`, `done`. (`cssclasses` is Obsidian's own name, so it's the one exception; properties are hidden in notes anyway.) Renames are done by the migration script, never by hand.
 
 ### States
 

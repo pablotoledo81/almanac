@@ -1,3 +1,7 @@
+---
+cssclasses:
+  - alm-view
+---
 ## Active
 ![[Shoots.base#Active Shoots|no-toolbar]]
 

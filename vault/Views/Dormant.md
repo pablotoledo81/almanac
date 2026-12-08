@@ -1,3 +1,7 @@
+---
+cssclasses:
+  - alm-view
+---
 ## Shoots
 ![[Shoots.base#Dormant Shoots|no-toolbar]]
 

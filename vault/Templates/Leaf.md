@@ -5,6 +5,8 @@ state: Active
 visit_due:
 created: {{date}}
 done:
+cssclasses:
+  - alm-leaf
 ---
 
 ![[Header.base#Header|no-toolbar alm-header]]

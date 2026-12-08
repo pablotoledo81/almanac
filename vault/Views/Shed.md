@@ -1,3 +1,7 @@
+---
+cssclasses:
+  - alm-view
+---
 Housekeeping: sort the Seeds, fix odd notes, delete for good what's been pruned.
 
 ## Seeds

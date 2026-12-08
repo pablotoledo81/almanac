@@ -29,7 +29,8 @@
 #   due_on, visited_on, interval_days are retired; any value is written into
 #   the note's body, so nothing is lost.
 # The Ledger look (on every Tree, Shoot and Leaf): the Header view goes under
-#   the title (any alm / alm-<kind> cssclasses from an earlier build are removed); a Tree's sections become
+#   the title; every Tree, Shoot and Leaf gets the look class `alm-<kind>` in `cssclasses` (other
+#   classes kept; a stray alm class from another kind is removed); a Tree's sections become
 #   Open leaves, Shoots, Related trees (Shoots as rows, not wide cards); a
 #   Shoot's Leaves get a heading; Shoots and Leaves get a Related section.
 # In note bodies, embeds of the old views are swapped for the new ones. Nothing
@@ -105,6 +106,9 @@ function section(head, embed) {
   if (out > 0 && O[out] != "") O[++out] = ""
   O[++out] = head; O[++out] = embed
 }
+# An Almanac look class the migration manages: alm or alm-<kind>; alm-view and alm-home are
+# left alone on notes that aren't a Tree, Shoot or Leaf (the views pages).
+function almc(x, w) { return (x ~ /^alm(-[a-z]+)?$/ && !(w == "" && (x == "alm-view" || x == "alm-home"))) }
 function keep(s) { kept = kept (kept == "" ? "" : "; ") s }
 function has_line(x,   i) { for (i = fmEnd + 1; i <= out; i++) if (trim(O[i]) == x) return i; return 0 }
 function has_prefix(x,   i) { for (i = fmEnd + 1; i <= out; i++) if (index(trim(O[i]), x) == 1) return i; return 0 }
@@ -171,7 +175,7 @@ END {
   }
 
   # Front matter: split into entries (a key line plus its indented list lines).
-  ne = 0; type = ""; hasnv = 0
+  ne = 0; type = ""; hasnv = 0; hascss = 0
   if (e > 0) {
     for (i = 2; i < e; i++) {
       if (L[i] ~ /^[A-Za-z_][A-Za-z0-9_-]*:/) {
@@ -219,16 +223,25 @@ END {
           sub(/^[^:]*:/, RN[k] ":", L[es[j]]); note(k " -> " RN[k])
         }
       } else if (k == "cssclasses") {
-        # An earlier Ledger build added alm and alm-<kind>; the CSS no longer needs them.
-        r = ""; dropped = 0
+        # The look class (Obsidian's own per-note styling hook): a Tree, Shoot or Leaf carries
+        # alm-<kind> and no other alm class; any other note carries none. Other classes are kept.
+        hascss = 1; want = (kind ? "alm-" newtype : ""); nk2 = 0; found = 0; dropped = 0
         if (ev[j] ~ /^\[.*\]$/) {
           nn = split(substr(ev[j], 2, length(ev[j]) - 2), P, ",")
-          for (pi = 1; pi <= nn; pi++) { x = unq(trim(P[pi])); if (x ~ /^alm(-(tree|shoot|leaf|view|home))?$/) { dropped = 1; continue }; if (x != "") r = r (r == "" ? "" : ", ") trim(P[pi]) }
-          if (dropped) { if (r != "") O[++out] = "cssclasses: [" r "]"; note("Almanac cssclasses removed"); continue }
-        } else if (ev[j] == "") {
-          for (i = es[j] + 1; i <= ee[j]; i++) { x = trim(L[i]); sub(/^- */, "", x); x = unq(x); if (x ~ /^alm(-(tree|shoot|leaf|view|home))?$/) { dropped = 1; continue }; r = r "\n" L[i] }
-          if (dropped) { if (r != "") { O[++out] = "cssclasses:"; nn = split(substr(r, 2), P, "\n"); for (pi = 1; pi <= nn; pi++) O[++out] = P[pi] }; note("Almanac cssclasses removed"); continue }
+          for (pi = 1; pi <= nn; pi++) { y = trim(P[pi]); x = unq(y); if (x == "") continue; if (almc(x, want)) { if (x == want && !found) found = 1; else dropped = 1; continue }; K2[++nk2] = y }
+        } else if (ev[j] != "") {
+          y = ev[j]; x = unq(y); if (almc(x, want)) { if (x == want) found = 1; else dropped = 1 } else K2[++nk2] = y
+        } else {
+          for (i = es[j] + 1; i <= ee[j]; i++) { y = trim(L[i]); sub(/^- */, "", y); x = unq(y); if (x == "") continue; if (almc(x, want)) { if (x == want && !found) found = 1; else dropped = 1; continue }; K2[++nk2] = y }
         }
+        if ((want == "" || found) && !dropped) { for (i = es[j]; i <= ee[j]; i++) O[++out] = L[i]; continue }
+        if (want != "" || nk2 > 0) {
+          O[++out] = "cssclasses:"
+          if (want != "") O[++out] = "  - " want
+          for (pi = 1; pi <= nk2; pi++) O[++out] = "  - " K2[pi]
+        }
+        note(want != "" ? "look class set" : "Almanac cssclasses removed")
+        continue
       } else if (k == "due_on" || k == "visited_on" || k == "interval_days") {
         s = unq(ev[j])
         note(k " retired")
@@ -243,6 +256,9 @@ END {
     }
     if (kind && !hasnv) {
       O[++out] = "visit_due:"; note("visit_due added")
+    }
+    if (kind && !hascss) {
+      O[++out] = "cssclasses:"; O[++out] = "  - alm-" newtype; note("look class added")
     }
     O[++out] = "---"
     if (out == 2) { out = 0; note("empty properties block removed") }
