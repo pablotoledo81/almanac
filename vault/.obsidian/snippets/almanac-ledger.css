@@ -1,4 +1,4 @@
-/* Almanac: the Ledger look (v2.2 prototype).
+/* Almanac: the Ledger look (v2.2).
    Notes and views pages read as a ledger: rows on hairlines under small headed sections,
    colour only for state, no cards. Works with one almanac-icons-* snippet turned on.
 
@@ -20,7 +20,6 @@ body.theme-light {
   --alm-healthy: #1E6A3A;
   --alm-thirsty: #8A4600;
   --alm-drowning: #1C4699;
-  --alm-uneven: #5E4E3A;
   --alm-dormant: #575B55;
   --alm-active: #0B6660;
   --alm-waiting: #9A2F5E;
@@ -34,7 +33,6 @@ body.theme-dark {
   --alm-healthy: #6FCF97;
   --alm-thirsty: #F0B35A;
   --alm-drowning: #8DB0F5;
-  --alm-uneven: #C9B79C;
   --alm-dormant: #A3A7A0;
   --alm-active: #5FD0C6;
   --alm-waiting: #EE8FB8;
@@ -44,7 +42,6 @@ body.theme-dark {
 .alm-s-healthy  { --alm-c: var(--alm-healthy); }
 .alm-s-thirsty  { --alm-c: var(--alm-thirsty); }
 .alm-s-drowning { --alm-c: var(--alm-drowning); }
-.alm-s-uneven   { --alm-c: var(--alm-uneven); }
 .alm-s-dormant  { --alm-c: var(--alm-dormant); }
 .alm-s-active   { --alm-c: var(--alm-active); }
 .alm-s-waiting  { --alm-c: var(--alm-waiting); }
@@ -243,12 +240,14 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 }
 :is(.bases-embed[alt~="no-toolbar"], .bases-list-group:has(.alm-mark)) .bases-group-heading a { color: inherit; text-decoration: none; }
 /* Groups inside a section (`|no-toolbar alm-subgroups`, as on the Leaves page's Active): quiet
-   labels in the eyebrow style, no rule, so they never read as another section heading. */
-.bases-embed[alt~="alm-subgroups"] .bases-group-heading {
+   labels in the eyebrow style, no rule, so they never read as another section heading.
+   Both alt words in the selector make it more specific than the group-heading rules above,
+   so it wins wherever it sits in the file. */
+.bases-embed[alt~="no-toolbar"][alt~="alm-subgroups"] .bases-group-heading {
   padding: 20px 0 4px;
   border-bottom: none;
 }
-.bases-embed[alt~="alm-subgroups"] .bases-group-heading .bases-group-value {
+.bases-embed[alt~="no-toolbar"][alt~="alm-subgroups"] .bases-group-heading .bases-group-value {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -272,9 +271,6 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 .alm-k-shoot { --alm-icon: var(--alm-icon-shoot); }
 .alm-k-leaf  { --alm-icon: var(--alm-icon-leaf-open); }
 .alm-k-leaf:is(.alm-s-done, .alm-s-pruned) { --alm-icon: var(--alm-icon-leaf-solid); }
-.alm-k-tree.alm-s-uneven {
-  background: linear-gradient(90deg, var(--alm-thirsty) 50%, var(--alm-drowning) 50%);
-}
 /* No type (a Seed) or Reference: a small dot in the muted colour. */
 .alm-mark:not(.alm-k-tree, .alm-k-shoot, .alm-k-leaf) {
   -webkit-mask: none;

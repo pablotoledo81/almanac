@@ -1,4 +1,4 @@
-# Almanac: move a v2.1 vault onto the v2.2 prototype. (Windows PowerShell 5.1 or later.)
+# Almanac: move a v2.1 vault (or an earlier 2.2 build) onto v2.2. (Windows PowerShell 5.1 or later.)
 # The same rules as migrate-2.1-to-2.2.sh (the Mac version); see that file for the full list.
 #
 # Into a new vault (the v2.1 vault is never touched):
@@ -70,20 +70,20 @@ function Convert-Note([string]$Path) {
   function Note([string]$s) { if (-not $script:changes.Contains($s)) { $script:changes.Add($s) } }
 
   $e = -1
-  if ($n -ge 1 -and $L[0] -eq '---') {
-    for ($i = 1; $i -lt $n; $i++) { if ($L[$i] -eq '---') { $e = $i; break } }
+  if ($n -ge 1 -and $L[0] -ceq '---') {
+    for ($i = 1; $i -lt $n; $i++) { if ($L[$i] -ceq '---') { $e = $i; break } }
   }
 
   $entries = New-Object System.Collections.Generic.List[object]
   $type = ''
   if ($e -gt 0) {
     for ($i = 1; $i -lt $e; $i++) {
-      if ($L[$i] -match '^[A-Za-z_][A-Za-z0-9_-]*:') {
+      if ($L[$i] -cmatch '^[A-Za-z_][A-Za-z0-9_-]*:') {
         $idx = $L[$i].IndexOf(':')
         $k = $L[$i].Substring(0, $idx)
         $v = $L[$i].Substring($idx + 1).Trim()
         $entries.Add([pscustomobject]@{ Key = $k; Val = $v; Start = $i; End = $i })
-        if ($k -eq 'type') { $type = Unq $v }
+        if ($k -ceq 'type') { $type = Unq $v }
       } elseif ($entries.Count -gt 0) {
         $entries[$entries.Count - 1].End = $i
       }
@@ -91,75 +91,80 @@ function Convert-Note([string]$Path) {
   }
 
   $newtype = $type; $pkey = ''
-  if ($type -eq 'seed')   { $newtype = '';     Note 'Seed -> no type' }
-  if ($type -eq 'task')   { $newtype = 'leaf'; $pkey = 'shoot';  Note 'Task -> Leaf' }
-  if ($type -eq 'shoot')  { $pkey = 'branch' }
-  if ($type -eq 'branch') { $newtype = 'tree'; $pkey = 'tree';   Note 'Branch -> Tree' }
+  if ($type -ceq 'seed')   { $newtype = '';     Note 'Seed -> no type' }
+  if ($type -ceq 'task')   { $newtype = 'leaf'; $pkey = 'shoot';  Note 'Task -> Leaf' }
+  if ($type -ceq 'shoot')  { $pkey = 'branch' }
+  if ($type -ceq 'branch') { $newtype = 'tree'; $pkey = 'tree';   Note 'Branch -> Tree' }
 
-  $kind = ($newtype -eq 'tree' -or $newtype -eq 'shoot' -or $newtype -eq 'leaf')
+  $kind = ($newtype -ceq 'tree' -or $newtype -ceq 'shoot' -or $newtype -ceq 'leaf')
   $O = New-Object System.Collections.Generic.List[string]
   # Short names: the mobile app cuts long ones off. Never overwrites a value.
-  $rename = @{ 'next_visit_on' = 'visit_due'; 'created_on' = 'created'; 'finished_on' = 'done'; 'finished' = 'done'; 'parents' = 'related' }
+  $rename = New-Object System.Collections.Hashtable ([StringComparer]::Ordinal)
+  $rename['next_visit_on'] = 'visit_due'
+  $rename['created_on'] = 'created'
+  $rename['finished_on'] = 'done'
+  $rename['finished'] = 'done'
+  $rename['parents'] = 'related'
   $keys = @($entries | ForEach-Object { $_.Key })
   if ($e -gt 0) {
     $O.Add('---')
     foreach ($en in $entries) {
       $k = $en.Key
-      if ($k -eq 'type') {
-        if ($type -eq 'seed') { continue }
-        if ($newtype -ne $type) { $O.Add("type: $newtype"); continue }
-      } elseif ($pkey -ne '' -and $k -eq $pkey) {
+      if ($k -ceq 'type') {
+        if ($type -ceq 'seed') { continue }
+        if ($newtype -cne $type) { $O.Add("type: $newtype"); continue }
+      } elseif ($pkey -cne '' -and $k -ceq $pkey) {
         Note "$k -> related"
-        if ($en.Val -eq '[]') { $O.Add('related: []') }
-        elseif ($en.Val -ne '') { $O.Add('related:'); $O.Add('  - ' + $en.Val) }
+        if ($en.Val -ceq '[]') { $O.Add('related: []') }
+        elseif ($en.Val -cne '') { $O.Add('related:'); $O.Add('  - ' + $en.Val) }
         else { $O.Add('related:'); for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) } }
         continue
-      } elseif ($k -eq 'state') {
+      } elseif ($k -ceq 'state') {
         $s = Unq $en.Val
-        if ($s -eq 'Blocked') { $O.Add('state: Waiting'); Note 'Blocked -> Waiting'; continue }
-        if ($s -eq 'Overwatered') { $O.Add('state: Drowning'); Note 'Overwatered -> Drowning'; continue }
+        if ($s -ceq 'Blocked') { $O.Add('state: Waiting'); Note 'Blocked -> Waiting'; continue }
+        if ($s -ceq 'Overwatered') { $O.Add('state: Drowning'); Note 'Overwatered -> Drowning'; continue }
       } elseif ($rename.ContainsKey($k)) {
         $nk = $rename[$k]
-        if ($keys -contains $nk) { Note "$k left: $nk is already set" }
+        if ($keys -ccontains $nk) { Note "$k left: $nk is already set" }
         else {
           $O.Add($nk + ':' + $L[$en.Start].Substring($k.Length + 1)); Note "$k -> $nk"
           for ($i = $en.Start + 1; $i -le $en.End; $i++) { $O.Add($L[$i]) }
           continue
         }
-      } elseif ($k -eq 'cssclasses') {
+      } elseif ($k -ceq 'cssclasses') {
         # An earlier Ledger build added alm and alm-<kind>; the CSS no longer needs them.
         $almRe = '^alm(-(tree|shoot|leaf|view|home))?$'
         $keepC = @(); $dropped = $false
-        if ($en.Val -match '^\[.*\]$') {
+        if ($en.Val -cmatch '^\[.*\]$') {
           foreach ($x in $en.Val.Substring(1, $en.Val.Length - 2).Split(',')) {
-            $xt = $x.Trim(); if ((Unq $xt) -match $almRe) { $dropped = $true; continue }; if ($xt -ne '') { $keepC += $xt }
+            $xt = $x.Trim(); if ((Unq $xt) -cmatch $almRe) { $dropped = $true; continue }; if ($xt -cne '') { $keepC += $xt }
           }
           if ($dropped) { if ($keepC.Count -gt 0) { $O.Add('cssclasses: [' + ($keepC -join ', ') + ']') }; Note 'Almanac cssclasses removed'; continue }
-        } elseif ($en.Val -eq '') {
+        } elseif ($en.Val -ceq '') {
           for ($i = $en.Start + 1; $i -le $en.End; $i++) {
-            $xt = (Unq ($L[$i].Trim() -replace '^-\s*', '')); if ($xt -match $almRe) { $dropped = $true; continue }; $keepC += $L[$i]
+            $xt = (Unq ($L[$i].Trim() -replace '^-\s*', '')); if ($xt -cmatch $almRe) { $dropped = $true; continue }; $keepC += $L[$i]
           }
           if ($dropped) { if ($keepC.Count -gt 0) { $O.Add('cssclasses:'); foreach ($x in $keepC) { $O.Add($x) } }; Note 'Almanac cssclasses removed'; continue }
         }
-      } elseif ($k -eq 'due_on' -or $k -eq 'visited_on' -or $k -eq 'interval_days') {
+      } elseif ($k -ceq 'due_on' -or $k -ceq 'visited_on' -or $k -ceq 'interval_days') {
         $s = Unq $en.Val
         Note "$k retired"
-        if ($s -ne '') {
-          if ($k -eq 'due_on') { $kept.Add("due $s") }
-          if ($k -eq 'visited_on') { $kept.Add("last visited $s") }
-          if ($k -eq 'interval_days') { $kept.Add("visit every $s days") }
+        if ($s -cne '') {
+          if ($k -ceq 'due_on') { $kept.Add("due $s") }
+          if ($k -ceq 'visited_on') { $kept.Add("last visited $s") }
+          if ($k -ceq 'interval_days') { $kept.Add("visit every $s days") }
         }
         continue
       }
       for ($i = $en.Start; $i -le $en.End; $i++) { $O.Add($L[$i]) }
     }
     $hasNv = $false
-    foreach ($en in $entries) { if ($en.Key -eq 'next_visit_on' -or $en.Key -eq 'visit_due') { $hasNv = $true } }
+    foreach ($en in $entries) { if ($en.Key -ceq 'next_visit_on' -or $en.Key -ceq 'visit_due') { $hasNv = $true } }
     if ($kind -and -not $hasNv) {
       $O.Add('visit_due:'); Note 'visit_due added'
     }
     $O.Add('---')
-    if ($O.Count -eq 2) { $O.Clear(); Note 'empty properties block removed' }
+    if ($O.Count -ceq 2) { $O.Clear(); Note 'empty properties block removed' }
   }
   $fmEnd = $O.Count
 
@@ -172,18 +177,18 @@ function Convert-Note([string]$Path) {
     @('Inbox.base#Inbox', 'Seeds.base#Seeds'),
     @('Due.base#Due a look', 'Due.base#Due a visit')
   )
-  $map = @{
-    '![[Tasks.base#For this Shoot]]'       = '![[Leaves.base#On this Shoot|no-toolbar]]'
-    '![[Tasks.base#All for this Shoot]]'   = '![[Leaves.base#On this Shoot|no-toolbar]]'
-    '![[Tasks.base#Standup]]'              = '![[Leaves.base#Active]]'
-    '![[Tasks.base#Open]]'                 = '![[Leaves.base#Active]]'
-    '![[Tasks.base#Loose]]'                = '![[Leaves.base#Active]]'
-    '![[Tasks.base#Pruned]]'               = '![[Pruned.base#Pruned]]'
-    '![[Trees.base#Trees]]'                = '![[Trees.base#All Trees]]'
-    '![[Branches.base#All Branches]]'      = '![[Trees.base#All Trees]]'
-    '![[Branches.base#Pruned]]'            = '![[Pruned.base#Pruned]]'
-    '![[Shoots.base#Dormant and Blocked]]' = '![[Shoots.base#Dormant Shoots]]'
-  }
+  $map = New-Object System.Collections.Hashtable ([StringComparer]::Ordinal)
+  $map['![[Tasks.base#For this Shoot]]'] = '![[Leaves.base#On this Shoot|no-toolbar]]'
+  $map['![[Tasks.base#All for this Shoot]]'] = '![[Leaves.base#On this Shoot|no-toolbar]]'
+  $map['![[Tasks.base#Standup]]'] = '![[Leaves.base#Active]]'
+  $map['![[Tasks.base#Open]]'] = '![[Leaves.base#Active]]'
+  $map['![[Tasks.base#Loose]]'] = '![[Leaves.base#Active]]'
+  $map['![[Tasks.base#Pruned]]'] = '![[Pruned.base#Pruned]]'
+  $map['![[Trees.base#Trees]]'] = '![[Trees.base#All Trees]]'
+  $map['![[Branches.base#All Branches]]'] = '![[Trees.base#All Trees]]'
+  $map['![[Branches.base#Pruned]]'] = '![[Pruned.base#Pruned]]'
+  $map['![[Trees.base#Pruned]]'] = '![[Pruned.base#Pruned]]'
+  $map['![[Shoots.base#Dormant and Blocked]]'] = '![[Shoots.base#Dormant Shoots]]'
   # A Tree's views: headed sections, embedded with |no-toolbar (almanac-ledger.css):
   # Open leaves, Shoots, Related trees. Older layouts are brought to this.
   $rt = '![[Trees.base#Related Trees|no-toolbar]]'
@@ -193,25 +198,25 @@ function Convert-Note([string]$Path) {
   $ls = '![[Leaves.base#On this Shoot|no-toolbar]]'
   $lv = '![[Leaves.base#On this Tree|no-toolbar]]'
   function Section([string]$head, [string]$embed) {
-    if ($O.Count -gt 0 -and $O[$O.Count - 1] -ne '') { $O.Add('') }
+    if ($O.Count -gt 0 -and $O[$O.Count - 1] -cne '') { $O.Add('') }
     $O.Add($head); $O.Add($embed)
   }
   $start = if ($e -gt 0) { $e + 1 } else { 0 }
   for ($i = $start; $i -lt $n; $i++) {
     $line = $L[$i]; $t = $line.Trim()
-    if ($t -eq '## Tree Remarks') { $O.Add('## Visit log'); Note 'Tree Remarks -> Visit log'; continue }
-    if ($t -eq '![[Shoots.base#On this Branch]]' -or $t -eq '![[Branches.base#On this Tree]]') {
-      if ($O.Count -gt 0 -and ($O[$O.Count - 1] -eq '## Branches' -or $O[$O.Count - 1] -eq '## Shoots')) { $O.RemoveAt($O.Count - 1) }
+    if ($t -ceq '## Tree Remarks') { $O.Add('## Visit log'); Note 'Tree Remarks -> Visit log'; continue }
+    if ($t -ceq '![[Shoots.base#On this Branch]]' -or $t -ceq '![[Branches.base#On this Tree]]') {
+      if ($O.Count -gt 0 -and ($O[$O.Count - 1] -ceq '## Branches' -or $O[$O.Count - 1] -ceq '## Shoots')) { $O.RemoveAt($O.Count - 1) }
       Section '## Related Trees' $rt; Section '## Shoots' $sh; Section '## Open Leaves' $lv
       Note 'views embed updated'; continue
     }
-    if ($t -eq '![[Trees.base#Part of]]') { Note 'Part of view removed'; continue }
-    if ($t -eq '![[Trees.base#Related Trees]]') { Section '## Related Trees' $rt; Note 'Tree views tidied'; continue }
-    if ($t -eq '![[Shoots.base#On this Tree]]') { Section '## Shoots' $sh; Note 'Tree views tidied'; continue }
-    if ($t -eq '![[Leaves.base#On this Tree]]') { Section '## Open Leaves' $lv; Note 'Tree views tidied'; continue }
+    if ($t -ceq '![[Trees.base#Part of]]') { Note 'Part of view removed'; continue }
+    if ($t -ceq '![[Trees.base#Related Trees]]') { Section '## Related Trees' $rt; Note 'Tree views tidied'; continue }
+    if ($t -ceq '![[Shoots.base#On this Tree]]') { Section '## Shoots' $sh; Note 'Tree views tidied'; continue }
+    if ($t -ceq '![[Leaves.base#On this Tree]]') { Section '## Open Leaves' $lv; Note 'Tree views tidied'; continue }
     # 2.2 notes from before the Ledger (wide Shoot cards) and the quiet Shoot table.
-    if ($t -eq '![[Shoots.base#On this Tree|no-toolbar wide]]') { $O.Add($sh); Note 'Shoots as rows'; continue }
-    if ($t -eq '![[Leaves.base#On this Shoot]]') { $O.Add($ls); Note 'Leaves table quietened'; continue }
+    if ($t -ceq '![[Shoots.base#On this Tree|no-toolbar wide]]') { $O.Add($sh); Note 'Shoots as rows'; continue }
+    if ($t -ceq '![[Leaves.base#On this Shoot]]') { $O.Add($ls); Note 'Leaves table quietened'; continue }
     $r = ''
     if ($map.ContainsKey($t)) { $r = $map[$t] }
     else {
@@ -220,8 +225,8 @@ function Convert-Note([string]$Path) {
         if ($t.StartsWith('![[' + $sw[0] + '|', [System.StringComparison]::Ordinal)) { $r = '![[' + $sw[1] + $t.Substring($sw[0].Length + 3); break }
       }
     }
-    if ($r -ne '') {
-      if ($r -eq $ls -and $O.Count -gt 0 -and $O[$O.Count - 1] -eq '## Tasks') { $O.RemoveAt($O.Count - 1) }
+    if ($r -cne '') {
+      if ($r -ceq $ls -and $O.Count -gt 0 -and $O[$O.Count - 1] -ceq '## Tasks') { $O.RemoveAt($O.Count - 1) }
       $O.Add($r); Note 'views embed updated'; continue
     }
     $O.Add($line)
@@ -231,21 +236,21 @@ function Convert-Note([string]$Path) {
   # Shoots, Related trees; a Shoot's Leaves headed; Related on Shoots and Leaves.
   # Changes only embed lines and the headings that go with them. (Mirrors ledger() in the .sh.)
   if ($kind) {
-    function Find-Line([string]$x) { for ($i = $fmEnd; $i -lt $O.Count; $i++) { if ($O[$i].Trim() -eq $x) { return $i } }; return -1 }
+    function Find-Line([string]$x) { for ($i = $fmEnd; $i -lt $O.Count; $i++) { if ($O[$i].Trim() -ceq $x) { return $i } }; return -1 }
     $hasHeader = $false
     for ($i = $fmEnd; $i -lt $O.Count; $i++) { if ($O[$i].Trim().StartsWith('![[Header.base#')) { $hasHeader = $true } }
     if (-not $hasHeader) {
-      if ($fmEnd -lt $O.Count -and $O[$fmEnd] -ne '') { $O.Insert($fmEnd, '') }
+      if ($fmEnd -lt $O.Count -and $O[$fmEnd] -cne '') { $O.Insert($fmEnd, '') }
       $O.Insert($fmEnd, $hd); Note 'header added'
     }
-    if ($newtype -eq 'tree') {
+    if ($newtype -ceq 'tree') {
       $a = Find-Line $lv; $b = Find-Line $sh; $c = Find-Line $rt
       if ($a -gt $fmEnd -and $b -gt $fmEnd -and $c -gt $fmEnd -and $O[$a - 1].StartsWith('## ') -and $O[$b - 1].StartsWith('## ') -and $O[$c - 1].StartsWith('## ') -and
           -not ($a -lt $b -and $b -lt $c -and $O[$a - 1] -ceq '## Open leaves' -and $O[$c - 1] -ceq '## Related trees')) {
         $p = [Math]::Min($a, [Math]::Min($b, $c)) - 1
         # Take the three headed sections out, bottom up (each with a blank line after it) ...
         foreach ($x in @(@($a, $b, $c) | Sort-Object -Descending)) {
-          if ($x + 1 -lt $O.Count -and $O[$x + 1] -eq '') { $O.RemoveAt($x + 1) }
+          if ($x + 1 -lt $O.Count -and $O[$x + 1] -ceq '') { $O.RemoveAt($x + 1) }
           $O.RemoveAt($x); $O.RemoveAt($x - 1)
         }
         # ... and put them back where the first one was, in the new order.
@@ -255,15 +260,15 @@ function Convert-Note([string]$Path) {
         Note 'Tree sections reordered: Open leaves, Shoots, Related trees'
       }
     }
-    if ($newtype -eq 'shoot') {
+    if ($newtype -ceq 'shoot') {
       $a = Find-Line $ls
-      if ($a -ge 0 -and ($a -eq 0 -or -not $O[$a - 1].StartsWith('## '))) {
-        if ($a -gt $fmEnd -and $O[$a - 1] -ne '') { $O.Insert($a, ''); $a++ }
+      if ($a -ge 0 -and ($a -ceq 0 -or -not $O[$a - 1].StartsWith('## '))) {
+        if ($a -gt $fmEnd -and $O[$a - 1] -cne '') { $O.Insert($a, ''); $a++ }
         $O.Insert($a, '## Leaves'); Note 'Leaves heading added'
       }
     }
-    if (($newtype -eq 'shoot' -or $newtype -eq 'leaf') -and (Find-Line $re) -lt 0) {
-      while ($O.Count -gt $fmEnd -and $O[$O.Count - 1] -eq '') { $O.RemoveAt($O.Count - 1) }
+    if (($newtype -ceq 'shoot' -or $newtype -ceq 'leaf') -and (Find-Line $re) -lt 0) {
+      while ($O.Count -gt $fmEnd -and $O[$O.Count - 1] -ceq '') { $O.RemoveAt($O.Count - 1) }
       if ($O.Count -gt $fmEnd) { $O.Add('') }
       $O.Add('## Related'); $O.Add($re); Note 'Related added'
     }
@@ -277,7 +282,11 @@ function Convert-Note([string]$Path) {
   return [pscustomobject]@{ Lines = $O; Changes = ($script:changes -join '; '); NewType = $newtype }
 }
 
-$Folders = @{ 'tree' = 'Trees'; 'shoot' = 'Shoots'; 'leaf' = 'Leaves'; 'reference' = 'Reference' }
+$Folders = New-Object System.Collections.Hashtable ([StringComparer]::Ordinal)
+$Folders['tree'] = 'Trees'
+$Folders['shoot'] = 'Shoots'
+$Folders['leaf'] = 'Leaves'
+$Folders['reference'] = 'Reference'
 $Skip = @('.obsidian', '.trash', '.almanac', 'Templates', 'Bases', '.git')
 
 $Backup = $null
@@ -323,7 +332,7 @@ foreach ($f in $files) {
   if ($rel -match '(^|[\\/])\.git([\\/]|$)') { continue }
 
   $res = Convert-Note $f.FullName
-  if ($res.Changes -eq '') { continue }
+  if ($res.Changes -ceq '') { continue }
   $count++
   $dir = if ($parts.Count -gt 1) { ($parts[0..($parts.Count - 2)] -join '\') } else { '.' }
   $where = ''
@@ -332,7 +341,7 @@ foreach ($f in $files) {
     if (Test-Path -LiteralPath (Join-Path (Join-Path $Vault $dest) $f.Name)) { $where = " (stays put: a note of that name is already in $dest\)" }
     else { $where = " (then filed into $dest\)" }
   }
-  if ($res.NewType -eq '' -and $dir -eq 'Inbox') { $where = ' (then moved to Seeds\)' }
+  if ($res.NewType -ceq '' -and $dir -eq 'Inbox') { $where = ' (then moved to Seeds\)' }
   if ($Apply) {
     $body = ''
     if ($res.Lines.Count -gt 0) { $body = ($res.Lines -join "`n") + "`n" }
@@ -488,7 +497,7 @@ foreach ($d in @('Inbox', 'Tasks', 'Branches')) {
   $p = Join-Path $Vault $d
   # A vault first copied from the repo has a .gitkeep in Inbox\: alone, it shouldn't keep the folder.
   $gk = Join-Path $p '.gitkeep'
-  if ((Test-Path -LiteralPath $gk) -and @(Get-ChildItem -LiteralPath $p -Force).Count -eq 1) { Remove-Item -LiteralPath $gk -Force }
+  if ((Test-Path -LiteralPath $gk) -and @(Get-ChildItem -LiteralPath $p -Force).Count -ceq 1) { Remove-Item -LiteralPath $gk -Force }
   if ((Test-Path -LiteralPath $p) -and -not (Get-ChildItem -LiteralPath $p -Force)) {
     Remove-Item -LiteralPath $p -Force; Say "REMOVED empty folder $d\"
   }

@@ -21,7 +21,9 @@ formulas:
   sub: 'if([formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.lookText].filter(value != "").join(" · ") + "</span>"))'
 filters:
   and:
+    - 'file.ext == "md"'
     - '!file.inFolder("Templates")'
+    - '!file.inFolder("Views")'
     - 'type == "tree"'
 views:
   - type: list
@@ -47,12 +49,3 @@ views:
     sort:
       - property: visit_due
         direction: ASC
-  - type: list
-    name: Pruned
-    filters:
-      and:
-        - 'state == "Pruned"'
-    order: [file.name, formula.mark, formula.when]
-    sort:
-      - property: done
-        direction: DESC

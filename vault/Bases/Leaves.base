@@ -23,7 +23,9 @@ formulas:
   subTree: 'if([formula.forText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.forText].filter(value != "").join(" · ") + "</span>"))'
 filters:
   and:
+    - 'file.ext == "md"'
     - '!file.inFolder("Templates")'
+    - '!file.inFolder("Views")'
     - 'type == "leaf"'
 views:
   - type: list

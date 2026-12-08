@@ -16,7 +16,6 @@ formulas:
   forText: 'if(related.isEmpty(), "", escapeHTML(related.map(if(value.asFile(), value.asFile().basename, "")).filter(value != "").join(", ")))'
   typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
   stateRank: 'if(state == "Active", 0, if(state == "Waiting", 1, if(state == "Dormant", 2, if(state == "Done", 3, 4))))'
-  kind: 'if(type == "tree", "Trees", if(type == "shoot", "Shoots", if(type == "leaf", "Leaves", "Other")))'
   sub: 'if([formula.forText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.forText].filter(value != "").join(" · ") + "</span>"))'
 filters:
   and:

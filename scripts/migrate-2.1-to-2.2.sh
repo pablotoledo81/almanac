@@ -1,5 +1,5 @@
 #!/bin/bash
-# Almanac: move a v2.1 vault onto the v2.2 prototype.
+# Almanac: move a v2.1 vault (or an earlier 2.2 build) onto v2.2.
 #
 # Into a new vault (the v2.1 vault is never touched):
 #   ./migrate-2.1-to-2.2.sh "/path/to/v2.1 vault" "/path/to/new v2.2 vault"            dry run
@@ -44,6 +44,8 @@
 # its folder (sort-notes.sh).
 
 set -u
+# A byte-order mark some Windows editors put at the start of a file: dropped when a note is read.
+BOM="$(printf '\357\273\277')"
 
 VAULT=""; DEST=""; MODE=""
 for a in "$@"; do
@@ -159,7 +161,7 @@ function ledger(   a, b, c, p, q, x) {
     append_section("## Related", re); note("Related added")
   }
 }
-{ sub(/\r$/, ""); L[++n] = $0 }
+{ sub(/\r$/, ""); if (NR == 1 && index($0, bom) == 1) $0 = substr($0, length(bom) + 1); L[++n] = $0 }
 END {
   changes = ""; kept = ""; e = 0
   RN["next_visit_on"] = "visit_due"; RN["created_on"] = "created"; RN["finished_on"] = "done"; RN["finished"] = "done"
@@ -284,6 +286,7 @@ END {
     if (r == "") r = swap(t, "Due.base#Due a look", "Due.base#Due a visit")
     if (t == "![[Trees.base#Trees]]" || t == "![[Branches.base#All Branches]]") r = "![[Trees.base#All Trees]]"
     if (t == "![[Branches.base#Pruned]]") r = "![[Pruned.base#Pruned]]"
+    if (t == "![[Trees.base#Pruned]]") r = "![[Pruned.base#Pruned]]"
     if (t == "![[Shoots.base#Dormant and Blocked]]") r = "![[Shoots.base#Dormant Shoots]]"
     if (r != "") {
       if (r == ls && out > 0 && O[out] == "## Tasks") out--
@@ -341,7 +344,7 @@ count=0
 while IFS= read -r -d '' f; do
   rel="${f#$VAULT/}"
   : > "$WORK/sum"
-  awk -v q="'" -v sumfile="$WORK/sum" "$REWRITE" "$f" > "$WORK/out" || { say "ERROR reading $rel"; continue; }
+  awk -v q="'" -v bom="$BOM" -v sumfile="$WORK/sum" "$REWRITE" "$f" > "$WORK/out" || { say "ERROR reading $rel"; continue; }
   [ -s "$WORK/sum" ] || continue
   line="$(cat "$WORK/sum")"
   changes="${line%|*}"; ntype="${line##*|}"

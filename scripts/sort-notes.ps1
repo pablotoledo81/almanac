@@ -25,15 +25,19 @@ if (-not (Test-Path -LiteralPath (Join-Path $Vault '.obsidian') -PathType Contai
 
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 $Skip = @('.obsidian', '.trash', '.almanac', 'Templates', 'Bases', 'Views', '.git')
-$Folders = @{ 'tree' = 'Trees'; 'shoot' = 'Shoots'; 'leaf' = 'Leaves'; 'reference' = 'Reference' }
+$Folders = New-Object System.Collections.Hashtable ([StringComparer]::Ordinal)
+$Folders['tree'] = 'Trees'
+$Folders['shoot'] = 'Shoots'
+$Folders['leaf'] = 'Leaves'
+$Folders['reference'] = 'Reference'
 
 function Get-NoteType([string]$Path) {
   $lines = [System.IO.File]::ReadAllText($Path, $Utf8) -split "`n"
-  if ($lines.Count -lt 1 -or $lines[0].TrimEnd("`r") -ne '---') { return '' }
+  if ($lines.Count -lt 1 -or $lines[0].TrimEnd("`r") -cne '---') { return '' }
   for ($i = 1; $i -lt $lines.Count; $i++) {
     $l = $lines[$i].TrimEnd("`r")
-    if ($l -eq '---') { return '' }
-    if ($l -match '^type:') {
+    if ($l -ceq '---') { return '' }
+    if ($l -cmatch '^type:') {
       $v = $l.Substring(5).Replace('"', '').Replace("'", '').Trim()
       return $v
     }

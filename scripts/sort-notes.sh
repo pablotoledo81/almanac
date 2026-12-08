@@ -8,10 +8,12 @@
 # Never deletes and never overwrites: if a note of the same name is already in
 # the target folder, the note is left where it is and reported.
 # Untyped notes (Seeds) and notes of an unknown type are left alone.
-# Skips .obsidian, .trash, Templates, Bases and Views.
+# Skips .obsidian, .trash, .almanac, .git, Templates, Bases and Views.
 # Moving is safe for links: Obsidian finds [[links]] by note name.
 
 set -u
+# A byte-order mark some Windows editors put at the start of a file; ignored when reading.
+BOM="$(printf '\357\273\277')"
 
 VAULT="${1:-}"
 MODE="${2:-}"
@@ -35,8 +37,9 @@ APPLY=0
 
 # Read `type:` from a note's front matter (the block between the first two --- lines).
 note_type() {
-  awk -v q="'" '
+  awk -v q="'" -v bom="$BOM" '
     { sub(/\r$/, "") }
+    NR == 1 && index($0, bom) == 1 { $0 = substr($0, length(bom) + 1) }
     NR == 1 { if ($0 != "---") exit; next }
     $0 == "---" { exit }
     /^type:/ {
