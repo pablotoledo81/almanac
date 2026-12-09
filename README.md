@@ -9,6 +9,7 @@ A hand-run Obsidian system for noticing where attention goes across the lasting 
 - `vault/`: a ready-to-open vault (settings included). Templates, views and the views pages.
 - `scripts/`: `sort-notes` files notes into folders by kind; `migrate-2.1-to-2.2` moves a v2.1 vault (or an earlier 2.2 build) onto v2.2. Each comes as `.sh` (Mac) and `.ps1` (Windows).
 - `SETUP.md`: opening the vault, daily use, and migrating a v2.1 vault.
+- `SPEC.md`: the specification: what v2.2 is, how every part behaves, and why. Enough to rebuild it from.
 - `OBSIDIAN-NOTES.md`: where the Almanac follows Obsidian's advice, where it relies on undocumented behaviour, and why. Read it before upgrading Obsidian.
 
 Needs **Obsidian 1.10.3 or later**.
