@@ -1,0 +1,85 @@
+# Almanac (Ledger). Every view is a List: [name, mark, …]; almanac-ledger.css draws the rows.
+formulas:
+  kclass: 'if(type.isEmpty(), "none", type.lower())'
+  sclass: 'if(state.isEmpty(), "none", state.lower())'
+  namesThis: 'if(related.isEmpty(), false, related.filter(if(value.asFile(), value.asFile().path == this.file.path, false)).length > 0)'
+  due: '!visit_due.isEmpty() && visit_due <= today() && state != "Done" && state != "Pruned"'
+  mark: 'html("<span class=''alm-mark alm-k-" + formula.kclass + " alm-s-" + formula.sclass + "''></span>")'
+  flagText: 'if(formula.due, "<span class=''alm-flag''>" + "Visit due" + "</span>", "")'
+  wordText: '"<span class=''alm-word alm-s-" + formula.sclass + "''>" + if(state.isEmpty(), "No state", escapeHTML(state)) + "</span>"'
+  finText: 'if((state == "Done" || state == "Pruned") && !done.isEmpty(), "<span class=''alm-word alm-s-" + formula.sclass + "''>" + state + " " + done.format("D MMM") + "</span>", "")'
+  end: 'html("<span class=''alm-end''>" + formula.flagText + if(type == "tree" || type == "shoot" || state == "Waiting", formula.wordText, formula.finText) + "</span>")'
+  flag: 'html(formula.flagText)'
+  stateword: 'html(formula.wordText)'
+  when: 'if(done.isEmpty(), "", html("<span class=''alm-date''>" + done.format("D MMM") + "</span>"))'
+  lookText: 'if(visit_due.isEmpty(), "", "visit due " + visit_due.format("D MMM"))'
+  forText: 'if(related.isEmpty(), "", escapeHTML(related.map(if(value.asFile(), value.asFile().basename, "")).filter(value != "").join(", ")))'
+  typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
+  stateRank: 'if(state == "Active", 0, if(state == "Waiting", 1, if(state == "Dormant", 2, if(state == "Done", 3, 4))))'
+  inFlight: 'if(state == "Done", 0, if(state == "Waiting", 1, 2))'
+  group: 'if(related.isEmpty(), "Loose leaves", related)'
+  since: 'if(today().format("E") == "1", today() - "3d", today() - "1d")'
+  subFor: 'if([if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").join(" · ") + "</span>"))'
+  subTree: 'if([formula.forText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.forText].filter(value != "").join(" · ") + "</span>"))'
+filters:
+  and:
+    - 'file.ext == "md"'
+    - '!file.inFolder("Templates")'
+    - '!file.inFolder("Views")'
+    - 'type == "leaf"'
+views:
+  - type: list
+    name: On this Shoot
+    filters:
+      and:
+        - 'formula.namesThis'
+    order: [file.name, formula.mark, formula.end]
+    sort:
+      - property: created
+        direction: ASC
+  - type: list
+    name: On this Tree
+    filters:
+      and:
+        - 'formula.namesThis'
+        - 'state == "Active" || state == "Waiting" || state == "Dormant"'
+    order: [file.name, formula.mark, formula.end]
+    sort:
+      - property: formula.stateRank
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: list
+    name: Active
+    filters:
+      or:
+        - 'state == "Active" || state == "Waiting"'
+        - 'state == "Done" && done >= formula.since'
+    groupBy:
+      property: formula.group
+      direction: ASC
+    order: [file.name, formula.mark, formula.end]
+    sort:
+      - property: formula.inFlight
+        direction: ASC
+      - property: done
+        direction: ASC
+  - type: list
+    name: Dormant Leaves
+    filters:
+      and:
+        - 'state == "Dormant"'
+    order: [file.name, formula.mark, formula.end, formula.subFor]
+    sort:
+      - property: visit_due
+        direction: ASC
+  - type: list
+    name: Finished
+    filters:
+      and:
+        - 'state == "Done"'
+        - 'done.isEmpty() || done < formula.since'
+    order: [file.name, formula.mark, formula.end, formula.subTree]
+    sort:
+      - property: done
+        direction: DESC

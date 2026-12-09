@@ -1,0 +1,4 @@
+---
+state: Pruned
+done: {{date}}
+---

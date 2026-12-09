@@ -1,0 +1,10 @@
+{
+  "types": {
+    "type": "text",
+    "related": "multitext",
+    "state": "text",
+    "visit_due": "date",
+    "created": "date",
+    "done": "date"
+  }
+}
