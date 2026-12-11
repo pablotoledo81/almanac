@@ -524,11 +524,11 @@ A build meets this spec when:
   - There is no monospace anywhere, and dates line up.
   - Switching icon snippets changes every icon and nothing else.
   - Both scripts' dry runs change nothing. A rerun of the migration on a migrated vault finds nothing to change in notes.
-- once the adoption scripts are built (§17): on a sandbox of plain notes, `adopt-2.2` and then `merge-2.2` pass `check-2.2`, including its dry-run mode, the rerun stop and a practised restore, in both shells
+- for the adoption scripts (§17): on a sandbox of plain notes, `adopt-2.2` and then `merge-2.2` pass `check-2.2`, including its dry-run mode, the rerun stop and a practised restore, in both shells
 
 ## 17. Adoption
 
-**Status: specified, not yet built.** The scripts below are not in the `2.2` tag. This section is what they must do.
+The scripts are in `scripts/`; `SETUP.md` §7 says how to run them, and `scripts/tests/run-adoption-tests.sh` tests them on generic sandboxes, in both shells. They install 2.2 unchanged.
 
 **Adoption** brings an existing vault of plain notes onto the Almanac for the first time. Plain notes means notes with no Almanac properties. Adoption installs the Almanac's files, gives a kind to what can be recognised, and makes everything else a Seed. It is a one-off for each vault. It is not a **migration** (§13), which moves an Almanac vault from one version to another. Once adopted, a vault is an ordinary 2.2 vault, so future migrations apply to it unchanged.
 
@@ -547,12 +547,15 @@ Sorting the Seeds that adoption leaves is not part of adoption. It is ordinary u
 ### 17.1 What the three scripts share
 
 They keep the §13 behaviours, with these differences:
+- **Notes** are the `.md` files outside hidden folders (`.obsidian`, `.trash`, `.git` and any other folder whose name starts with `.`, which Obsidian doesn't index) and outside the Almanac's own top-level `Templates/`, `Bases/` and `Views/`. Every other file is a non-note file. All three scripts use this one definition, so their counts agree.
+- **The command line.** The `.sh` versions take the vault first, then `--rehearsal`, `--apply`, `--source <vault>`, `--before <folder>`, `--log <file>`, `--dry-run adopt|merge`, `--restored`. The `.ps1` versions take `-Vault` and the same options as `-Rehearsal`, `-Apply`, `-Source`, `-Before`, `-Log`, `-DryRun`, `-Restored`. `adopt-2.2` and `merge-2.2` exit 0 when done, 1 on a usage error or a declined `y`, 2 when they stop before changing anything, and 3 when something failed part-way (restore). `check-2.2` exits 0 on `PASS`, 1 on `FAIL (n)`, 2 on a usage error.
+- **The `.sh` versions run on Perl**, which ships with macOS: each is a short bash script that calls its module in `scripts/lib/`. The `.ps1` versions share `scripts/lib/almanac-adoption.ps1`. Both read and write JSON with their own small reader and writer, so the two shells write the same bytes: key order and number text are kept, one-item arrays stay arrays, and output is indented with 2 spaces like Obsidian's.
 - **Dry run by default; `-Apply` / `--apply` to change anything.** The dry run's report is where the person running it objects. No script asks questions during a run, apart from the `y` before an in-place apply.
 - **Two modes, for `adopt-2.2` and `merge-2.2`:**
   - **Rehearsal** (`-Rehearsal` / `--rehearsal`): the script copies the vault to `<vault>-rehearsal-<date>` next to it and works only on the copy. Before the copy is first opened, the script turns Obsidian Sync off in the copy's settings (`"sync": false` in `core-plugins.json`). This stops the copy from touching the original's remote vault. A rehearsal changes the copy for real; it is not a dry run.
   - **In place:** the script asks for `y`. Then it copies the whole vault, `.obsidian` and `.almanac` included, to `<vault>-backup-adopt-<date-time>` or `<vault>-backup-merge-<date-time>` next to it. Only then does it change anything.
-- **Logs go outside the vault**, in `<vault>-almanac-logs/` next to it, not in `.almanac/logs/`. A log holds note names, paths and setting values. Keeping it outside means it isn't synced with the notes, and a restore compare (§17.6) isn't disturbed by it. Logs are kept for good. The subfolder `rolled-back/` holds the logs of runs that were restored.
-- **Every log is readable by both shells.** Each table is a section headed `## <name>`, with one tab-separated row per line under a header row. The sections are `notes`, `settings` (adopt only), `links`, `wrote` (notes the tool created), `warnings` and `counts`. `check-2.2` reads these sections.
+- **Logs go outside the vault**, in `<vault>-almanac-logs/` next to it, not in `.almanac/logs/`. A log holds note names, paths and setting values. Keeping it outside means it isn't synced with the notes, and a restore compare (§17.6) isn't disturbed by it. Logs are kept for good. The subfolder `rolled-back/` holds the logs of runs that were restored. A dry run's log is `<tool>-dryrun-<date-time>.log` and an apply's is `<tool>-apply-<date-time>.log` (`<tool>` is `adopt` or `merge`); `check-2.2` writes `check-<date-time>.log`. A rehearsal's apply logs next to its copy, in `<vault>-rehearsal-<date>-almanac-logs/`, so the real vault's rerun stop isn't tripped by its own rehearsal.
+- **Every log is readable by both shells.** Each table is a section headed `## <name>`, with one tab-separated row per line under a header row. The sections are `notes`, `settings` (adopt only), `links`, `wrote` (notes the tool created), `warnings` and `counts`. `check-2.2` reads these sections. Every log also has `run` (tool, mode, paths, version, date), `stops` and `result`; `adopt-2.2` adds `leftover`, `folders` (removed) and `install`, and `merge-2.2` adds `pairs` and `embeds`. An empty cell is written `-`. The screen shows exactly the log.
 - **Every `-Apply` writes a run record.** This is a Seed in `Seeds/`: `Adopted - <YYYY-MM-DD>` from `adopt-2.2`, `Merged - <YYYY-MM-DD>` from `merge-2.2`. The record says:
   - which script ran, and the repo version it ran from (tag or commit, where known)
   - for a merge, the source vault's folder name (not its path)
@@ -560,11 +563,11 @@ They keep the §13 behaviours, with these differences:
   - where the log is
 
   Of all the notes the tools write, only the run record is meant to be kept.
-- **A rerun stops hard.** Before changing anything, each tool looks for its own run record: `adopt-2.2` for any note named `Adopted - …`, `merge-2.2` for any named `Merged - …`. It looks anywhere in the vault, whatever the note's type, so a record sorted into a Reference still counts. It also looks for an earlier apply in the logs folder, ignoring `rolled-back/`, so deleting the Seed alone doesn't reopen the door. Each tool ignores the other tool's record. So a vault takes one adoption and, for now, one merge.
+- **A rerun stops hard.** Before changing anything, each tool looks for its own run record: `adopt-2.2` for any note named `Adopted - …`, `merge-2.2` for any named `Merged - …`. It looks anywhere in the vault, whatever the note's type, so a record sorted into a Reference still counts. It also looks for an earlier apply in the logs folder (an `<tool>-apply-…` log), ignoring `rolled-back/` and dry-run logs, so deleting the Seed alone doesn't reopen the door. Each tool ignores the other tool's record. So a vault takes one adoption and, for now, one merge.
 - **Obsidian must be closed** on the machine running an `-Apply`. Obsidian rewrites a whole settings file when one of its settings changes, which can undo the script's edit. Core plugins and snippets also need a restart to take effect. If the vault sits in a sync folder (OneDrive, iCloud), pause that sync for the run and keep every file downloaded on the device.
 - **The config folder must be `.obsidian`.** If the vault holds any other folder whose name starts with `.obsidian`, the tool stops. Obsidian lets each device rename its config folder, and the tool can't tell which one is live.
-- **PowerShell 5.1 needs care.** Write files as UTF-8 without a byte-order mark, through .NET (`[IO.File]::WriteAllText` with `UTF8Encoding($false)`). Read them with `-Encoding UTF8`. Give `ConvertTo-Json` `-Depth 10` or more, and keep one-item arrays as arrays.
-- **Case:** values are compared case-sensitively, as in §13. The exceptions are the `tree-prefix` rule and property-type names, which Obsidian matches regardless of case.
+- **PowerShell 5.1 needs care.** Write files as UTF-8 without a byte-order mark, through .NET (`UTF8Encoding($false)`), and read them as UTF-8 bytes through .NET too. Compare strings ordinally (`[StringComparison]::Ordinal`): .NET's default `StartsWith` treats a byte-order mark as ignorable, so every string seems to start with one. Keep one-item arrays as arrays (the scripts' own JSON writer does; `ConvertTo-Json` needs `-Depth 10` and care). PowerShell variable names ignore case, so `$v` and `$V` are one variable.
+- **Case:** values are compared case-sensitively, as in §13. The exceptions are the `tree-prefix` rule and property-type names, which Obsidian matches regardless of case, and note names when the tools look for a clash: Obsidian resolves links regardless of case, and Mac and Windows file names ignore it, so `kitchen.md` and `Kitchen.md` count as the same name.
 
 ### 17.2 The rules file
 
@@ -572,7 +575,8 @@ They keep the §13 behaviours, with these differences:
 
 - There is one rule per line, in the form `<rule> <folder or prefix>`. The rest of the line after the rule word is the value, so a value may contain spaces. Lines starting with `#`, and blank lines, are ignored.
 - Folders are written relative to the vault, with `/` between parts. `/` alone means the root. A trailing `/` is ignored.
-- A folder rule covers notes in that folder and in all its subfolders. The exception is `seeds /`, which covers only notes directly in the root. Where two rules cover a note, **the most specific folder wins**.
+- A folder rule covers notes in that folder and in all its subfolders. The exception is `seeds /`, which covers only notes directly in the root. Where two rules cover a note, **the most specific folder wins**; for a root note, `seeds /` beats another rule on `/`.
+- A folder is matched with its exact letter case. A rule can't name a hidden folder or the Almanac's own `Templates`, `Bases` or `Views`.
 
 | Rule | What it does |
 |---|---|
@@ -602,7 +606,8 @@ With these rules:
 Bad rules stop the run before anything changes:
 - a missing rules file
 - a line the script doesn't recognise
-- a folder that doesn't exist
+- a folder that doesn't exist, or one a rule can't name
+- two rules for the same folder
 
 A folder no rule covers is a warning, not a stop: the dry run shows it, and its notes are left untouched where they are.
 
@@ -617,20 +622,24 @@ In order:
 - a property in `types.json` has the same name as one of the Almanac's (ignoring case) but a different type
 - `templates.json` → `folder` is set to anything other than `Templates`
 - a file the install would write already exists with different content
-- a Shoot the tool would make from a project folder has a name already taken by a note anywhere in the vault
+- a Shoot the tool would make from a project folder has a name already taken by a note anywhere in the vault, or two project folders would make Shoots of the same name
+- a settings file it merges isn't valid JSON
+- a note the rules cover already has a `type`, a note that would get a kind already has a `state`, or a note in a project subfolder already has `related`. Each would turn the note into an Odd note, or need a choice the tool won't make. (Other existing properties are kept; see step 4.)
+- `Seeds/Files left over from adoption.md` is already a note
+- in a rehearsal, `<vault>-rehearsal-<date>` already exists
 
 Each stop says why. The tool never overwrites and never prompts. The person running it fixes the vault by hand, then runs the tool again.
 
-**2. Installs 2.2** from the checkout's `vault/` folder: Templates (with Layouts), Bases, the `Views/` pages and the four snippets. It merges settings key by key and never replaces a whole settings file:
+**2. Installs 2.2** from the checkout's `vault/` folder: Templates (with Layouts), Bases, the `Views/` pages and the snippets (all seven files, so the other icon sets are there to switch to; four are turned on). It makes the folders `Seeds/`, `Trees/`, `Shoots/`, `Leaves/` and `Reference/`. It merges settings key by key and never replaces a whole settings file:
 
 | File | What the tool does |
 |---|---|
-| `app.json` | New notes go to `Seeds/`. New attachments go in the same folder as the current file. Properties are hidden. Notes open in Reading view. Links update on rename. Every other key is kept. |
-| `core-plugins.json` | Templates and Bases on; Daily notes off; every other id is kept, Sync included. Both shapes are handled: an object of `id: true/false`, and an older array of ids. An array stays an array. `core-plugins-migration.json` is left alone. |
+| `app.json` | New notes go to `Seeds/` (`newFileLocation: folder`, `newFileFolderPath: Seeds`). New attachments go in the same folder as the current file (`attachmentFolderPath: ./`). Properties are hidden. Notes open in Reading view. Links update on rename. Every other key is kept. |
+| `core-plugins.json` | Templates and Bases on; Daily notes off; every other id is kept, Sync included. Both shapes are handled: an object of `id: true/false`, and an older array of ids. An array stays an array. With no file, the Almanac's own full list is written. `core-plugins-migration.json` is left alone. |
 | `templates.json` | `folder: Templates` and `dateFormat: YYYY-MM-DD` are set. Other keys are kept. |
 | `hotkeys.json` | Mod+T is added to `insert-template`. Other commands are left alone. Mod+T takes over Obsidian's default new-tab shortcut; that is accepted. |
 | `types.json` | The Almanac's names (§4) are added inside `types`. A clash has already stopped the run. |
-| `bookmarks.json` | The six views pages go first, in order (§9). Existing bookmarks are kept after them, and none is duplicated. |
+| `bookmarks.json` | The six views pages go first, in order (§9). Existing bookmarks are kept after them, and none is duplicated. A bookmark to a note that adoption moves follows the note. |
 | `appearance.json` | The four snippets are added to `enabledCssSnippets`, treated as a set. The theme and every other key are left alone. |
 
 The dry run shows each setting's old and new value, and the log keeps both, so any setting can be put back.
@@ -641,17 +650,19 @@ The dry run shows each setting's old and new value, and the log keeps both, so a
 - Dates: `created` is the file's creation date. `done` (on Done Shoots) is its last-modified date. If the creation date is later than the last-modified date, which a sync or copy can cause, `created` uses the last-modified date and the dry run flags it.
 - Shoots made from a folder get today's date.
 - Seeds from a project folder get only `related`, naming their Shoot. This is deliberate: most of them will become Leaves on that Shoot, or References.
-- Note bodies are otherwise unchanged.
+- A note's own properties are kept, after the Almanac's. An existing `created`, `done` or `visit_due` is kept as it is and flagged (`kept own …`), and an existing `cssclasses` keeps its classes after the look class.
+- Note bodies are otherwise unchanged, line endings (CRLF stays CRLF) and any byte-order mark included. Modified dates are kept.
 
 **5. Renames and files notes by kind:**
 - Trees go to `Trees/` and Shoots to `Shoots/`. References stay in or move to `Reference/`.
 - Every Seed goes to `Seeds/`, including the Seeds from project folders.
 - A Tree's name comes from its prefix rule. If that name is already taken, the Tree keeps its full original name and the clash is reported.
 - If a note's name is already taken in the folder it would move to, it stays where it is and is reported, as `sort-notes` does. Two notes with the same name in different folders is common in plain vaults.
-- Wiki links to a renamed note (`[[old name]]`, with or without `|alias` or `#heading`) are rewritten to the new name, and each rewrite is listed. A link written with a folder path to a note that moves is listed as a warning, not rewritten.
-- A folder left holding no notes and no other files is removed. Notes are never deleted.
+- Wiki links to a renamed note (`[[old name]]`, with or without `|alias` or `#heading`, in any letter case) are rewritten to the new name in every note, including notes left where they are, and each rewrite is listed. A link written with a folder path to a note that moves is listed as a warning, not rewritten. If more than one note has the old name, its links aren't rewritten, and that's a warning.
+- Every file already in the vault holds its name, so a note never moves onto any existing file, even one that is itself about to move.
+- A folder that notes moved out of, left holding no notes and no other files, is removed (a `.DS_Store` alone doesn't keep it). Notes are never deleted.
 
-**6. Leaves non-note files where they are.** It writes one Seed, `Files left over from adoption`, linking to each of them. It is a to-do, sorted by hand: move the file elsewhere, delete it, or keep it next to the note that uses it. A folder still holding such a file isn't removed. If there are no such files, the Seed isn't written.
+**6. Leaves non-note files where they are.** Only files in folders a rule covers are listed; hidden files (such as `.DS_Store`) are ignored. It writes one Seed, `Files left over from adoption`, linking to each of them. It is a to-do, sorted by hand: move the file elsewhere, delete it, or keep it next to the note that uses it. A folder still holding such a file isn't removed. If there are no such files, the Seed isn't written.
 
 **7. Writes the run record and the log**, then reports.
 
@@ -672,17 +683,17 @@ Counts out = counts in + the folder Shoots + the leftover-files Seed + the run r
 
 **1. Stops before changing anything** if any of these is true:
 - either folder has no `.obsidian/`
-- the target isn't on 2.2
+- the target isn't on 2.2: every Templates, Bases and `Views/` file of the checkout must be there, byte for byte
 - the target already has a `Merged - …` run record (§17.1)
 - a name the merge would need is already taken: a `<name> (merged)` note, or a `Merge clash - <name>` Seed. Either one means the merge has run before.
 
-**2. Copies every note**, typed or not, Done and Pruned included. It never moves: the source vault is left untouched.
+**2. Copies every note**, typed or not, Done and Pruned included (notes as §17.1 defines them, so the source's own Templates and `Views/` pages stay behind). It never moves: the source vault is left untouched.
 
-**3. Never overwrites.** A note whose name is already taken in the target, by a note of any kind, arrives as `<name> (merged)`. The suffix is fixed. Both notes are kept.
+**3. Never overwrites.** A note whose name is already taken in the target, by a note of any kind, arrives as `<name> (merged)`. The suffix is fixed. Both notes are kept. Two source notes of the same name are a pair too: the second arrives as `(merged)`.
 
 **4. Rewrites links to renamed notes** in the copied notes only, in `related` and in body wiki links. This way the source's structure arrives intact, and nothing attaches to a target note by accident. Target notes are never edited.
 
-**5. Files the copied notes by kind.** Properties, `created` and `done` are kept as they are.
+**5. Files the copied notes by kind.** Untyped notes, and notes of a type the Almanac doesn't know, go to `Seeds/`. Properties, `created` and `done` are kept as they are, and so are modified dates.
 
 **6. Leaves behind** settings, theme, bookmarks, `.trash` and non-note files. It lists every copied note that embeds a file that didn't come across.
 
@@ -701,7 +712,9 @@ Joining a pair is ordinary use, not part of the merge.
 5. Embeds left pointing at missing files.
 6. Counts in and out.
 
-Counts out = counts in + one clash Seed per pair + the run record.
+Counts out = counts in + one clash Seed per pair + the run record. Counts in = the target's notes before + the source's notes.
+
+A merge rehearsal copies the target to `<vault>-rehearsal-<date>`, like adoption's. To merge into an adoption rehearsal copy (§17.6, step 2), run the merge on that copy in place.
 
 ### 17.5 `check-2.2`
 
@@ -713,17 +726,18 @@ A read-only script for any 2.2 vault. It changes nothing in any vault.
   - The before-vault's `.md` count (outside `.obsidian`, `.trash` and `.almanac`) matches the log's `notes` rows.
   - Every "after" path exists.
   - The vault holds exactly the before-vault's notes, plus the notes the log says it wrote, plus the Almanac's own files.
+  - After a merge: the log's `notes` rows are the source's notes, so they're counted against the source (when it's still there), and every note the target had before is still there, unchanged.
 - **b. Front matter reads** on every note: it opens and closes with `---`, has no doubled byte-order mark, and its properties parse.
 - **c. Kinds and states as planned:** each typed note's `type` and `state` match its log row.
-- **d. Odd notes would be empty:** the Odd notes rules (§8), applied to front matter.
-- **e. Filed by kind:** typed notes are in their kind's folder, and untyped notes are in `Seeds/`. The exceptions are notes the log lists as left in place, either because no rule covered them or because of a name clash.
+- **d. Odd notes would be empty:** the Odd notes rules (§8), applied to front matter. The lists of known types and states are read from the checkout's `vault/Bases/Odd.base`, so the check follows the base.
+- **e. Filed by kind:** typed notes are in their kind's folder, and untyped notes are in `Seeds/`. The exceptions are notes the log lists as left in place, either because no rule covered them or because of a name clash. After a merge, only the merged notes and the merge's own Seeds are checked.
 - **f. Every `related` link resolves.**
 - **g. The tools' own Seeds** (leftover files, clash Seeds, run record) link only to things that exist.
 - **h. The 2.2 install is intact:**
   - Templates, Bases and `Views/` match the checkout's `vault/` byte for byte.
   - The four snippets are on.
   - Bookmarks start with Home.
-- **i. Settings hold:** every value the log says was set is still set.
+- **i. Settings hold:** every value the log says was set is still set. Without a log, or with a merge's (which sets none), it checks the Almanac's own values instead: new notes to `Seeds/`, properties hidden, links updated on rename, Templates and Bases on, the templates folder and date format, and the property types.
 
 **Two other modes:**
 - **`-DryRun adopt` or `-DryRun merge -Source <s>`** hashes every file in the vault, runs that tool's dry run, and hashes again. Nothing may have changed. It also runs the tool's rerun stop: on a vault that has already been applied, the dry run must stop on the run record.
