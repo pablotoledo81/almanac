@@ -260,7 +260,7 @@ function Run-Checks([string]$root, [string]$installDir, [string]$beforeDir, [str
 
   # i. Settings hold.
   $set = NewList
-  if ($full) { if ($logData.ContainsKey('settings')) { foreach ($x in $logData['settings']) { $set.Add(@($x[0], $x[1], $x[3])) } } }
+  if ($full -and $tool -ceq 'adopt-2.2') { if ($logData.ContainsKey('settings')) { foreach ($x in $logData['settings']) { $set.Add(@($x[0], $x[1], $x[3])) } } }
   else { $set = Default-Settings }
   foreach ($s in $set) { $why = Setting-Holds $root $s[0] $s[1] $s[2]; if ($why -ne '') { $fail['i'].Add($why) } }
 

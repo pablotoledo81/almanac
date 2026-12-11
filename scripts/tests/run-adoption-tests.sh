@@ -17,6 +17,7 @@ GROUPS_WANTED="${*:-generator adopt-dry adopt-apply check merge}"
 export POWERSHELL_TELEMETRY_OPTOUT=1
 SHELLS="sh"
 command -v pwsh >/dev/null 2>&1 && SHELLS="sh ps1"
+[ -n "${TEST_SHELLS:-}" ] && SHELLS="$TEST_SHELLS"
 PASS=0; FAIL=0
 TODAY="$(date +%Y-%m-%d)"
 
@@ -342,6 +343,92 @@ if want check; then
   if [ "$SHELLS" != "sh" ]; then
     CUR="check both"
     expect "$(sed '/^vault\|^before\|^log\|^written/d' "$TMP/check-sh.log")" "$(sed '/^vault\|^before\|^log\|^written/d' "$TMP/check-ps1.log")" "both shells print the same check"
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+if want merge; then
+  for sh in $SHELLS; do
+    CUR="merge $sh"
+    sandbox "mg-$sh"; V="$TMP/mg-$sh/Plain"; SRC="$TMP/mg-$sh/Trial"
+    # A plain vault isn't on 2.2 yet: the merge stops.
+    tool "$sh" merge-2.2 "$V" --source "$SRC"
+    expect "$RC" 2 "merge into a vault not on 2.2 stops"; has "$OUT" "isn't on 2.2" "says the vault isn't on 2.2"
+    tool "$sh" adopt-2.2 "$V" --apply <<< y
+    srch="$(hashes "$SRC")"
+    tool "$sh" check-2.2 "$V" --dry-run merge --source "$SRC"
+    expect "$RC" 0 "check --dry-run merge passes before -Apply"
+    DRY="$(newest "$V-almanac-logs" 'merge-dryrun-*.log')"; exists "$DRY" "merge dry-run log"
+    N="$(section "$DRY" notes)"
+    row() { if printf '%s\n' "$N" | grep -qxF -- "$1"; then ok; else bad "merge notes row [$1]"; fi; }
+    row "Trees/Health.md	Trees/Health (merged).md	tree	Thirsty	yes"
+    row "Trees/Old club.md	Trees/Old club.md	tree	Pruned	no"
+    row "Shoots/Kitchen.md	Shoots/Kitchen (merged).md	shoot	Active	yes"
+    row "Shoots/Paint the fence.md	Shoots/Paint the fence.md	shoot	Done	no"
+    row "Leaves/Call the plumber.md	Leaves/Call the plumber (merged).md	leaf	Active	yes"
+    row "Leaves/Join a choir.md	Leaves/Join a choir.md	leaf	Pruned	no"
+    row "Reference/Recipes.md	Reference/Recipes (merged).md	reference	-	yes"
+    row "Reference/Tide times.md	Reference/Tide times.md	reference	-	no"
+    row "Seeds/Ideas.md	Seeds/Ideas (merged).md	seed	-	yes"
+    row "Seeds/Quiet thought.md	Seeds/Quiet thought.md	seed	-	no"
+    expect "$(printf '%s\n' "$N" | tail -n +2 | wc -l | tr -d ' ')" 14 "one row per source note (.trash and the Almanac's own files left behind)"
+    K="$(section "$DRY" links)"
+    for k in 'Shoots/Kitchen (merged).md	[[Health]]	[[Health (merged)]]' 'Leaves/Call the plumber (merged).md	[[Kitchen]]	[[Kitchen (merged)]]' \
+             'Seeds/Ideas (merged).md	[[Health]]	[[Health (merged)]]' 'Seeds/Ideas (merged).md	[[Kitchen]]	[[Kitchen (merged)]]'; do
+      if printf '%s\n' "$K" | grep -qxF -- "$k"; then ok; else bad "merge links row [$k]"; fi
+    done
+    expect "$(section "$DRY" pairs | tail -n +2 | wc -l | tr -d ' ')" 5 "five pairs"
+    if section "$DRY" pairs | grep -qF 'Health	Trees/Health.md	Trees/Health (merged).md	Seeds/Merge clash - Health.md'; then ok; else bad "the Health pair"; fi
+    if section "$DRY" embeds | grep -qxF 'Reference/Recipes (merged).md	![[photo.jpg]]'; then ok; else bad "embed left pointing at a missing file"; fi
+    C="$(section "$DRY" counts)"
+    for c in "vault notes before	24" "source notes	14" "pairs	5" "run record	1" "notes in	38" "notes out	44" "counts match	yes"; do
+      if printf '%s\n' "$C" | grep -qxF "$c"; then ok; else bad "merge counts [$c]"; fi
+    done
+
+    tool "$sh" merge-2.2 "$V" --source "$SRC" --apply <<< y
+    expect "$RC" 0 "merge apply exit code"
+    expect "$(hashes "$SRC")" "$srch" "the source is unchanged, byte for byte"
+    BK="$(ls -d "$V"-backup-merge-* | head -1)"; exists "$BK" "in place makes a merge backup"
+    LOG="$(newest "$V-almanac-logs" 'merge-apply-*.log')"
+    cp "$LOG" "$TMP/merge-$sh.log"
+    for s in notes links pairs embeds wrote counts; do expect "$(section "$LOG" "$s")" "$(section "$DRY" "$s")" "the merge did what its dry run listed: $s"; done
+    tool "$sh" check-2.2 "$V" --before "$BK" --log "$LOG"
+    expect "$RC" 0 "check-2.2 with the merge log passes"
+    has "$OUT" "WARN (merged) pair: Trees/Health (merged).md" "check warns about (merged) pairs"
+    filecheck "$V/Shoots/Kitchen (merged).md" '---\ntype: shoot\nrelated:\n  - "[[Health (merged)]]"\nstate: Active\nvisit_due:\ncreated: 2025-03-01\ndone: \ncssclasses:\n  - alm-shoot\n---\n![[Header.base#Header|no-toolbar alm-header]]\n\nA trial shoot.\n\n## Leaves\n![[Leaves.base#On this Shoot|no-toolbar]]\n\n## Related\n![[Related.base#Named here|no-toolbar]]\n'
+    filecheck "$V/Reference/Tide times.md" '---\r\ntype: reference\r\n---\r\nA CRLF note.\r\n'
+    filecheck "$V/Seeds/Merge clash - Health.md" "Two notes now share the name Health.\n\n- [[Health]] was already in this vault: a tree.\n- [[Health (merged)]] came from Trial: a tree.\n\nTo do: join the two on a Visit. Move across what's worth keeping, point links at the one you keep, then Prune or delete the spare. Then delete this note.\n"
+    has "$V/Seeds/Merged - $TODAY.md" "- Source vault: Trial" "merge run record names the source folder"
+    hasnt "$V/Seeds/Merged - $TODAY.md" "$TMP" "merge run record doesn't hold the source's path"
+    absent "$V/Deleted note.md" ".trash is left behind"; absent "$V/photo.jpg" "non-note files are left behind"
+    hasnt "$V/.obsidian/appearance.json" "Some Community Theme" "the source's theme is left behind"
+
+    # Reruns stop; the adoption's own rerun stop still works and ignores the merge's record.
+    tool "$sh" merge-2.2 "$V" --source "$SRC"
+    expect "$RC" 2 "a merge rerun stops"; has "$OUT" "already merged: Seeds/Merged - $TODAY.md is a run record" "merge rerun stops on its record"
+    tool "$sh" check-2.2 "$V" --dry-run adopt
+    expect "$RC" 0 "check --dry-run adopt still stops on the adoption's record"
+    mv "$V/Seeds/Merged - $TODAY.md" "$TMP/merged-$sh.md"
+    tool "$sh" merge-2.2 "$V" --source "$SRC"
+    expect "$RC" 2 "a merge rerun with its record deleted stops"; has "$OUT" "already merged: the log $(basename "$LOG")" "merge rerun stops on its log"
+    tool "$sh" check-2.2 "$V" --dry-run merge --source "$SRC"
+    expect "$RC" 0 "check --dry-run merge passes on a merged vault (the rerun stops)"
+
+    # Stops: no .obsidian in the source; a (merged) or clash-Seed name already taken.
+    S2="$TMP/mg-$sh/NoConfig"; mkdir -p "$S2"; echo x > "$S2/Note.md"
+    rm -rf "$V"; cp -Rp "$BK" "$V"; mkdir -p "$V-almanac-logs/rolled-back"; mv "$LOG" "$V-almanac-logs/rolled-back/"
+    tool "$sh" merge-2.2 "$V" --source "$S2"
+    expect "$RC" 2 "a source with no .obsidian stops"; has "$OUT" "the source has no .obsidian folder" "says the source has no .obsidian"
+    echo x > "$V/Seeds/Health (merged).md"
+    tool "$sh" merge-2.2 "$V" --source "$SRC"
+    expect "$RC" 2 "a taken (merged) name stops"; has "$OUT" "Health (merged) is already a note" "names the taken (merged) name"
+    rm "$V/Seeds/Health (merged).md"; echo x > "$V/Seeds/Merge clash - Kitchen.md"
+    tool "$sh" merge-2.2 "$V" --source "$SRC"
+    expect "$RC" 2 "a taken clash-Seed name stops"; has "$OUT" "Merge clash - Kitchen is already a note" "names the taken clash Seed"
+  done
+  if [ "$SHELLS" != "sh" ]; then
+    CUR="merge both"
+    expect "$(body "$TMP/merge-sh.log")" "$(body "$TMP/merge-ps1.log")" "both shells write the same merge log"
   fi
 fi
 

@@ -237,7 +237,7 @@ sub run_checks {
   $F->('h', 'the bookmarks don\'t start with Home') unless defined $first && !ref $first && $first eq 'Views/Home.md';
 
   # i. Settings hold.
-  my @set = $full ? map { [@$_[0, 1, 3]] } @{ $log->{settings} || [] } : default_settings();
+  my @set = $full && $tool eq 'adopt-2.2' ? map { [@$_[0, 1, 3]] } @{ $log->{settings} || [] } : default_settings();
   for my $s (@set) { my $why = setting_holds($V, @$s); $F->('i', $why) if $why ne '' }
 
   for my $nm (@NAMES) {
