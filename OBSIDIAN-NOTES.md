@@ -61,6 +61,24 @@ Bases can't share formulas between files, so the shared ones (`mark`, `end`, `na
 - **Missing look class**: the Odd notes view on Shed lists any Tree, Shoot or Leaf without its `alm-<kind>` class (e.g. after changing `type` by hand). Apply its template again to fix it.
 - **Property names** are 9 characters or fewer so the phone shows them in full. `cssclasses` (10) is Obsidian's own name and can't be changed; properties are hidden in notes anyway.
 
+## What the adoption scripts rely on (SPEC.md §17)
+
+The adoption scripts write Obsidian's settings files and move notes from outside the app. These are the behaviours they rely on that Obsidian's help doesn't document (or documents only in a changelog), found while building them. Most were observed, not promised: check them after an upgrade if adoption is still to come.
+
+- **Settings files are plain JSON, written whole by the app.** Obsidian rewrites a whole file when one of its settings changes, so an edit made while the app is open can be undone. Hence: Obsidian closed for every `--apply`. Unknown keys in `app.json` and `appearance.json` are expected to survive the app's own rewrites (not documented; not yet seen to fail).
+- **`core-plugins.json` has two shapes.** Current vaults hold an object of `id: true/false`; older ones an array of the ids that are on. The scripts keep whichever shape they find and leave `core-plugins-migration.json` alone (a staff member on the forum says the app keeps both files current for older app versions). Whether a change to only one of the two survives is still to verify.
+- **`attachmentFolderPath: "./"`** in `app.json` means "the same folder as the current file" (the setting's label in the app; the value is undocumented).
+- **A snippet's name in `enabledCssSnippets`** is its file name without `.css` (observed).
+- **The templates hotkey's command id** is `templates:insert-template` (as the shipped `hotkeys.json` has it).
+- **Property types match regardless of case** in `types.json`: `Related` and `related` are one property to Obsidian, so a clash stops the adoption rather than adding a second entry.
+- **Links resolve by name, regardless of case.** Moving a note doesn't break `[[links]]` to it, which is why notes can be filed by kind at all. It's also why the tools treat `kitchen` and `Kitchen` as one name when looking for clashes, and why a link written with a folder path (`[[Inbox/Note]]`) is only reported, not rewritten.
+- **Bookmarks are stored by path.** The app updates them when it moves a note itself, but not when a script does, so `adopt-2.2` updates bookmarks to the notes it moves.
+- **Hidden folders aren't indexed.** Obsidian ignores folders whose names start with `.`, so the scripts don't count notes in them (`.trash` included).
+- **A byte-order mark at the start of a note is stripped** when Obsidian reads it (changelog, 1.1.13). The scripts keep any byte-order mark and CRLF line endings as they found them, and put the front matter after the mark.
+- **The config folder can be renamed per device**, and the choice isn't stored in the vault. The scripts stop if they find any `.obsidian*` folder besides `.obsidian`.
+
+Still to verify by hand, before adopting a real vault: whether an external edit to a settings file is reloaded, ignored or overwritten while the app is open (the scripts sidestep it by requiring Obsidian closed); whether "Insert template" lists `Templates/Layouts/`; and which wins when Mod+T is bound to both a new tab and Insert template (the scripts accept the takeover).
+
 ## Performance to watch as the vault grows
 
 - Every embedded view scans the whole vault, then filters. A Tree opens about five (its header, Open leaves, Shoots, Related trees and Related); Home one; the Leaves page two. At a few thousand notes this should still be quick. If opening a Tree gets slow, the first candidate is `Header.base` (a whole-vault scan to show one note's own properties).
