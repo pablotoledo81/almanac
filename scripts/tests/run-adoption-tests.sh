@@ -188,6 +188,96 @@ if want adopt-dry; then
   fi
 fi
 
+# ---------------------------------------------------------------------------
+# filecheck <file> <expected content, as printf %b>: the file's bytes are exactly that.
+filecheck() {
+  if [ ! -f "$1" ]; then bad "missing ${1#$TMP/}"; return; fi
+  if [ "$(od -An -c "$1")" = "$(printf '%b' "$2" | od -An -c)" ]; then ok; else bad "content of ${1#$TMP/}: $(head -c 300 "$1" | od -c | head -5)"; fi
+}
+# without_record <folder>: hashes of every file except the run record (it names its own log).
+without_record() { hashes "$1" | grep -v 'Adopted - '; }
+
+if want adopt-apply; then
+  for sh in $SHELLS; do
+    CUR="adopt-apply $sh"
+    sandbox "ap-$sh"; V="$TMP/ap-$sh/Plain"
+    tool "$sh" adopt-2.2 "$V"; DRY="$(newest "$V-almanac-logs" 'adopt-dryrun-*.log')"
+
+    # Rehearsal: a copy, Sync off in the copy, the vault untouched.
+    before="$(hashes "$V")"
+    tool "$sh" adopt-2.2 "$V" --rehearsal --apply
+    expect "$RC" 0 "rehearsal apply exit code"
+    C="$V-rehearsal-$TODAY"
+    exists "$C/Trees/Health.md" "the rehearsal adopts the copy"
+    expect "$(hashes "$V")" "$before" "a rehearsal leaves the vault untouched"
+    hasnt "$C/.obsidian/core-plugins.json" '"sync"' "Sync is off in the rehearsal copy"
+    has "$V/.obsidian/core-plugins.json" '"sync"' "Sync is left on in the vault"
+    RLOG="$(newest "$C-almanac-logs" 'adopt-apply-*.log')"
+    exists "$RLOG" "the rehearsal's log is next to the copy"
+
+    # In place: y, a backup that matches the vault before, then the same plan as the dry run.
+    tool "$sh" adopt-2.2 "$V" --apply <<< y
+    expect "$RC" 0 "in-place apply exit code"
+    BK="$(ls -d "$V"-backup-adopt-* 2>/dev/null | head -1)"
+    exists "$BK" "in place makes a backup"
+    expect "$(hashes "$BK")" "$before" "the backup matches the vault before the run, byte for byte"
+    LOG="$(newest "$V-almanac-logs" 'adopt-apply-*.log')"
+    cp "$LOG" "$TMP/apply-$sh.log"
+    for s in notes links settings leftover folders install wrote counts warnings; do
+      expect "$(section "$LOG" "$s")" "$(section "$DRY" "$s")" "the apply did what the dry run listed: $s"
+    done
+    expect "$(without_record "$V" | grep -v '\.obsidian/core-plugins.json')" "$(without_record "$C" | grep -v '\.obsidian/core-plugins.json')" "rehearsal and in place give the same notes and settings"
+
+    # Notes, exactly.
+    TREE_TAIL='\n## Open leaves\n![[Leaves.base#On this Tree|no-toolbar]]\n\n## Shoots\n![[Shoots.base#On this Tree|no-toolbar]]\n\n## Related trees\n![[Trees.base#Related Trees|no-toolbar]]\n'
+    SHOOT_TAIL='\n## Leaves\n![[Leaves.base#On this Shoot|no-toolbar]]\n\n## Related\n![[Related.base#Named here|no-toolbar]]\n'
+    HD='![[Header.base#Header|no-toolbar alm-header]]'
+    filecheck "$V/Trees/Health.md" "---\ntype: tree\nrelated:\nstate: Healthy\nvisit_due:\ncreated: $TODAY\ncssclasses:\n  - alm-tree\n---\n$HD\n\nSleep, food, moving.\n$TREE_TAIL"
+    filecheck "$V/Trees/Garden.md" "---\ntype: tree\nrelated:\nstate: Healthy\nvisit_due:\ncreated: 2024-01-05\ncssclasses:\n  - alm-tree\n---\n$HD\n\n## Beds\nThree raised beds.\n$TREE_TAIL"
+    filecheck "$V/Trees/Money.md" "\357\273\277---\ntype: tree\nrelated:\nstate: Healthy\nvisit_due:\ncreated: $TODAY\ncssclasses:\n  - alm-tree\n---\n$HD\n\nBudget and savings.\n$TREE_TAIL"
+    exists "$V/Trees/Area.Kitchen.md" "the clashing Tree keeps its full name"
+    filecheck "$V/Shoots/Old plan.md" "---\ntype: shoot\nrelated:\nstate: Done\nvisit_due:\ncreated: $TODAY\ndone: $TODAY\ncssclasses:\n  - alm-shoot\n---\n$HD\n\nA plan that was finished.\n$SHOOT_TAIL"
+    filecheck "$V/Shoots/Kitchen.md" "---\ntype: shoot\nrelated:\nstate: Active\nvisit_due:\ncreated: $TODAY\ndone:\ncssclasses:\n  - alm-shoot\n---\n$HD\n$SHOOT_TAIL"
+    filecheck "$V/Seeds/quotes.md" '---\nrelated:\n  - "[[Kitchen]]"\n---\nThree quotes so far.\n'
+    filecheck "$V/Projects/Kitchen/Ideas.md" '---\nrelated:\n  - "[[Kitchen]]"\n---\nKitchen ideas.\n'
+    filecheck "$V/Seeds/Ideas.md" 'Some ideas.\n'
+    filecheck "$V/Reference/Recipes.md" '---\ntype: reference\ntags:\n  - food\n---\nSoup, bread.\n'
+    filecheck "$V/Reference/crlf list.md" '---\r\ntype: reference\r\n---\r\nFirst line\r\nSecond line\r\n'
+    filecheck "$V/Seeds/Welcome.md" 'Start here.\n\nAreas: [[Health]], [[Health|my health]] and [[Garden#Beds]].\nThe plumber: [[Inbox/Call the plumber]]. Recipes: [[Recipes]].\n\n![[diagram.png]]\n'
+    filecheck "$V/Scratch/loose.md" 'Not covered by any rule. See [[Health]].\n'
+    filecheck "$V/Seeds/Files left over from adoption.md" 'Files that adoption left where they were. For each one: move it elsewhere, delete it, or keep it next to the note that uses it. When the list is done, delete this note.\n\n- [[Projects/Kitchen/plan.pdf]]\n- [[diagram.png]]\n'
+    has "$V/Seeds/Adopted - $TODAY.md" "- Notes in: 20" "run record: counts in"
+    has "$V/Seeds/Adopted - $TODAY.md" "- Notes out: 24" "run record: counts out"
+    has "$V/Seeds/Adopted - $TODAY.md" "$(basename "$LOG")" "run record: where the log is"
+    for d in Inbox Projects/Holiday Reference/Bread Reference/Archive Projects/Kitchen/Drawings; do absent "$V/$d" "emptied folder removed: $d"; done
+    exists "$V/Projects/Kitchen/plan.pdf" "non-note files stay where they are"
+    exists "$V/diagram.png" "non-note files stay where they are (root)"
+    if cmp -s "$V/Templates/Tree.md" "$SCRIPTS/../vault/Templates/Tree.md"; then ok; else bad "the templates are installed"; fi
+    # Settings, merged key by key.
+    filecheck "$V/.obsidian/core-plugins.json" '[\n  "file-explorer",\n  "global-search",\n  "sync",\n  "templates",\n  "bases"\n]'
+    filecheck "$V/.obsidian/app.json" '{\n  "promptDelete": false,\n  "newFileLocation": "folder",\n  "newFileFolderPath": "Seeds",\n  "attachmentFolderPath": "./",\n  "propertiesInDocument": "hidden",\n  "defaultViewMode": "preview",\n  "alwaysUpdateLinks": true\n}'
+    filecheck "$V/.obsidian/appearance.json" '{\n  "theme": "obsidian",\n  "cssTheme": "",\n  "enabledCssSnippets": [\n    "my-tweaks",\n    "hide-templates",\n    "hide-bases",\n    "almanac-ledger",\n    "almanac-icons-plants"\n  ]\n}'
+    filecheck "$V/.obsidian/hotkeys.json" '{\n  "templates:insert-template": [\n    {\n      "modifiers": [\n        "Mod"\n      ],\n      "key": "T"\n    }\n  ]\n}'
+    has "$V/.obsidian/bookmarks.json" '"path": "Seeds/Welcome.md"' "a bookmark follows its note"
+
+    # Rerun stops: on the record, then (record deleted) on the log; a rolled-back log lets a dry run through.
+    tool "$sh" adopt-2.2 "$V"
+    expect "$RC" 2 "a rerun stops"; has "$OUT" "already adopted: Seeds/Adopted - $TODAY.md is a run record" "rerun stops on the run record"
+    mv "$V/Seeds/Adopted - $TODAY.md" "$TMP/record-$sh.md"
+    tool "$sh" adopt-2.2 "$V"
+    expect "$RC" 2 "a rerun with the record deleted stops"; has "$OUT" "already adopted: the log $(basename "$LOG")" "rerun stops on the log"
+    mkdir -p "$V-almanac-logs/rolled-back"; mv "$LOG" "$V-almanac-logs/rolled-back/"
+    rm -rf "$V"; cp -Rp "$BK" "$V"
+    tool "$sh" adopt-2.2 "$V"
+    expect "$RC" 0 "after a restore (log in rolled-back/), a fresh dry run goes through"
+  done
+  if [ "$SHELLS" != "sh" ]; then
+    CUR="adopt-apply both"
+    expect "$(without_record "$TMP/ap-sh/Plain-rehearsal-$TODAY")" "$(without_record "$TMP/ap-ps1/Plain-rehearsal-$TODAY")" "both shells adopt to the same files"
+    expect "$(body "$TMP/apply-sh.log")" "$(body "$TMP/apply-ps1.log")" "both shells write the same apply log"
+  fi
+fi
+
 echo
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
