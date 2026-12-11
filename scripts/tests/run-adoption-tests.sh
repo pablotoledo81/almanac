@@ -183,6 +183,13 @@ if want adopt-dry; then
     stop shoot-taken "the Shoot Garden (from Projects/Garden/) would clash with Garden.md"
     stop has-type "Note.md already has type: meeting"
     stop bad-json "can't read .obsidian/app.json"
+    stop dup-shoot "two project folders would both make the Shoot Garden"
+    stop has-state "Reference/List.md already has state: Active"
+    stop has-related "Projects/Garden/beds.md already has related"
+    stop leftover-exists "Seeds/Files left over from adoption.md is already a note"
+    stop dup-rule "rules line 3: Inbox/ already has a rule on line 2"
+    stop hidden-rule "rules line 2: the folder .stuff can't be used"
+    stop not-utf8 "Reference/Latin.md isn't UTF-8 text"
   done
   if [ "$SHELLS" != "sh" ]; then
     CUR="adopt-dry both"
@@ -337,8 +344,9 @@ if want check; then
     echo edited >> "$V/Welcome.md"
     tool "$sh" check-2.2 "$V" --restored --before "$BK"
     expect "$RC" 1 "--restored fails on one edited file"; has "$OUT" "FAIL restored: Welcome.md differs" "names the edited file"
+    sleep 1   # backups are named to the second: this run must not share the first one's
     tool "$sh" adopt-2.2 "$V" --apply <<< y
-    expect "$RC" 0 "after the drill, the vault adopts again"
+    expect "$RC" 0 "after the drill, the vault adopts again"; [ "$RC" = 0 ] || tail -5 "$OUT"
   done
   if [ "$SHELLS" != "sh" ]; then
     CUR="check both"

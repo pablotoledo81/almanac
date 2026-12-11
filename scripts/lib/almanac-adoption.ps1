@@ -39,6 +39,10 @@ function ReadText([string]$f) {
   if (-not [System.IO.File]::Exists($f)) { return $null }
   return $script:Utf8.GetString([System.IO.File]::ReadAllBytes($f))
 }
+function IsUtf8File([string]$f) {
+  $strict = New-Object System.Text.UTF8Encoding($false, $true)
+  try { [void]$strict.GetString([System.IO.File]::ReadAllBytes($f)); return $true } catch { return $false }
+}
 function WriteText([string]$f, [string]$s) {
   $d = [System.IO.Path]::GetDirectoryName($f)
   if ($d) { [System.IO.Directory]::CreateDirectory($d) | Out-Null }
@@ -379,7 +383,12 @@ function CopyTree([string]$from, [string]$to) {
   $e = Entries $from
   foreach ($n in $e) {
     $s = "$from/$n"; $d = "$to/$n"
-    if (IsLink $s) { continue }
+    if (IsLink $s) {
+      # Recreate the link (as the .sh version does). On Windows this may need Developer Mode or admin; if it fails, the copy fails and nothing is changed.
+      $target = (Get-Item -LiteralPath $s -Force).Target
+      New-Item -ItemType SymbolicLink -Path $d -Target $target | Out-Null
+      continue
+    }
     if ([System.IO.Directory]::Exists($s)) { CopyTree $s $d }
     else {
       [System.IO.File]::Copy($s, $d)

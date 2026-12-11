@@ -427,7 +427,7 @@ function New-Plan([string]$V, [string]$NEW, [string]$today, [bool]$rehearsal) {
   foreach ($x in $notes) { $occupied[(Lci $x)] = $true }
   foreach ($x in $files) { $occupied[(Lci $x)] = $true }
   foreach ($s in $shoots.Values) { $occupied[(Lci $s.Path)] = $true }
-  $KindFolder = @{ tree = 'Trees'; shoot = 'Shoots'; reference = 'Reference'; seed = 'Seeds' }
+  $KindFolder = NewDict; $KindFolder['tree'] = 'Trees'; $KindFolder['shoot'] = 'Shoots'; $KindFolder['reference'] = 'Reference'; $KindFolder['seed'] = 'Seeds'
   foreach ($f in $fates) {
     if ($f.Kind -ceq 'none') { continue }
     $target = $KindFolder[$f.Kind] + "/$($f.Name).md"
@@ -485,6 +485,7 @@ function New-Plan([string]$V, [string]$NEW, [string]$today, [bool]$rehearsal) {
     $newVal = if ($f.Kind -ceq 'none') { $null } else { Transform $src $f }
     if ($null -eq $newVal -and $null -ne $f.Linked) { $newVal = $f.Linked }
     $f.New = $newVal
+    if ($null -ne $newVal -and -not (IsUtf8File "$V/$($f.Now)")) { Stop-Plan $p "$($f.Now) isn't UTF-8 text: save it as UTF-8 first (the tool would have to change it)" }
   }
 
   foreach ($file in $files) { if ($null -ne (Rule-For $rules (DirOf $file))) { $p.Leftover.Add($file) } }
@@ -694,7 +695,8 @@ if ($Rehearsal) {
   Say "This adopts $Vault IN PLACE, after a full backup next to it.`nObsidian must be closed, and any folder sync paused.`nType y to go ahead: "
   $ans = [Console]::In.ReadLine()
   if ($null -eq $ans) { $ans = '' }
-  if ($ans.Trim() -cne 'y' -and $ans.Trim() -cne 'Y') { Say "Stopped. Nothing was changed.`n"; exit 1 }
+  $ans = $ans.TrimEnd()
+  if ($ans -cne 'y' -and $ans -cne 'Y') { Say "Stopped. Nothing was changed.`n"; exit 1 }
   $bk = "$Vault-backup-adopt-$ts"
   if ([System.IO.Directory]::Exists($bk)) { SayErr "Stopping: $bk already exists."; exit 1 }
   Say "Backing up the vault to $bk`n"

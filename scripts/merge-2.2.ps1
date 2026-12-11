@@ -18,7 +18,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/almanac-adoption.ps1')
-$KindFolder = @{ tree = 'Trees'; shoot = 'Shoots'; leaf = 'Leaves'; reference = 'Reference' }
+$KindFolder = NewDict; $KindFolder['tree'] = 'Trees'; $KindFolder['shoot'] = 'Shoots'; $KindFolder['leaf'] = 'Leaves'; $KindFolder['reference'] = 'Reference'
 
 function Stop-Plan($p, [string]$why) { $p.Stops.Add($why) }
 function Kind-Word([string]$t) { if ($t -eq '') { return 'a Seed' }; return "a $t" }
@@ -60,6 +60,7 @@ function New-MergePlan([string]$target, [string]$src, [string]$almanacDir, [stri
 
   foreach ($rel in $snotes) {
     $text = ReadText "$src/$rel"
+    if (-not (IsUtf8File "$src/$rel")) { Stop-Plan $p "$rel in the source isn't UTF-8 text: save it as UTF-8 first" }
     $e = (FmEntries (SplitNote $text)).Entries
     $type = FmValue $e 'type'; $state = FmValue $e 'state'
     $name = Stem $rel
@@ -225,6 +226,11 @@ $today = Today; $ts = Stamp
 $o = [pscustomobject]@{ Version = (RepoVersion (Split-Path -Parent $PSScriptRoot)); Apply = $false; Rehearsal = [bool]$Rehearsal; Target = ''; Backup = ''; LogName = ''; Log = ''; LogVault = '' }
 $p = New-MergePlan $Vault $Source $InstallDir $today
 $copy = if ($Rehearsal) { "$Vault-rehearsal-$today" } else { '' }
+if ($Rehearsal -and [System.IO.File]::Exists("$Vault/.obsidian/core-plugins.json")) {
+  $cpOk = $false
+  try { $cpj = JsonRead (ReadText "$Vault/.obsidian/core-plugins.json"); $cpOk = (IsArr $cpj) -or (IsObj $cpj) } catch { $cpOk = $false }
+  if (-not $cpOk) { Stop-Plan $p "can't read .obsidian/core-plugins.json, so a rehearsal couldn't turn Sync off in the copy" }
+}
 if ($Rehearsal -and ([System.IO.Directory]::Exists($copy) -or [System.IO.File]::Exists($copy))) { Stop-Plan $p "$copy already exists: merge into it in place, or delete it" }
 
 if (-not $Apply -or $p.Stops.Count -gt 0) {
@@ -256,7 +262,8 @@ if ($Rehearsal) {
   Say "This merges $Source into $Vault IN PLACE, after a full backup of the vault next to it.`nObsidian must be closed, and any folder sync paused.`nType y to go ahead: "
   $ans = [Console]::In.ReadLine()
   if ($null -eq $ans) { $ans = '' }
-  if ($ans.Trim() -cne 'y' -and $ans.Trim() -cne 'Y') { Say "Stopped. Nothing was changed.`n"; exit 1 }
+  $ans = $ans.TrimEnd()
+  if ($ans -cne 'y' -and $ans -cne 'Y') { Say "Stopped. Nothing was changed.`n"; exit 1 }
   $bk = "$Vault-backup-merge-$ts"
   if ([System.IO.Directory]::Exists($bk)) { SayErr "Stopping: $bk already exists."; exit 1 }
   Say "Backing up the vault to $bk`n"

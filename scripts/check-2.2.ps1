@@ -25,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 $CheckNames = @(@('a', 'Nothing lost'), @('b', 'Front matter reads'), @('c', 'Kinds and states as planned'),
   @('d', 'Odd notes would be empty'), @('e', 'Filed by kind'), @('f', 'Every related link resolves'),
   @('g', "The tools' own Seeds link only to things that exist"), @('h', 'The 2.2 install is intact'), @('i', 'Settings hold'))
-$KindFolder = @{ tree = 'Trees'; shoot = 'Shoots'; leaf = 'Leaves'; reference = 'Reference' }
+$KindFolder = NewDict; $KindFolder['tree'] = 'Trees'; $KindFolder['shoot'] = 'Shoots'; $KindFolder['leaf'] = 'Leaves'; $KindFolder['reference'] = 'Reference'
 
 # ---------------------------------------------------------------------------
 # Reading the vault

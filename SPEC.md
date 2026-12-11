@@ -626,6 +626,7 @@ In order:
 - a settings file it merges isn't valid JSON
 - a note the rules cover already has a `type`, a note that would get a kind already has a `state`, or a note in a project subfolder already has `related`. Each would turn the note into an Odd note, or need a choice the tool won't make. (Other existing properties are kept; see step 4.)
 - `Seeds/Files left over from adoption.md` is already a note
+- a note the tool would change isn't UTF-8 text (rewriting it could garble it)
 - in a rehearsal, `<vault>-rehearsal-<date>` already exists
 
 Each stop says why. The tool never overwrites and never prompts. The person running it fixes the vault by hand, then runs the tool again.
@@ -686,6 +687,8 @@ Counts out = counts in + the folder Shoots + the leftover-files Seed + the run r
 - the target isn't on 2.2: every Templates, Bases and `Views/` file of the checkout must be there, byte for byte
 - the target already has a `Merged - …` run record (§17.1)
 - a name the merge would need is already taken: a `<name> (merged)` note, or a `Merge clash - <name>` Seed. Either one means the merge has run before.
+- a source note isn't UTF-8 text
+- in a rehearsal, the target's `core-plugins.json` can't be read, so Sync couldn't be turned off in the copy
 
 **2. Copies every note**, typed or not, Done and Pruned included (notes as §17.1 defines them, so the source's own Templates and `Views/` pages stay behind). It never moves: the source vault is left untouched.
 

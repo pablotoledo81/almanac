@@ -449,6 +449,7 @@ sub plan {
     my $new = $f->{kind} eq 'none' ? undef : transform($src, $f);
     $new = $f->{linked} if !defined $new && defined $f->{linked};
     $f->{new} = $new;
+    stop($p, "$f->{now} isn't UTF-8 text: save it as UTF-8 first (the tool would have to change it)") if defined $new && !AlmanacAdoption::is_utf8($f->{text});
   }
 
   # Files left over (§17.3 step 6): non-note files in folders a rule covers.

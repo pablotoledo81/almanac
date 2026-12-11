@@ -160,7 +160,7 @@ On the copy only, once: section 4's first check, with its test notes. The real v
 Any `FAIL`, or anything in the quick look you're not sure about:
 1. Close Obsidian.
 2. Rename the vault to `<vault>-failed-<date-time>` (keep it aside).
-3. Copy that run's backup back under the vault's own name.
+3. Copy that run's backup back under the vault's own name. (A rehearsal makes no backup: its "backup" is the vault it copied, so to redo a rehearsal, delete the copy and rehearse again.)
 4. Move that run's `-apply-` log into `<vault>-almanac-logs/rolled-back/`.
 5. Check: `bash check-2.2.sh "<vault>" --restored --before "<the backup>"` (Windows: `-Restored -Before "<the backup>"`). It must say `PASS`.
 

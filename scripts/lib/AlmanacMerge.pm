@@ -49,6 +49,7 @@ sub plan {
   my (@copies, %rename);
   for my $rel (@$snotes) {
     my $text = AlmanacAdoption::read_bytes("$S/$rel");
+    stop($p, "$rel in the source isn't UTF-8 text: save it as UTF-8 first") unless AlmanacAdoption::is_utf8($text);
     my ($e) = AlmanacAdoption::fm_entries(AlmanacAdoption::split_note($text));
     my $type = AlmanacAdoption::fm_value($e, 'type'); my $state = AlmanacAdoption::fm_value($e, 'state');
     my $name = AlmanacAdoption::stem($rel);
@@ -211,6 +212,10 @@ sub main {
   my $o = { version => AlmanacAdoption::repo_version(Cwd::abs_path("$script_dir/..")), apply => 0, rehearsal => $rehearsal, target => '', backup => '' };
   my $p = plan(vault => $vault, source => $source, new => $NEW, today => $today);
   my $copy = $rehearsal ? "$vault-rehearsal-$today" : '';
+  if ($rehearsal && -f "$vault/.obsidian/core-plugins.json") {
+    my $j = eval { AlmanacAdoption::json_read(AlmanacAdoption::read_bytes("$vault/.obsidian/core-plugins.json")) };
+    stop($p, "can't read .obsidian/core-plugins.json, so a rehearsal couldn't turn Sync off in the copy") unless ref $j eq 'ARRAY' || AlmanacAdoption::isobj($j);
+  }
   stop($p, "$copy already exists: merge into it in place, or delete it") if $rehearsal && -e $copy;
 
   if (!$apply || @{ $p->{stops} }) {

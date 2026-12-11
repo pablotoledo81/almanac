@@ -39,6 +39,7 @@ sub write_bytes {
   open(my $fh, '>:raw', $f) or die "can't write $f: $!\n"; print $fh $s; close $fh or die "can't write $f: $!\n";
 }
 sub make_dirs { my $d = shift; return if $d eq '' || -d $d; make_dirs(dir_of($d)); mkdir $d or -d $d or die "can't make $d: $!\n" }
+sub is_utf8 { my $s = shift; return eval { Encode::decode('UTF-8', $s, Encode::FB_CROAK | Encode::LEAVE_SRC); 1 } ? 1 : 0 }
 sub today { return POSIX::strftime('%Y-%m-%d', localtime) }
 sub stamp { return POSIX::strftime('%Y%m%d-%H%M%S', localtime) }
 sub day_of { my $t = shift; return POSIX::strftime('%Y-%m-%d', localtime $t) }

@@ -95,6 +95,18 @@ Base "$S/install-differs"; Put "$S/install-differs/Templates/Tree.md" (L 'My own
 Base "$S/shoot-taken"; Put "$S/shoot-taken/.almanac/adopt-rules.txt" (L 'seeds /', 'projects Projects')
 Put "$S/shoot-taken/Projects/Garden/beds.md" (L 'Beds.'); Put "$S/shoot-taken/Garden.md" (L 'A note called Garden.')
 Base "$S/has-type"; Put "$S/has-type/Note.md" (L '---', 'type: meeting', '---', 'A note with a type already.')
+Base "$S/dup-shoot"; Put "$S/dup-shoot/.almanac/adopt-rules.txt" (L 'seeds /', 'projects Work', 'projects Home')
+Put "$S/dup-shoot/Work/Garden/a.md" (L 'A.'); Put "$S/dup-shoot/Home/Garden/b.md" (L 'B.')
+Base "$S/has-state"; Put "$S/has-state/.almanac/adopt-rules.txt" (L 'seeds /', 'reference Reference')
+Put "$S/has-state/Reference/List.md" (L '---', 'state: Active', '---', 'A list.')
+Base "$S/has-related"; Put "$S/has-related/.almanac/adopt-rules.txt" (L 'seeds /', 'projects Projects')
+Put "$S/has-related/Projects/Garden/beds.md" (L '---', 'related: "[[Somewhere]]"', '---', 'Beds.')
+Base "$S/leftover-exists"; Put "$S/leftover-exists/Seeds/Files left over from adoption.md" (L 'Mine.')
+Base "$S/dup-rule"; Put "$S/dup-rule/.almanac/adopt-rules.txt" (L 'seeds /', 'seeds Inbox', 'reference Inbox'); Put "$S/dup-rule/Inbox/x.md" (L 'X.')
+Base "$S/hidden-rule"; Put "$S/hidden-rule/.almanac/adopt-rules.txt" (L 'seeds /', 'seeds .stuff')
+Base "$S/not-utf8"; Put "$S/not-utf8/.almanac/adopt-rules.txt" (L 'seeds /', 'reference Reference')
+[System.IO.Directory]::CreateDirectory("$S/not-utf8/Reference") | Out-Null
+[System.IO.File]::WriteAllBytes("$S/not-utf8/Reference/Latin.md", [byte[]](0x63, 0x61, 0x66, 0xE9, 0x0A))
 Base "$S/bad-json"; Put "$S/bad-json/.obsidian/app.json" '{ "promptDelete": '
 
 # ---------------------------------------------------------------------------

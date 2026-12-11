@@ -80,6 +80,16 @@ base "$S/install-differs"; put "$S/install-differs/Templates/Tree.md" $'My own t
 base "$S/shoot-taken"; put "$S/shoot-taken/.almanac/adopt-rules.txt" $'seeds /\nprojects Projects\n'
 put "$S/shoot-taken/Projects/Garden/beds.md" $'Beds.\n'; put "$S/shoot-taken/Garden.md" $'A note called Garden.\n'
 base "$S/has-type"; put "$S/has-type/Note.md" $'---\ntype: meeting\n---\nA note with a type already.\n'
+base "$S/dup-shoot"; put "$S/dup-shoot/.almanac/adopt-rules.txt" $'seeds /\nprojects Work\nprojects Home\n'
+put "$S/dup-shoot/Work/Garden/a.md" $'A.\n'; put "$S/dup-shoot/Home/Garden/b.md" $'B.\n'
+base "$S/has-state"; put "$S/has-state/.almanac/adopt-rules.txt" $'seeds /\nreference Reference\n'
+put "$S/has-state/Reference/List.md" $'---\nstate: Active\n---\nA list.\n'
+base "$S/has-related"; put "$S/has-related/.almanac/adopt-rules.txt" $'seeds /\nprojects Projects\n'
+put "$S/has-related/Projects/Garden/beds.md" $'---\nrelated: "[[Somewhere]]"\n---\nBeds.\n'
+base "$S/leftover-exists"; put "$S/leftover-exists/Seeds/Files left over from adoption.md" $'Mine.\n'
+base "$S/dup-rule"; put "$S/dup-rule/.almanac/adopt-rules.txt" $'seeds /\nseeds Inbox\nreference Inbox\n'; put "$S/dup-rule/Inbox/x.md" $'X.\n'
+base "$S/hidden-rule"; put "$S/hidden-rule/.almanac/adopt-rules.txt" $'seeds /\nseeds .stuff\n'
+base "$S/not-utf8"; put "$S/not-utf8/.almanac/adopt-rules.txt" $'seeds /\nreference Reference\n'; put "$S/not-utf8/Reference/Latin.md" $'caf\351\n'
 base "$S/bad-json"; put "$S/bad-json/.obsidian/app.json" $'{ "promptDelete": '
 
 # ---------------------------------------------------------------------------
