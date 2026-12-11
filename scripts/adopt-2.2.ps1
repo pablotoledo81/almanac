@@ -651,6 +651,9 @@ function Invoke-Plan($p, [string]$W, [string]$NEW) {
     & $try "folder $d" {
       $dir = "$W/" + $d.TrimEnd('/')
       if ([System.IO.File]::Exists("$dir/.DS_Store")) { [System.IO.File]::Delete("$dir/.DS_Store") }
+      # Windows won't remove a read-only folder, and OneDrive marks some folders read-only.
+      $di = New-Object System.IO.DirectoryInfo($dir)
+      if (($di.Attributes -band [System.IO.FileAttributes]::ReadOnly) -ne 0) { $di.Attributes = $di.Attributes -band (-bnot [System.IO.FileAttributes]::ReadOnly) }
       [System.IO.Directory]::Delete($dir, $false)
     }
   }
