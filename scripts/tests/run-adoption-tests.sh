@@ -14,6 +14,7 @@ SCRIPTS="$(cd "$HERE/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 GROUPS_WANTED="${*:-generator adopt-dry adopt-apply check merge}"
+export POWERSHELL_TELEMETRY_OPTOUT=1
 SHELLS="sh"
 command -v pwsh >/dev/null 2>&1 && SHELLS="sh ps1"
 PASS=0; FAIL=0
@@ -275,6 +276,72 @@ if want adopt-apply; then
     CUR="adopt-apply both"
     expect "$(without_record "$TMP/ap-sh/Plain-rehearsal-$TODAY")" "$(without_record "$TMP/ap-ps1/Plain-rehearsal-$TODAY")" "both shells adopt to the same files"
     expect "$(body "$TMP/apply-sh.log")" "$(body "$TMP/apply-ps1.log")" "both shells write the same apply log"
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+if want check; then
+  for sh in $SHELLS; do
+    CUR="check $sh"
+    sandbox "ck-$sh"; V="$TMP/ck-$sh/Plain"
+    tool "$sh" check-2.2 "$V" --dry-run adopt
+    expect "$RC" 0 "check --dry-run adopt passes before -Apply"; has "$OUT" "PASS" "dry-run check says PASS"
+    tool "$sh" adopt-2.2 "$V" --apply <<< y
+    BK="$(ls -d "$V"-backup-adopt-* | head -1)"; LOG="$(newest "$V-almanac-logs" 'adopt-apply-*.log')"
+    h="$(hashes "$V")"
+    tool "$sh" check-2.2 "$V" --before "$BK" --log "$LOG"
+    expect "$RC" 0 "every check passes after a good adoption"
+    expect "$(tail -1 "$OUT")" "PASS" "the output ends with PASS"
+    for c in a b c d e f g h i; do has "$OUT" "ok   $c." "check $c ran and passed"; done
+    has "$OUT" "WARN left in place, no rule covered it: Scratch/loose.md" "warns about notes no rule covered"
+    has "$OUT" "WARN left in place by a name clash: Projects/Kitchen/Ideas.md" "warns about notes left by a clash"
+    CLOG="$(newest "$V-almanac-logs" 'check-*.log')"; exists "$CLOG" "check writes its log next to the vault"
+    expect "$(cat "$OUT")" "$(cat "$CLOG")" "the check's screen output is its log"
+    cp "$CLOG" "$TMP/check-$sh.log"
+    tool "$sh" check-2.2 "$V"
+    expect "$RC" 0 "without --before and --log, b d f h i pass"
+    for c in a c e g; do has "$OUT" "-    $c." "check $c is skipped without --before and --log"; done
+    tool "$sh" check-2.2 "$V" --dry-run adopt
+    expect "$RC" 0 "check --dry-run adopt passes on an applied vault (the rerun stops on the record)"
+    has "$OUT" "the rerun stops on the run record" "dry-run check confirms the rerun stop"
+    expect "$(hashes "$V")" "$h" "check-2.2 writes nothing inside the vault"
+
+    # Each check fails on a vault broken on purpose for it.
+    broken() {  # broken <letter> <what> <command run inside the broken copy>
+      local B="$TMP/ck-$sh/broken-$1"; rm -rf "$B"; cp -Rp "$V" "$B"
+      (cd "$B" && eval "$3")
+      tool "$sh" check-2.2 "$B" --before "$BK" --log "$LOG"
+      expect "$RC" 1 "check $1 fails on $2: exit code"
+      has "$OUT" "FAIL $1:" "check $1 fails on $2"
+      if tail -1 "$OUT" | grep -q '^FAIL ('; then ok; else bad "check $1: the output ends with FAIL (n)"; fi
+    }
+    broken a "a lost note" "rm 'Seeds/quotes.md'"
+    broken b "a broken front matter" "printf -- '---\ntype: tree\nno closing\n' > 'Seeds/Area notes.md'"
+    broken c "a wrong state" "sed -i.x 's/^state: Healthy/state: Thirsty/' Trees/Health.md && rm Trees/Health.md.x"
+    broken d "an odd note" "sed -i.x 's/^state: Active/state: Healthy/' 'Shoots/Repaint shed.md' && rm 'Shoots/Repaint shed.md.x'"
+    broken e "a misfiled note" "mv Trees/Health.md Seeds/Health.md"
+    broken f "a dangling related" "sed -i.x 's/\[\[Kitchen\]\]/[[Nowhere]]/' Seeds/quotes.md && rm Seeds/quotes.md.x"
+    broken g "a tool Seed linking to a missing file" "rm diagram.png"
+    broken h "an edited template" "echo extra >> Templates/Leaf.md"
+    broken i "a reverted setting" "sed -i.x 's/\"newFileFolderPath\": \"Seeds\"/\"newFileFolderPath\": \"Inbox\"/' .obsidian/app.json && rm .obsidian/app.json.x"
+
+    # The restore drill (§17.6): rename aside, copy the backup back, move the log, compare, dry run again.
+    mv "$V" "$V-failed-test"
+    cp -Rp "$BK" "$V"
+    mkdir -p "$V-almanac-logs/rolled-back"; mv "$LOG" "$V-almanac-logs/rolled-back/"
+    tool "$sh" check-2.2 "$V" --restored --before "$BK"
+    expect "$RC" 0 "--restored passes on a restored copy"
+    tool "$sh" check-2.2 "$V" --dry-run adopt
+    expect "$RC" 0 "after the restore, the dry-run check passes (no run record in the way)"
+    echo edited >> "$V/Welcome.md"
+    tool "$sh" check-2.2 "$V" --restored --before "$BK"
+    expect "$RC" 1 "--restored fails on one edited file"; has "$OUT" "FAIL restored: Welcome.md differs" "names the edited file"
+    tool "$sh" adopt-2.2 "$V" --apply <<< y
+    expect "$RC" 0 "after the drill, the vault adopts again"
+  done
+  if [ "$SHELLS" != "sh" ]; then
+    CUR="check both"
+    expect "$(sed '/^vault\|^before\|^log\|^written/d' "$TMP/check-sh.log")" "$(sed '/^vault\|^before\|^log\|^written/d' "$TMP/check-ps1.log")" "both shells print the same check"
   fi
 fi
 
