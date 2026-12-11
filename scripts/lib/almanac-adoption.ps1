@@ -57,8 +57,12 @@ function Sha1File([string]$f) {
   try { return ([BitConverter]::ToString($sha.ComputeHash([System.IO.File]::ReadAllBytes($f)))).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() }
 }
 function IsLink([string]$path) {
+  # Only a symbolic link or a junction counts. Other reparse points, such as OneDrive's
+  # Files On-Demand placeholders, are ordinary files and folders (as Perl's -l sees them on a Mac).
   $item = New-Object System.IO.FileInfo($path)
-  return (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
+  if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -eq 0) { return $false }
+  $lt = (Get-Item -LiteralPath $path -Force).LinkType
+  return ($lt -eq 'SymbolicLink' -or $lt -eq 'Junction')
 }
 
 # Entries of a folder (names), sorted; $null if it can't be read.
