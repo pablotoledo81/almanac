@@ -100,7 +100,14 @@ Every script does a **dry run** unless you add `--apply` / `-Apply`: it prints a
 
 ### Write the rules file
 
-In the vault, create `.almanac/adopt-rules.txt` (the `.almanac` folder is hidden in Finder: in Terminal, `mkdir "<vault path>/.almanac"`, then open the file in TextEdit; on Windows, create the folder in Explorer). One rule per line; `#` starts a comment. For example, with generic folder names:
+Let the script write it: it lists your folders and asks which is which, by number, then writes `.almanac/adopt-rules.txt` in the vault and shows it.
+
+- Mac: `bash write-adopt-rules.sh "<vault>"`
+- Windows: `powershell -ExecutionPolicy Bypass -File write-adopt-rules.ps1 -Vault "<vault>"`
+
+It asks for the inbox, the projects folder, the reference folder, a folder of finished plans inside reference, and a name prefix that marks areas (offered from your top folder's dotted note names). Press Enter to skip any of them. Folders you don't pick are left exactly as they are.
+
+To write or change it by hand instead: one rule per line; `#` starts a comment. For example, with generic folder names:
 
 ```
 # .almanac/adopt-rules.txt

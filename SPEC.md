@@ -565,13 +565,14 @@ They keep the §13 behaviours, with these differences:
   Of all the notes the tools write, only the run record is meant to be kept.
 - **A rerun stops hard.** Before changing anything, each tool looks for its own run record: `adopt-2.2` for any note named `Adopted - …`, `merge-2.2` for any named `Merged - …`. It looks anywhere in the vault, whatever the note's type, so a record sorted into a Reference still counts. It also looks for an earlier apply in the logs folder (an `<tool>-apply-…` log), ignoring `rolled-back/` and dry-run logs, so deleting the Seed alone doesn't reopen the door. Each tool ignores the other tool's record. So a vault takes one adoption and, for now, one merge.
 - **Obsidian must be closed** on the machine running an `-Apply`. Obsidian rewrites a whole settings file when one of its settings changes, which can undo the script's edit. Core plugins and snippets also need a restart to take effect. If the vault sits in a sync folder (OneDrive, iCloud), pause that sync for the run and keep every file downloaded on the device.
+- **Links:** only symbolic links and junctions count as links, and the tools skip them. Other reparse points on Windows, such as OneDrive's Files On-Demand placeholders, are ordinary files and folders.
 - **The config folder must be `.obsidian`.** If the vault holds any other folder whose name starts with `.obsidian`, the tool stops. Obsidian lets each device rename its config folder, and the tool can't tell which one is live.
 - **PowerShell 5.1 needs care.** Write files as UTF-8 without a byte-order mark, through .NET (`UTF8Encoding($false)`), and read them as UTF-8 bytes through .NET too. Compare strings ordinally (`[StringComparison]::Ordinal`): .NET's default `StartsWith` treats a byte-order mark as ignorable, so every string seems to start with one. Keep one-item arrays as arrays (the scripts' own JSON writer does; `ConvertTo-Json` needs `-Depth 10` and care). PowerShell variable names ignore case, so `$v` and `$V` are one variable.
 - **Case:** values are compared case-sensitively, as in §13. The exceptions are the `tree-prefix` rule and property-type names, which Obsidian matches regardless of case, and note names when the tools look for a clash: Obsidian resolves links regardless of case, and Mac and Windows file names ignore it, so `kitchen.md` and `Kitchen.md` count as the same name.
 
 ### 17.2 The rules file
 
-`adopt-2.2` reads `.almanac/adopt-rules.txt` in the vault. Each vault's rules are written there, never in this repository.
+`adopt-2.2` reads `.almanac/adopt-rules.txt` in the vault. Each vault's rules are written there, never in this repository. `write-adopt-rules` (`.sh` and `.ps1`) writes the file by asking which folder is which; it writes the same bytes in both shells and touches nothing else.
 
 - There is one rule per line, in the form `<rule> <folder or prefix>`. The rest of the line after the rule word is the value, so a value may contain spaces. Lines starting with `#`, and blank lines, are ignored.
 - Folders are written relative to the vault, with `/` between parts. `/` alone means the root. A trailing `/` is ignored.
