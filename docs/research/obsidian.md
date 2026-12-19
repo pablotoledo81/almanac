@@ -1,4 +1,4 @@
-# Obsidian notes: where the Almanac follows Obsidian's advice, where it doesn't, and why
+# Obsidian: where the Almanac follows its advice, where it doesn't, and why
 
 Read this before upgrading Obsidian, or when something looks wrong after an update. It records every place the Almanac relies on something Obsidian doesn't document, or departs from Obsidian's published advice, so the reasons don't have to be rediscovered.
 
@@ -12,7 +12,7 @@ Minimum Obsidian version: **1.10.3** (formulas that return HTML from `html()` re
 ## What follows the advice
 
 - **Core plugins only** (Templates, Bases); no community plugins.
-- **Per-note styling uses `cssclasses`**, Obsidian's own property for "styling individual notes using CSS snippets". Every Tree, Shoot and Leaf carries `alm-tree`, `alm-shoot` or `alm-leaf`; views pages carry `alm-view` or `alm-home`. The templates set it and the migration adds it, so it's never typed by hand. (Before 2026-12-08 the CSS worked out the page from its content with `:has()`; changed for performance, below.)
+- **Per-note styling uses `cssclasses`**, Obsidian's own property for "styling individual notes using CSS snippets". Every Tree, Shoot and Leaf carries `alm-tree`, `alm-shoot` or `alm-leaf`; views pages carry `alm-view` or `alm-home`. The templates set it, so it's never typed by hand. (Before 2026-12-08 the CSS worked out the page from its content with `:has()`; changed for performance, below.)
 - **Colours are CSS variables**, set under `body.theme-light` and `body.theme-dark`; hex values appear only in the tokens block of `almanac-ledger.css`.
 - **No `!important`**, so your own snippets can still override the Almanac's.
 - **No remote assets**: icons are SVG data inside the CSS.
@@ -61,23 +61,22 @@ Bases can't share formulas between files, so the shared ones (`mark`, `end`, `na
 - **Missing look class**: the Odd notes view on Shed lists any Tree, Shoot or Leaf without its `alm-<kind>` class (e.g. after changing `type` by hand). Apply its template again to fix it.
 - **Property names** are 9 characters or fewer so the phone shows them in full. `cssclasses` (10) is Obsidian's own name and can't be changed; properties are hidden in notes anyway.
 
-## What the adoption scripts rely on (SPEC.md §17)
+## What core Obsidian can't do
 
-The adoption scripts write Obsidian's settings files and move notes from outside the app. These are the behaviours they rely on that Obsidian's help doesn't document (or documents only in a changelog), found while building them. Most were observed, not promised: check them after an upgrade if adoption is still to come.
+Limits that shaped the design, found while building it:
 
-- **Settings files are plain JSON, written whole by the app.** Obsidian rewrites a whole file when one of its settings changes, so an edit made while the app is open can be undone. Hence: Obsidian closed for every `--apply`. Unknown keys in `app.json` and `appearance.json` are expected to survive the app's own rewrites (not documented; not yet seen to fail).
-- **`core-plugins.json` has two shapes.** Current vaults hold an object of `id: true/false`; older ones an array of the ids that are on. The scripts keep whichever shape they find and leave `core-plugins-migration.json` alone (a staff member on the forum says the app keeps both files current for older app versions). Whether a change to only one of the two survives is still to verify.
-- **`attachmentFolderPath: "./"`** in `app.json` means "the same folder as the current file" (the setting's label in the app; the value is undocumented).
-- **A snippet's name in `enabledCssSnippets`** is its file name without `.css` (observed).
-- **The templates hotkey's command id** is `templates:insert-template` (as the shipped `hotkeys.json` has it).
-- **Property types match regardless of case** in `types.json`: `Related` and `related` are one property to Obsidian, so a clash stops the adoption rather than adding a second entry.
-- **Links resolve by name, regardless of case.** Moving a note doesn't break `[[links]]` to it, which is why notes can be filed by kind at all. It's also why the tools treat `kitchen` and `Kitchen` as one name when looking for clashes, and why a link written with a folder path (`[[Inbox/Note]]`) is only reported, not rewritten.
-- **Bookmarks are stored by path.** The app updates them when it moves a note itself, but not when a script does, so `adopt-2.2` updates bookmarks to the notes it moves.
-- **Hidden folders aren't indexed.** Obsidian ignores folders whose names start with `.`, so the scripts don't count notes in them (`.trash` included).
-- **A byte-order mark at the start of a note is stripped** when Obsidian reads it (changelog, 1.1.13). The scripts keep any byte-order mark and CRLF line endings as they found them, and put the front matter after the mark.
-- **The config folder can be renamed per device**, and the choice isn't stored in the vault. The scripts stop if they find any `.obsidian*` folder besides `.obsidian`.
+- **No dropdown property.** Any value can go in `state`, hence the Odd notes view.
+- **No creating a note from a template in one step**, and no naming a note from its content.
+- **No moving a note automatically** when its properties change.
+- **No opening a page at startup**, so Home is the first bookmark.
+- **No roll-ups of any depth in Bases.** A formula can read a linked note's properties, but only a fixed number of links away.
+- **No setting to hide a view's toolbar**, or to lock a view against edits. CSS hides the toolbar.
+- **Long property names are cut off on the phone.** 9 characters show in full.
+- **Titles can't hold** `: / \ ? * " < > |`, so URLs go in the body.
 
-Still to verify by hand, before adopting a real vault: whether an external edit to a settings file is reloaded, ignored or overwritten while the app is open (the scripts sidestep it by requiring Obsidian closed); whether "Insert template" lists `Templates/Layouts/`; and which wins when Mod+T is bound to both a new tab and Insert template (the scripts accept the takeover).
+## What `sort-notes` relies on
+
+Links resolve by note name, regardless of case, so moving a note doesn't break `[[links]]` to it. Names must stay unique. A link written with a folder path (`[[Seeds/Note]]`) can break.
 
 ## Performance to watch as the vault grows
 
