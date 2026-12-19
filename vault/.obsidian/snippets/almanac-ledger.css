@@ -3,12 +3,12 @@
    colour only for state, no cards. Works with one almanac-icons-* snippet turned on.
 
    An Almanac page is known by its look class, set in `cssclasses` (Obsidian's own per-note
-   styling hook) by the templates and the migration: alm-tree, alm-shoot, alm-leaf, alm-view
+   styling hook) by the templates: alm-tree, alm-shoot, alm-leaf, alm-view
    (views pages) or alm-home. Rows, frames and toolbars are styled inside embeds marked
    `|no-toolbar`. If an Obsidian update renames a class used here, that part falls back to
    Obsidian's own look: nothing breaks, it only looks plainer. Where this departs from
    Obsidian's guidance (`:has()`, embed alt words, Bases' internal classes) and why: see
-   OBSIDIAN-NOTES.md in the repo.
+   docs/research/obsidian.md in the repo.
 
    Contents: 1 tokens · 2 embeds · 3 title and eyebrow · 4 section headings · 5 rows ·
    6 state, flags, dates · 7 a note's header · 8 Home and the Views footer. */
