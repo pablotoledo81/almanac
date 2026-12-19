@@ -4,6 +4,16 @@ Obsidian templates for the Almanac: caring for life and work for balance, not pr
 
 A hand-run Obsidian system for noticing where attention goes across the lasting areas of life and work. It holds the areas of life you care about, the projects and actions that feed them, and nudges you to look in on each of them from time to time, so your choices about where time and attention go are more conscious. It is a manual system first: everything works by hand, on desktop and phone. Core Obsidian only: Templates and Bases, no community plugins.
 
+## Goals
+
+1. **A trusted place to capture thoughts.** Getting a thought in costs a title and nothing more.
+2. **Balance.** You can see when time, attention or energy goes disproportionately to one area while another is neglected.
+3. **Less overwhelm.** Above all, the Almanac must not create more work and admin. Dormant helps most so far: it's an agreement with yourself not to do something for now. How else the Almanac can reduce overwhelm is still an open question.
+
+It's not for hard deadlines and appointments (use a calendar) or admin nudges (use a task app).
+
+## What's here
+
 **This is v2.2**: a simpler shape than v2.1, proved by a week of hand-run use and locked on 2026-12-08.
 
 - `vault/`: a ready-to-open vault (settings included). Templates, views and the views pages.
