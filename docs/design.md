@@ -19,7 +19,16 @@ The exact colours and sizes live in `vault/.obsidian/snippets/almanac-ledger.css
 
 ## The pages
 
-There are several small pages, each answering one question, with Home as the way in. Every other page ends with the same row of links.
+You choose a page by what you want to look at, so each one answers a single question:
+
+- **Home:** what's due a visit? It shows nothing else except the way to the other pages.
+- **Leaves:** what's in flight?
+- **Shoots:** which projects are on the go?
+- **Trees:** what's the whole picture?
+- **Dormant:** what have I agreed not to do for now?
+- **Shed:** what needs tidying? Seeds to sort, odd notes and Pruned ones are chores, so they're kept off Home and don't greet you every time.
+
+Every page except Home ends with the same row of links.
 
 ## The icons
 

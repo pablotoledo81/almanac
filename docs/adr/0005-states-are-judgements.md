@@ -14,3 +14,4 @@ There is one date, `visit_due`, for every nudge: a Tree's next Visit, when to wa
 - **An automatic state such as Overgrown.** It mixes facts with judgements in one place.
 - **Separate due, wake and Visit dates.** The due date was never set in the trials.
 - **A fixed interval between Visits.** You choose the next date each time.
+- **Tracking "last done" or "last in touch".** Seeing the list is the nudge: a list of friends reminds you who you haven't seen.
