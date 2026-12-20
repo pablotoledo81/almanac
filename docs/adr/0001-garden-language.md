@@ -4,7 +4,7 @@ Accepted 2026-11-23, updated 2026-12-20.
 
 ## Context
 
-Most productivity systems are built around projects and tasks. Getting Things Done (GTD) does name "areas of focus", but day to day you live in its lists of projects and next actions. The areas themselves get little thought unless there's a project in them.
+Most productivity systems are built around projects and tasks. Getting Things Done (GTD), which the Almanac owes a lot to, does name "areas of focus". But its weight is on the doing: capture, clarify, organise, then do, defer or delegate. The areas of life that can't be "done", and arguably matter more, are there if you look for them, but they aren't where it takes you.
 
 That's a real gap. Health, money, relationships and spirituality are among the things that matter most over a lifetime, and often there's nothing to "do" about them. They need reflecting on, checking in on and nourishing. A system that only sees work to be done can't see them.
 
@@ -22,7 +22,7 @@ Think of life as a garden you grow and tend, rather than a factory line of thing
 - **A Visit** is checking in on one Tree. **A Seasonal walk** is looking at the whole garden, to see what's flourishing and what's been forgotten.
 - **Dormant and Pruned** make room for rest and for letting go. Resting on purpose isn't neglect, and letting go isn't failure.
 
-The Almanac can't create balance. It can make the lack of it visible, and that only works if you're honest about how each Tree is doing.
+Like GTD, or any system, the Almanac is a blank canvas. You get out what you put in, and if you cheat it, it cheats you. It can't create balance. It can make the lack of it visible, if you're honest about how each Tree is doing. What's different is that the lasting areas you care about are built in, at the centre, rather than left for you to add.
 
 ## Keeping the metaphor small
 
