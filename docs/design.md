@@ -4,8 +4,6 @@ The look is called **Ledger**: notes and pages read like a well-kept account boo
 
 That came from use. An early version put everything on one Tending page with tables, filters and toolbars. It was crowded, worse on the phone, and felt like chaos.
 
-![A Tree in light and dark, a Shoot and a Leaf](design/ledger-notes.png)
-
 ## The rules
 
 1. **Colour only ever means state.** It goes on the icon and the state word, never on a card, a fill or a background. A Thirsty Tree stands out because nothing else is competing.
@@ -21,15 +19,9 @@ The exact colours and sizes live in `vault/.obsidian/snippets/almanac-ledger.css
 
 ## The pages
 
-![Home and the views pages](design/ledger-pages.png)
-
 There are several small pages, each answering one question, with Home as the way in. Every other page ends with the same row of links.
 
-![A Tree on desktop](design/ledger-desktop.png)
-
 ## The icons
-
-![The four icon sets](design/ledger-icons.png)
 
 Plants is the default, because every kind is then a plant. The other sets ship too, and you can switch by turning one snippet off and another on. Monograms spell the kind out, so they don't rely on shape alone.
 
@@ -48,12 +40,3 @@ Ask these first:
 - Does it keep the reading order, with your writing before what the Almanac adds?
 - Is it calm on the phone, in light and dark?
 - Can core Obsidian do it ([ADR 7](adr/0007-manual-first-core-obsidian.md))?
-
-## About the pictures
-
-These are mockups from December 2026 with made-up notes, not screenshots. Some details changed before 2.2 shipped:
-
-- The **Waiting** state was added, and **Uneven** was dropped.
-- "Due a look" became "Visit due" everywhere.
-- The Tending, Standup and Pruned pages went. Home, Leaves and Shed do their jobs.
-- The counts beside headings, and the "Also on…" sections, weren't built.
