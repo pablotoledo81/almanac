@@ -1,10 +1,16 @@
 # Almanac
 
-A way of seeing where your attention goes across the lasting areas of life and work, so neglected ones get noticed and overtended ones get eased back. It's a set of Obsidian templates and views, used by hand.
+A place for the parts of life that matter, as well as the things that need doing. It shows where your attention goes, so neglected areas get noticed and crowded ones get eased back. It's a set of Obsidian templates and views, used by hand.
 
 ## Why it exists
 
-Productivity systems help you get more done. The Almanac is about balance: which parts of your life are getting care, which aren't, and whether that's what you want. The more we reflect on what we do, the more conscious our choices become. The Almanac is one way of supporting that.
+Most productivity systems are built around tasks and projects. The things that matter most over a lifetime, such as health, money, relationships and spirituality, only get a place in them when there's a project to do. But often they don't need doing. They need thinking about, checking in on and looking after.
+
+The Almanac holds both: the projects and tasks that are part of life and have to be managed, and the lasting areas that matter whether or not there's anything to do.
+
+They belong together because time and attention are finite. The areas we give most to, often work, tend to flourish, and the ones we neglect tend to wither. We all favour some over others, mostly without noticing. The Almanac won't fix that, but it makes it visible, and if you use it honestly it can help you bring back some balance.
+
+That's why it's a garden. Life is less like a factory line and more like something you grow and tend. [ADR 1](docs/adr/0001-garden-language.md) has the full story.
 
 It has three goals:
 
@@ -14,13 +20,15 @@ It has three goals:
 
 ## What it won't do
 
-It won't give you balance by itself. It tracks small actions and projects, shows which areas of life they feed, and nudges you to stop and look. Without those looks (Visits) it's just another task tracker, and there are plenty of those. The value is in the reflection.
+It won't give you balance by itself. It nudges you to stop and look, and the looking is up to you. Without it, the Almanac is just another task tracker, and there are plenty of those. The value is in the reflection.
 
 It isn't for hard deadlines and appointments, which belong in a calendar, or for admin nudges, which belong in a task app. Something you care about with no hard deadline belongs here.
 
 ## How it works, in short
 
-Lasting areas of life are **Trees**. Projects are **Shoots**, and single actions are **Leaves**: Leaves feed Shoots, and Shoots feed Trees. A new thought lands as a **Seed**, to sort later. Attention is water, so a Tree can be Healthy, Thirsty or Drowning. You **Visit** a note when its date comes round, and now and then take a **Seasonal walk** past all the big Trees together.
+The lasting areas of your life are **Trees**. Attention is water, so a Tree can be Healthy, Thirsty or Drowning. Projects are **Shoots** and tasks are **Leaves**, and they feed the Trees they're for, where that helps. A Tree can be perfectly healthy with neither.
+
+You **Visit** a Tree to check in on it, and now and then take a **Seasonal walk** past all the big ones together. A new thought lands as a **Seed**, to sort later.
 
 The same design serves a personal Almanac and a work one. Only the Trees differ.
 

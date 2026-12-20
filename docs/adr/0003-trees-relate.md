@@ -2,7 +2,17 @@
 
 Accepted 2026-12-08.
 
-Life isn't a tree. A family holiday belongs to Family and to Leisure, friendships need no sub-areas, and other areas want several. So every lasting area, at any size, is a Tree, and Trees link to each other through one property, `related`. The link has no direction and shows on both. A Shoot or Leaf names what it's for, and the kinds give the direction.
+## Context
+
+It's tempting to draw life as a neat tree, with big areas at the top and smaller ones beneath. Two versions of the Almanac worked that way. It suited work, where things are well defined, and fell apart on personal life.
+
+A family holiday belongs to Family and to Leisure. Friendships need no sub-areas, while other areas want several. With a fixed hierarchy you had to pick one home for each thing, and then remember which you'd picked. Life turned out to be more like a web.
+
+## Decision
+
+Every lasting area, at any size, is a Tree. Trees link to each other through one property, `related`. The link has no direction: make it from either end, and it shows on both.
+
+A Shoot or Leaf names the Tree it's for, or several. There the kinds give the direction, because a project is always for an area and never the other way round.
 
 ## Rejected
 
