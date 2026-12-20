@@ -6,6 +6,8 @@ Accepted 2026-11-23, updated 2026-12-20.
 
 Most productivity systems are built around projects and tasks. Getting Things Done (GTD), which the Almanac owes a lot to, does name "areas of focus". But its weight is on the doing: capture, clarify, organise, then do, defer or delegate. The areas of life that can't be "done", and arguably matter more, are there if you look for them, but they aren't where it takes you.
 
+It also leans on a weekly review. Done properly that can take two or three hours, and a ceremony that long is easy to skip. Once it's skipped, the rest goes stale.
+
 That's a real gap. Health, money, relationships and spirituality are among the things that matter most over a lifetime, and often there's nothing to "do" about them. They need reflecting on, checking in on and nourishing. A system that only sees work to be done can't see them.
 
 The second observation is about attention. The areas we give most energy to, often work, are the ones that grow and flourish. The ones we give least to wither. Time and attention are finite, so giving more to one means giving less to another, and we naturally favour some without noticing.
@@ -20,6 +22,7 @@ Think of life as a garden you grow and tend, rather than a factory line of thing
 - **Attention is water**, and there's only so much of it. A Tree can be Thirsty, but it can also be Drowning, because too much attention in one place does harm too.
 - **Shoots and Leaves** (projects and tasks) feed the Trees, where they help. They aren't the point of the Tree, and a Tree can be perfectly healthy with none.
 - **A Visit** is checking in on one Tree. **A Seasonal walk** is looking at the whole garden, to see what's flourishing and what's been forgotten.
+- **A little is enough.** A garden does better with a few minutes often than one long day you never get round to. One or two Visits, perhaps 20 minutes a week, is fine. There's no big review to keep up with or fall behind on.
 - **Dormant and Pruned** make room for rest and for letting go. Resting on purpose isn't neglect, and letting go isn't failure.
 
 Like GTD, or any system, the Almanac is a blank canvas. You get out what you put in, and if you cheat it, it cheats you. It can't create balance. It can make the lack of it visible, if you're honest about how each Tree is doing. What's different is that the lasting areas you care about are built in, at the centre, rather than left for you to add.
