@@ -1,10 +1,10 @@
 # Almanac
 
-A place for the parts of life that matter, as well as the things that need doing. It shows where your attention goes, so neglected areas get noticed and crowded ones get eased back. It's a set of Obsidian templates and views, used by hand.
+A place for keeping track of things that need doing without losing sight of things that matter. It is designed to help us make conscious choices about how we spend our time, and attend to the different areas of our lives in a more balanced way. It's a simple system of notes, build around Obsidian templates and views..
 
 ## Why it exists
 
-Most productivity systems are built around tasks and projects. The things that matter most over a lifetime, such as health, money, relationships and spirituality, only get a place in them when there's a project to do. But often they don't need doing. They need thinking about, checking in on and looking after.
+Most productivity systems are built around tasks and projects. The things that matter most over a lifetime, such as health, money, relationships and spirituality, only get a place in them when there's a project to do or something to 'fix'. But often they don't need doing. They need thinking about, checking in on and looking after.
 
 The Almanac holds both: the projects and tasks that are part of life and have to be managed, and the lasting areas that matter whether or not there's anything to do.
 
@@ -16,7 +16,7 @@ The Almanac has three goals:
 
 1. **A trusted place to capture thoughts.** Getting a thought in costs a title and nothing more.
 2. **Balance.** You can see when time, attention or energy goes disproportionately to one area while another is neglected.
-3. **Less overwhelm.** Above all, the Almanac must not create more work and admin. Dormant helps most so far: it's an agreement with yourself not to do something for now. How else the Almanac can reduce overwhelm is still an open question.
+3. **Less overwhelm.** Above all, the Almanac must not create more work and admin. Dormant helps most so far: it's an agreement with yourself not to do something for now. 
 
 ## What it won't do
 
@@ -26,7 +26,7 @@ It isn't for hard deadlines and appointments, which belong in a calendar, or for
 
 ## How it works, in short
 
-The lasting areas of your life are **Trees**. Attention is water, so a Tree can be Healthy, Thirsty or Drowning. Projects are **Shoots** and tasks are **Leaves**, and they feed the Trees they're for, where that helps. A Tree can be perfectly healthy with neither.
+The lasting areas of your life are **Trees**. Attention is the water. A Tree can be Healthy, Thirsty (not enough water) or Drowning (too much water). Projects are **Shoots** and tasks are **Leaves**, and they feed the Trees they're for, where that helps. A Tree can be perfectly healthy with neither.
 
 You **Visit** a Tree to check in on it, and now and then take a **Seasonal walk** past all the big ones together. A new thought lands as a **Seed**, to sort later.
 
