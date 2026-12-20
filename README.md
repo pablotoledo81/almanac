@@ -35,7 +35,10 @@ The same design serves a personal Almanac and a work one. Only the Trees differ.
 
 ## What it must always be
 
-- **Manual first.** Everything works by hand, on desktop and phone. Scripts and assistants are optional extras.
+- **Simple and low-tech.** At its core it's notes in a vault that carry states and gently nudge you when they need a look. That's all.
+- **Manual first.** Everything works by hand, on desktop and phone. Command-line tools and assistant skills are sugar on top, never something it depends on.
+- **Nothing to run.** No servers, services or APIs to deploy or keep alive.
+- **Cross-platform.** Mac, Windows, iPhone and Android: anywhere Obsidian runs.
 - **Core Obsidian only.** No community plugins, and no cost to performance or stability.
 - **A model, not a method.** It defines kinds of note, links, states and dates. How you use them is up to you.
 
