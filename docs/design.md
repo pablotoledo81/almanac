@@ -33,22 +33,10 @@ There are several small pages, each answering one question, with Home as the way
 
 Plants is the default, because every kind is then a plant. The other sets ship too, and you can switch by turning one snippet off and another on. Monograms spell the kind out, so they don't rely on shape alone.
 
-## What was tried and set aside
+## Learned in use
 
-- **Four tables on a Tree.** Too cluttered, above all on the phone.
-- **Field cards:** cards with coloured pills, and a coloured bar on each Shoot. Clear, but busy. Every note became a box with a badge.
-
-  ![Field cards](design/explored-field-cards.png)
-
-- **Washes:** the state fills the whole card. Bold, but colour took over the page, and a list of Trees turned into a patchwork.
-
-  ![Washes](design/explored-washes.png)
-
-- **Louder flags:** a highlighter, or a marked row. The first adds a colour that isn't a state. The second shouts about the whole note. Option 1 won.
-
-  ![Flag options](design/explored-flags.png)
-
-- **Group names that looked like section headings.** On the Leaves page you couldn't tell the two levels apart, so group names became small, quiet labels.
+- **Four tables on a Tree were too many**, above all on the phone. A Tree now has three short lists.
+- **Group names mustn't look like section headings.** On the Leaves page you couldn't tell the two levels apart, so group names became small, quiet labels.
 
 ## Adding something new
 
