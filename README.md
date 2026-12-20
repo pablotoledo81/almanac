@@ -12,7 +12,7 @@ They belong together because time and attention are finite. The areas we give mo
 
 That's why it's a garden. Life is less like a factory line and more like something you grow and tend. [ADR 1](docs/adr/0001-garden-language.md) has the full story.
 
-It has three goals:
+The Almanac has three goals:
 
 1. **A trusted place to capture thoughts.** Getting a thought in costs a title and nothing more.
 2. **Balance.** You can see when time, attention or energy goes disproportionately to one area while another is neglected.
