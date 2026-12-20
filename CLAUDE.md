@@ -1,6 +1,6 @@
 # Working on the Almanac
 
-Read `README.md` for what it is and why, and `GLOSSARY.md` for its words. If a skill looks for `CONTEXT.md`, use `GLOSSARY.md`. Decisions are in `docs/adr/`, and research is in `docs/research/`.
+Read `README.md` for what it is and why, and `GLOSSARY.md` for its words. If a skill looks for `CONTEXT.md`, use `GLOSSARY.md`. Decisions are in `docs/adr/`, and research is in `docs/research/`. Read `docs/design.md` before changing how anything looks.
 
 ## Rules
 

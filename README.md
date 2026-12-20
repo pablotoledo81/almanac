@@ -36,6 +36,7 @@ Needs **Obsidian 1.10.3 or later**. [SETUP.md](SETUP.md) covers opening the vaul
 
 - [GLOSSARY.md](GLOSSARY.md): what the words mean
 - [docs/adr/](docs/adr/): the main decisions, and why
+- [docs/design.md](docs/design.md): how it looks, and why
 - [docs/research/](docs/research/): what we've learned about Obsidian, and about using Claude with a vault
 - `vault/`: a ready-to-open vault, with its templates, views and settings
 - `scripts/`: `sort-notes`, which files notes into folders by kind (optional)
