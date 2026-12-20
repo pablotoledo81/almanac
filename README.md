@@ -1,6 +1,6 @@
 # Almanac
 
-A place for keeping track of things that need doing without losing sight of things that matter. It is designed to help us make conscious choices about how we spend our time, and attend to the different areas of our lives in a more balanced way. It's a simple system of notes, build around Obsidian templates and views..
+A place for keeping track of things that need doing without losing sight of things that matter. It is designed to help us make conscious choices about how we spend our time, and attend to the different areas of our lives in a more balanced way. It's a simple system of notes, built around Obsidian templates and views.
 
 ## Why it exists
 
@@ -12,11 +12,12 @@ They belong together because time and attention are finite. The areas we give mo
 
 That's why it's a garden. Life is less like a factory line and more like something you grow and tend. [ADR 1](docs/adr/0001-garden-language.md) has the full story.
 
-The Almanac has three goals:
+The Almanac has four goals:
 
 1. **A trusted place to capture thoughts.** Getting a thought in costs a title and nothing more.
 2. **Balance.** You can see when time, attention or energy goes disproportionately to one area while another is neglected.
-3. **Less overwhelm.** Above all, the Almanac must not create more work and admin. Dormant helps most so far: it's an agreement with yourself not to do something for now. 
+3. **Less overwhelm.** Dormant helps most so far: it's an agreement with yourself not to do something for now. How else to reduce overwhelm is [an open question](docs/open-questions.md).
+4. **Light enough to keep going.** Above all, the Almanac must not create more work and admin. A little is fine: one or two Visits, maybe 20 minutes a week. There's no long review to fall behind on.
 
 ## What it won't do
 
@@ -45,6 +46,7 @@ Needs **Obsidian 1.10.3 or later**. [SETUP.md](SETUP.md) covers opening the vaul
 - [GLOSSARY.md](GLOSSARY.md): what the words mean
 - [docs/adr/](docs/adr/): the main decisions, and why
 - [docs/design.md](docs/design.md): how it looks, and why
+- [docs/open-questions.md](docs/open-questions.md): what we don't know yet
 - [docs/research/](docs/research/): what we've learned about Obsidian, and about using Claude with a vault
 - `vault/`: a ready-to-open vault, with its templates, views and settings
 - `scripts/`: `sort-notes`, which files notes into folders by kind (optional)
