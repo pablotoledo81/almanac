@@ -4,21 +4,21 @@ Accepted 2026-12-07.
 
 ## Context
 
-Trees are permanent, and every action is a note. Put those together, and after a few years each Tree would trail hundreds of finished Leaves. A Pensions Tree would be mostly old paperwork, with the one thing that matters today buried in it.
-
-You Visit a Tree to ask how it's doing now. A long record of what you did gets in the way, and turns a check-in back into a tally of output.
+Trees are permanent, and every action and project is a note. Over months and years this results in Trees becoming cluttered with finished Shoots and Leaves, burying the things that matter today.
 
 ## Decision
 
-The Almanac shows what's alive now, not everything that ever happened. A Tree shows only what's still open or resting. Finished Leaves are deleted in time, and the Leaves page lists them so they're easy to clear.
+The Almanac shows what's alive now, not everything that ever happened. A Tree shows only what's still open or resting. Shoots and Leaves have little value once completed, so are deleted (or referenced) after a time to keep the almanac current and uncluttered.
 
-A Shoot is the exception. It shows every Leaf it has had, finished ones included, because it ends, and its history is how you see what it took.
+A Shoot is the exception for now. It shows every Leaf it has had, finished ones included, until they are deleted.
 
 ## Rejected
 
 - **History on the Tree**, for the reasons above.
 - **Archive folders.** They're one more place to file things, and one more thing to look after.
 - **Keeping every finished Leaf.** They pile up, and every view has to read past them.
+- **Keeping every finished Shoot.** Similarly, they accumulate over time and the older they are the less value they have.
+
 
 ## What it costs
 

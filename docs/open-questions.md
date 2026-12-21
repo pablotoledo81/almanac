@@ -24,6 +24,6 @@ It keeps its old state, so a neglected Tree can go on saying Healthy. If it has 
 
 "What's the most valuable thing I can be doing right now?" was one of the first reasons for building it. The Almanac shows what's in flight and which areas are thirsty, but it has no priorities, and leaves the choice to you. That may be right. More help could pull it back towards being a productivity system.
 
-## How long should finished Leaves be kept?
+## How long should finished Leaves / Shoots be kept?
 
-They're deleted in time ([ADR 9](adr/0009-not-an-archive.md)), but nothing says when, or prompts you to do it.
+Leaves are deleted in time ([ADR 9](adr/0009-not-an-archive.md)), but nothing says when, or prompts you to do it.
