@@ -26,4 +26,4 @@ It keeps its old state, so a neglected Tree can go on saying Healthy. If it has 
 
 ## How long should finished Leaves / Shoots be kept?
 
-Leaves are deleted in time ([ADR 9](adr/0009-not-an-archive.md)), but nothing says when, or prompts you to do it.
+Leaves and Shoots are deleted in time ([ADR 9](adr/0009-not-an-archive.md)), but nothing says when, or prompts you to do it.

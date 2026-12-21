@@ -4,9 +4,11 @@ Accepted 2026-11-23, updated 2026-12-20.
 
 ## Context
 
-Most productivity systems are built to help us track tasks and projects, but have no place for tracking other areas of our lives which matter to us. Getting Things Done (GTD), which the Almanac owes a lot to, does name "areas of focus". But GTD is weighted towards becoming a more efficient and productive "doer". That's an important skill, but for the most important things in life - health, relationships, money and spirituality - there's often nothing to "do". They need reflecting on, checking in on and nourishing. A system that only sees work to be done can't see them. And because our time and attention are finite, the areas we give most attention to, often work, tend to flourish, and the ones we neglect tend to wither. This was a primary motivation for the Almanac - it's a system that tries to hold the tasks and projects that are part of life, alongside the lasting areas that matter whether or not they need doing. 
+Most productivity systems are built to help us track tasks and projects, but have no place for tracking other areas of our lives which matter to us. Getting Things Done (GTD), which the Almanac owes a lot to, does name "areas of focus". But GTD is weighted towards becoming a more efficient and productive "doer". That's an important skill, but for the most important things in life - health, relationships, money and spirituality - there's often nothing to "do". They need reflecting on, checking in on and nourishing. A system that only sees work to be done can't see them. 
 
-Language is powerful. Words like task, project and goal are inherently productivity-based. I wanted the language of the Almanac to help people stop thinking about life as an endless todo list that we strive to finish, and encourage a kinder, more holistic, balanced approach to engaging with life and work. That is how the gardening vocabulary was born.
+Because our time and attention are finite, the areas we give most attention to, often work, tend to flourish, and the ones we neglect tend to wither. This was a primary motivation for the Almanac - it's a system that tries to hold the tasks and projects that are part of life, alongside the lasting areas that matter whether or not they need doing. 
+
+Language is powerful. Words like task, project and goal are inherently productivity-based. The aim was for the Almanac language to encourage people stop thinking about life as an endless todo list that we strive to finish, and encourage a kinder, more holistic, balanced approach to engaging with life and work. That is how the gardening vocabulary was born.
 
 ## Decision
 
@@ -24,7 +26,6 @@ Like GTD, or any system, the Almanac is a blank canvas. You get out what you put
 ## Keeping the metaphor small
 
 Each word has to earn its place. The value in the gardening metaphor is in using words that help us think and attend to areas of life that other productivity systems gloss over, not in replacing all productivity words with gardening ones.  That's why work states are simply Active, Waiting and Done rather than their gardening equivalents.
-
 ## Rejected
 
 - **Productivity words.** Project was dropped for Shoot because it loses the link to the Tree.
