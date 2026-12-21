@@ -24,6 +24,8 @@ It keeps its old state, so a neglected Tree can go on saying Healthy. If it has 
 
 "What's the most valuable thing I can be doing right now?" was one of the first reasons for building it. The Almanac shows what's in flight and which areas are thirsty, but it has no priorities, and leaves the choice to you. That may be right. More help could pull it back towards being a productivity system.
 
+One idea from the Wheel of Life ([similar systems](research/similar-systems.md)): also record how much each area matters to you, so a Thirsty Tree that matters a lot stands out.
+
 ## How long should finished Leaves / Shoots be kept?
 
 Leaves and Shoots are deleted in time ([ADR 9](adr/0009-not-an-archive.md)), but nothing says when, or prompts you to do it.
