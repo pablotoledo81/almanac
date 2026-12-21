@@ -1,6 +1,6 @@
 # Almanac
 
-A place for keeping track of things that need doing without losing sight of things that matter. Designed to help make conscious choices about how you spend your time, and attend to the different areas of our lives in a more balanced way. It's a simple system of notes, built around Obsidian templates and views.
+A place for keeping track of things that need doing without losing sight of things that matter. Designed to help make conscious choices about how we spend our time, and attend to the different areas of our lives in a more balanced way. It's a simple system of notes, built around Obsidian templates and views.
 
 ## Why it exists
 
@@ -10,12 +10,12 @@ The Almanac holds both: the projects and tasks that are part of life and have to
 
 They belong together because time and attention are finite. The areas we give most to, often work, tend to flourish, and the ones we neglect tend to wither. We all favour some over others, mostly without noticing. The Almanac won't fix that, but it makes it visible, and if you use it honestly it can help you bring back some balance.
 
-The Almanac uses the metaphor of life as garden - something you grow and tend rather than an endless todo list (see [ADR 1](docs/adr/0001-garden-language.md)).
+The Almanac uses the metaphor of life as a garden: something you grow and tend rather than an endless todo list (see [ADR 1](docs/adr/0001-garden-language.md)).
 
 The Almanac has four goals:
 
 1. **A trusted place to capture thoughts.** Getting a thought in costs a title and nothing more.
-2. **Support Balance.** You can see when time, attention or energy goes disproportionately to one area while another is neglected.
+2. **Support balance.** You can see when time, attention or energy goes disproportionately to one area while another is neglected.
 3. **Manage overwhelm.** Getting thoughts and tasks out of our head, making them visible, deciding what needs doing now and what can wait.
 4. **Light enough to keep going.** Above all, the Almanac must not create more work and admin. A little is fine: one or two Visits, maybe 20 minutes a week. There's no long review to fall behind on.
 

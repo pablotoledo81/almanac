@@ -4,11 +4,11 @@ Accepted 2026-12-07.
 
 ## Context
 
-Trees are permanent, and every action and project is a note. Over months and years this results in Trees becoming cluttered with finished Shoots and Leaves, burying the things that matter today.
+Trees are permanent, and every action and project is a note. Over months and years this results in the Almanac becoming cluttered with finished Shoots and Leaves, burying the things that matter today.
 
 ## Decision
 
-The Almanac shows what's alive now, not everything that ever happened. A Tree shows only what's still open or resting. Shoots and Leaves have little value once completed, so are deleted (or referenced) after a time to keep the almanac current and uncluttered.
+The Almanac shows what's alive now, not everything that ever happened. A Tree shows only what's still open or resting. Shoots and Leaves have little value once completed, so can be deleted after a time to keep the Almanac current and uncluttered.
 
 A Shoot is the exception for now. It shows every Leaf it has had, finished ones included, until they are deleted.
 
@@ -22,4 +22,4 @@ A Shoot is the exception for now. It shows every Leaf it has had, finished ones 
 
 ## What it costs
 
-A deleted Leaf is gone. Anything worth remembering has to be written somewhere that lasts, such as the Tree's Visit log or a Reference.
+A deleted Shoot or Leaf is gone. Anything worth remembering has to be written somewhere that lasts, such as the Tree's Visit log or a Reference.
