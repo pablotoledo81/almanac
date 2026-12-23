@@ -19,7 +19,6 @@ Read `README.md` for what it is and why, and `GLOSSARY.md` for its words. If a s
 - **Bring decisions to the owner.** Don't settle them as defaults buried in a document.
 - **Docs explain why, briefly.** The vault itself shows how. Record a decision as a short ADR: the problem behind it, what was decided, and what was rejected.
 
-
 ## Agent skills
 
 ### Issue tracker
