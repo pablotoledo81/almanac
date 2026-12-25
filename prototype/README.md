@@ -4,3 +4,10 @@ Throwaway, not for merging. It answers [Can you write first, then apply a templa
 
 - `index.html`: the mockups. Open it in a browser. `page.src.html` is the same page without the stylesheet copied in.
 - `../vault`: the changed templates, lists and styling, with made-up notes. Not tried in Obsidian.
+
+## One Related list
+
+For [What does one Related list look like on every kind of note?](https://github.com/pablotoledo81/almanac/issues/28)
+
+- `related.html`: today's layout and three others (A by kind, B flat, C by role) on the same made-up notes. `related.src.html` is the same without the stylesheet copied in.
+- `Related.base` has a matching view for each. Not tried in Obsidian.

@@ -20,6 +20,10 @@ formulas:
   showHere: 'formula.namedHere || (formula.namesThis && (this.type == "shoot" || (state != "Done" && state != "Pruned")))'
   kindGroup: 'if(type == "tree", "Trees", if(type == "shoot", "Shoots", if(type == "leaf", "Leaves", "References")))'
   kindRank: 'if(type == "tree", 0, if(type == "shoot", 1, if(type == "reference", 2, 3)))'
+  isWork: 'type == "shoot" || type == "leaf"'
+  hereIsWork: 'this.type == "shoot" || this.type == "leaf"'
+  role: 'if(formula.hereIsWork && formula.namedHere && (type == "tree" || type == "shoot"), "For", if(formula.isWork && formula.namesThis && (this.type == "tree" || this.type == "shoot"), "Growing here", "See also"))'
+  roleRank: 'if(type == "tree", 0, if(type == "shoot", 1, if(type == "leaf", 2, 3)))'
 filters:
   and:
     - 'file.ext == "md"'
@@ -63,6 +67,22 @@ views:
     order: [file.name, formula.mark, formula.end]
     sort:
       - property: formula.kindRank
+        direction: ASC
+      - property: formula.stateRank
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: list
+    name: Related by role
+    filters:
+      and:
+        - 'formula.showHere'
+    groupBy:
+      property: formula.role
+      direction: ASC
+    order: [file.name, formula.mark, formula.end]
+    sort:
+      - property: formula.roleRank
         direction: ASC
       - property: formula.stateRank
         direction: ASC

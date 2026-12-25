@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Three layouts of the one Related list, plus today's, on the same notes. ?variant=today|A|B|C -->
+<html lang="en"><head><meta charset="utf-8"><title>One Related list</title>
+<meta name="claude:search" content="A clickable phone-sized prototype of a notes app page comparing layouts for one list of related notes: separate sections, grouped by kind, flat, and grouped by role. Arrows switch layout, a menu switches note, and tapping a row opens it. Sample gardening notes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#fff,#1a1a1a);color:light-dark(#222,#dadada);font:15px/1.5 system-ui,sans-serif;overflow-x:clip;
+--text-normal:light-dark(#222,#dadada);--text-muted:light-dark(#5c5c5c,#b3b3b3);--background-modifier-border:light-dark(#e0e0e0,#363636);--font-text:system-ui,sans-serif}
+main{max-width:393px;margin:auto;padding:28px 20px 190px}
+main p{margin:12px 0 0}main .inline-title{margin-bottom:12px}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(393px,calc(100% - 20px));background:light-dark(#1b241a,#e6ece3);color:light-dark(#fff,#10160f);border-radius:20px;padding:8px;display:grid;grid-template-columns:48px 1fr 48px;gap:6px;align-items:center;box-shadow:0 4px 18px #0006}
+#bar button,#bar select{font:inherit;min-height:44px;border:0;border-radius:12px;background:light-dark(#36432f,#cbd6c6);color:inherit;cursor:pointer}
+#bar button{font-size:20px}
+#lab{text-align:center;line-height:1.25}#lab b{display:block}#lab span{font-size:12px}
+#bar select{grid-column:1/-1;width:100%;padding:0 12px;font-size:16px}
+#bar :focus-visible,main a:focus-visible{outline:3px solid #6fcf97;outline-offset:2px}
+</style><style>/*CSS*/</style></head><body>
+<main id="note"></main>
+<nav id="bar" aria-label="Prototype controls"><button id="prev" aria-label="Previous layout">←</button><div id="lab" aria-live="polite"></div><button id="next" aria-label="Next layout">→</button><select id="pick" aria-label="Note"></select></nav>
+<script>{
+const N={
+'Garden':{k:'tree',s:'Thirsty',r:['Home upkeep','Planting calendar'],t:'Somewhere to sit out in, and a few things to eat. Low effort matters more than neat.'},
+'Home upkeep':{k:'tree',s:'Healthy',r:[]},'Cooking':{k:'tree',s:'Healthy',r:['Garden']},'Time outdoors':{k:'tree',s:'Drowning',r:['Garden']},
+'Build raised beds':{k:'shoot',s:'Active',r:['Garden','Planting calendar'],t:'Two beds along the south fence, ready to plant by March.'},
+'Plan the spring planting':{k:'shoot',s:'Active',r:['Garden','Planting calendar']},
+'Replace the shed roof':{k:'shoot',s:'Waiting',r:['Garden','Home upkeep']},
+'Dig a small pond':{k:'shoot',s:'Dormant',r:['Garden']},
+'Order timber for the beds':{k:'leaf',s:'Active',r:['Build raised beds'],t:'Six boards, untreated. The yard delivers on Thursdays.'},
+'Fill the beds with compost':{k:'leaf',s:'Active',r:['Build raised beds']},
+'Ask about delivery':{k:'leaf',s:'Waiting',r:['Build raised beds']},
+'Measure the south fence':{k:'leaf',s:'Done',d:'12 Dec',r:['Build raised beds']},
+'Prune the apple tree':{k:'leaf',s:'Active',r:['Garden']},'Sharpen the shears':{k:'leaf',s:'Active',r:['Garden']},
+'Clear the gutters behind the greenhouse':{k:'leaf',s:'Active',r:['Garden']},'Borrow a hedge trimmer':{k:'leaf',s:'Waiting',r:['Garden']},
+'Move the compost bin':{k:'leaf',s:'Dormant',r:['Garden']},
+'Planting calendar':{k:'reference',r:[],t:'Broad beans: November or February. Garlic: before the shortest day.'},
+'Soil test results':{k:'reference',r:[]},
+'Learning the piano':{k:'tree',s:'Healthy',r:[],t:'Ten minutes most days.'}};
+N['Garden'].r.push('Soil test results');
+const V={today:['Today','separate sections'],A:['A: by kind','a quiet label for each kind'],B:['B: flat','no labels, the icons do the work'],C:['C: by role','For, Growing here, See also']},vs=Object.keys(V);
+const T=[['Garden','A busy Tree'],['Build raised beds','A Shoot'],['Order timber for the beds','A Leaf'],['Planting calendar','A Reference'],['Learning the piano','A Tree with nothing related']];
+const K={tree:'Tree',shoot:'Shoot',leaf:'Leaf',reference:'Reference'},P={tree:'Trees',shoot:'Shoots',reference:'References',leaf:'Leaves'};
+const sr=['Active','Waiting','Dormant','Done'],$=i=>document.getElementById(i),low=x=>(x||'none').toLowerCase();
+let q=null;try{q=new URLSearchParams(location.search).get('variant')}catch(e){}
+let v=V[q]?q:'A',cur='Garden';
+const prop=h=>`<div class="bases-list-property">${h}</div>`,mark=n=>prop(`<span class="alm-mark alm-k-${n.k} alm-s-${low(n.s)}"></span>`);
+const word=(n,x)=>`<span class="alm-word alm-s-${low(n.s)}">${x||n.s}</span>`;
+const row=n=>{const o=N[n],e=o.k=='tree'||o.k=='shoot'||o.s=='Waiting'?word(o):o.d?word(o,'Done '+o.d):'';return `<li class="bases-list-item">${prop(`<a href="#" data-n="${n}">${n}</a>`)}${mark(o)}${prop(`<span class="alm-end">${e}</span>`)}</li>`};
+const embed=(alt,h)=>`<div class="bases-embed" alt="no-toolbar ${alt}">${h}</div>`,ul=(r,h='')=>`<div class="bases-list-group">${h}<ul>${r.map(row).join('')}</ul></div>`;
+const lab=x=>`<div class="bases-group-heading"><span class="bases-group-value">${x}</span></div>`;
+const sort=(a,kr=['tree','shoot','leaf','reference'])=>[...a].sort((x,y)=>kr.indexOf(N[x].k)-kr.indexOf(N[y].k)||sr.indexOf(N[x].s)-sr.indexOf(N[y].s)||x.localeCompare(y));
+const groups=(all,names,f)=>embed('alm-subgroups',names.map(g=>{const a=all.filter(x=>f(x)==g);return a.length?ul(a,lab(g)):''}).join(''));
+const work=x=>N[x].k=='shoot'||N[x].k=='leaf',grows=x=>N[x].k=='tree'||N[x].k=='shoot';
+const role=(me,x)=>work(me)&&grows(x)&&N[me].r.includes(x)?'For':work(x)&&grows(me)&&N[x].r.includes(me)?'Growing here':'See also';
+const gap='<div style="height:56px"></div>';
+function draw(){const n=N[cur],old=v=='today',by=Object.keys(N).filter(x=>N[x].r.includes(cur)),open=x=>N[x].s!='Done';
+const f=(a,b)=>`<span class="alm-fact"><span class="alm-key">${a}</span><span>${b}</span></span>`,sec=(h,a)=>`<h2>${h}</h2>`+(a.length?embed('',ul(sort(a))):gap);
+let h=`<div class="inline-title"${old&&n.k!='reference'?` style="--alm-eyebrow:'${K[n.k].toUpperCase()}'"`:''}>${cur}</div>`;
+if(!(old&&n.k=='reference'))h+=embed('alm-header',`<div class="bases-list-group"><ul><li class="bases-list-item">${prop('')}${mark(n)}${old?'':prop(`<span class="alm-kind">${K[n.k]}</span>`)}${n.s?prop(word(n)):''}${n.k=='reference'?'':prop(`<span class="alm-facts">${n.k=='tree'?f('visit due','10 Jan · in 16 days'):f('created','1 Dec')}</span>`)}</li></ul></div>`);
+const txt=n.t?`<p>${n.t}</p>`:'';
+if(old){h+=txt;
+if(n.k=='tree')h+=sec('Open leaves',by.filter(x=>N[x].k=='leaf'&&open(x)))+sec('Shoots',by.filter(x=>N[x].k=='shoot'&&open(x)))+sec('Related trees',[...by,...n.r].filter(x=>N[x].k=='tree'));
+if(n.k=='shoot')h+=sec('Leaves',by.filter(x=>N[x].k=='leaf'));
+if(work(cur))h+=sec('Related',n.r);
+}else{const all=sort(new Set([...n.r,...by.filter(x=>n.k=='shoot'||open(x))]));
+h+=`<h2>Description</h2>${txt}<h2>Related</h2>`;
+h+=!all.length?gap:v=='B'?embed('',ul(all)):v=='A'?groups(all,['Trees','Shoots','References','Leaves'],x=>P[N[x].k]):groups(all,['For','Growing here','See also'],x=>role(cur,x))}
+$('note').innerHTML=`<div class="markdown-preview-view alm-note"><div class="markdown-rendered">${h}</div></div>`;
+$('lab').innerHTML=`<b>${V[v][0]}</b><span>${V[v][1]}</span>`;
+$('pick').innerHTML=(T.some(t=>t[0]==cur)?'':`<option value="${cur}">${cur}</option>`)+T.map(t=>`<option value="${t[0]}">${t[1]}: ${t[0]}</option>`).join('');$('pick').value=cur}
+const step=d=>{v=vs[(vs.indexOf(v)+d+vs.length)%vs.length];try{const u=new URL(location);u.searchParams.set('variant',v);history.replaceState(null,'',u)}catch(e){}draw()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('pick').onchange=e=>{cur=e.target.value;draw();scrollTo(0,0)};
+addEventListener('keydown',e=>{if(e.target.matches('select,input'))return;if(e.key=='ArrowLeft')step(-1);if(e.key=='ArrowRight')step(1)});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-n]');if(!a)return;e.preventDefault();cur=a.dataset.n;draw();scrollTo(0,0)});
+const mq=matchMedia('(prefers-color-scheme:dark)'),theme=()=>{const t=document.documentElement.dataset.theme,d=t?t=='dark':mq.matches;document.body.classList.toggle('theme-dark',d);document.body.classList.toggle('theme-light',!d)};
+theme();mq.addEventListener('change',theme);new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+draw()}</script></body></html>
