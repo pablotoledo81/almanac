@@ -12,4 +12,4 @@ cssclasses:
 Broad beans: November or February. Garlic: before the shortest day.
 
 ## Related
-![[Related.base#Related|no-toolbar alm-subgroups]]
+![[Related.base#Related|no-toolbar alm-subgroups alm-related]]

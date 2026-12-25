@@ -22,7 +22,7 @@ formulas:
   kindRank: 'if(type == "tree", 0, if(type == "shoot", 1, if(type == "reference", 2, 3)))'
   isWork: 'type == "shoot" || type == "leaf"'
   hereIsWork: 'this.type == "shoot" || this.type == "leaf"'
-  role: 'if(formula.hereIsWork && formula.namedHere && (type == "tree" || type == "shoot"), "For", if(formula.isWork && formula.namesThis && (this.type == "tree" || this.type == "shoot"), "Growing here", "See also"))'
+  role: 'if(formula.hereIsWork && formula.namedHere && (type == "tree" || type == "shoot"), "For", if(formula.isWork && formula.namesThis && (this.type == "tree" || this.type == "shoot"), "Growth", "See also"))'
   roleRank: 'if(type == "tree", 0, if(type == "shoot", 1, if(type == "leaf", 2, 3)))'
 filters:
   and:
@@ -44,7 +44,7 @@ views:
       - property: file.name
         direction: ASC
   - type: list
-    name: Related
+    name: Related by kind
     filters:
       and:
         - 'formula.showHere'
@@ -73,7 +73,7 @@ views:
       - property: file.name
         direction: ASC
   - type: list
-    name: Related by role
+    name: Related
     filters:
       and:
         - 'formula.showHere'

@@ -14,4 +14,4 @@ cssclasses:
 Two beds along the south fence, ready to plant by March.
 
 ## Related
-![[Related.base#Related|no-toolbar alm-subgroups]]
+![[Related.base#Related|no-toolbar alm-subgroups alm-related]]

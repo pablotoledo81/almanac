@@ -16,4 +16,4 @@ cssclasses:
 Somewhere to sit out in, and a few things to eat. Low effort matters more than neat.
 
 ## Related
-![[Related.base#Related|no-toolbar alm-subgroups]]
+![[Related.base#Related|no-toolbar alm-subgroups alm-related]]

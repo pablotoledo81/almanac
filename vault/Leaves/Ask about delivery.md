@@ -14,4 +14,4 @@ cssclasses:
 
 
 ## Related
-![[Related.base#Related|no-toolbar alm-subgroups]]
+![[Related.base#Related|no-toolbar alm-subgroups alm-related]]

@@ -255,6 +255,20 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
   color: var(--alm-muted);
 }
 
+/* An empty Related list says so. The words sit in the space Bases already leaves, and change no
+   height: Bases uses heights to decide how many rows to draw (see 2). */
+.bases-embed[alt~="alm-related"] { position: relative; }
+.bases-embed[alt~="alm-related"]:not(:has(.bases-list-item))::before {
+  content: "Nothing related";
+  position: absolute;
+  top: 14px;
+  left: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--alm-muted);
+  pointer-events: none;
+}
+
 /* 6. State, flags, dates. */
 .alm-mark {
   display: inline-block;
