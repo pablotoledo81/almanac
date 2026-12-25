@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>One body for every note</title>
+<meta name="claude:search" content="A clickable prototype of how notes look when every kind shares one body: header, Description and a single Related list. Switch between today's layout, a grouped list and a flat list, and tap a row to open that note in a phone-shaped frame.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9efe6,#10160f);--ink:light-dark(#1b241a,#e6ece3);--soft:light-dark(#53604f,#a3ae9f);--sel:light-dark(#1e6a3a,#6fcf97);--selink:light-dark(#fff,#0d140d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip;
+--text-normal:light-dark(#222,#dadada);--text-muted:light-dark(#5c5c5c,#b3b3b3);--background-modifier-border:light-dark(#e0e0e0,#363636);--font-text:system-ui,sans-serif}
+.wrap{max-width:980px;margin:auto;padding:20px 16px 40px;display:grid;gap:20px}
+h1{font-size:30px;line-height:1.1;margin:0}
+.wrap p{margin:0}#why{color:var(--soft);min-height:4.5em}
+.seg{display:flex;flex-wrap:wrap;gap:6px;border:0;padding:0;margin:0}
+.seg legend{font-size:14px;color:var(--soft);padding:0 0 4px}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--soft);background:none;color:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:var(--selink)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.side{display:grid;gap:16px;align-content:start}
+.phone{background:light-dark(#fff,#000);border-radius:32px;padding:36px 24px 48px;min-height:680px;width:100%;max-width:393px;margin:auto}
+@media(max-width:799px){.wrap{gap:14px}.side{display:contents}.wrap p{order:2}h1{font-size:24px}.phone{order:1}#why{min-height:0}}
+@media(min-width:800px){.wrap{grid-template-columns:1fr 393px;gap:48px;padding-top:48px}}
+.phone h2{font-size:13px}.phone p{margin:12px 0 0;font-size:15px;line-height:1.5}.phone .inline-title{margin-bottom:12px}
+</style>
+<style>/*CSS*/</style></head><body>
+<main class="wrap"><div class="side">
+<h1>One body for every note</h1>
+<fieldset class="seg" id="layouts"><legend>Layout</legend></fieldset>
+<fieldset class="seg" id="notes"><legend>Note</legend></fieldset>
+<p id="why" aria-live="polite"></p>
+<p style="font-size:14px;color:var(--soft)">Sample notes, drawn in a browser with the Almanac's stylesheet. Obsidian may differ slightly. Tap a row to open it.</p>
+</div><div class="phone" id="phone"></div></main>
+<script>{
+const N={
+'Garden':{k:'tree',s:'Thirsty',r:['Home upkeep','Planting calendar'],t:'Somewhere to sit out in, and a few things to eat. Low effort matters more than neat.'},
+'Home upkeep':{k:'tree',s:'Healthy',r:[]},
+'Build raised beds':{k:'shoot',s:'Active',r:['Garden'],t:'Two beds along the south fence, ready to plant by March.'},
+'Replace the shed roof':{k:'shoot',s:'Waiting',r:['Garden','Home upkeep']},
+'Order timber for the beds':{k:'leaf',s:'Active',r:['Build raised beds'],t:'Six boards, untreated. The yard delivers on Thursdays.'},
+'Measure the south fence':{k:'leaf',s:'Done',d:'12 Dec',r:['Build raised beds']},
+'Ask about delivery':{k:'leaf',s:'Waiting',r:['Build raised beds']},
+'Prune the apple tree':{k:'leaf',s:'Active',r:['Garden']},
+'Sharpen the shears':{k:'leaf',s:'Active',r:['Garden']},
+'Planting calendar':{k:'reference',r:[],t:'Broad beans: November or February. Garlic: before the shortest day.'},
+'Water butt by the shed':{k:'seed',r:[],t:'Would save dragging the hose round. Is there a downpipe on that side?'}};
+const L={today:'Today',grouped:'One list, grouped',flat:'One list, flat'};
+const W={today:'What the current templates give you. Each kind has its own sections, and a Reference or a Seed has nothing but your text.',
+grouped:'Every note has the same body. The one Related list is split by kind with small quiet labels, and a label only appears when it has something under it.',
+flat:'Every note has the same body. The one Related list has no labels: Trees come first, then Shoots, References and Leaves, and the icons tell them apart.'};
+const K={tree:'Tree',shoot:'Shoot',leaf:'Leaf',reference:'Reference',seed:'Seed'},P={tree:'Trees',shoot:'Shoots',reference:'References',leaf:'Leaves'};
+const kr=['tree','shoot','reference','leaf'],sr=['Active','Waiting','Dormant','Done'];
+let lay='grouped',cur='Garden';const $=i=>document.getElementById(i);
+const c=x=>(x||'none').toLowerCase(),prop=h=>`<div class="bases-list-property">${h}</div>`;
+const mark=n=>prop(`<span class="alm-mark alm-k-${n.k} alm-s-${c(n.s)}"></span>`);
+const word=(n,x)=>`<span class="alm-word alm-s-${c(n.s)}">${x||n.s}</span>`;
+const row=n=>{const o=N[n],e=o.k=='tree'||o.k=='shoot'||o.s=='Waiting'?(o.s?word(o):''):o.d?word(o,'Done '+o.d):'';
+return `<li class="bases-list-item">${prop(`<a href="#" data-n="${n}">${n}</a>`)}${mark(o)}${prop(`<span class="alm-end">${e}</span>`)}</li>`};
+const embed=(alt,h)=>`<div class="bases-embed" alt="no-toolbar ${alt}">${h}</div>`,ul=(r,h='')=>`<div class="bases-list-group">${h}<ul>${r.join('')}</ul></div>`;
+const sort=a=>a.sort((x,y)=>kr.indexOf(N[x].k)-kr.indexOf(N[y].k)||sr.indexOf(N[x].s)-sr.indexOf(N[y].s)||x.localeCompare(y));
+const naming=n=>Object.keys(N).filter(x=>N[x].r.includes(n)),open=x=>N[x].s!='Done';
+const sec=(h,a)=>`<h2>${h}</h2>`+embed('',ul(sort(a).map(row)));
+function draw(){const n=N[cur],old=lay=='today',plain=old&&(n.k=='reference'||n.k=='seed');
+let h=`<div class="inline-title"${old&&!plain?` style="--alm-eyebrow:'${K[n.k].toUpperCase()}'"`:''}>${cur}</div>`;
+if(!plain){const f=(a,b)=>`<span class="alm-fact"><span class="alm-key">${a}</span><span>${b}</span></span>`;
+h+=embed('alm-header',ul([`<li class="bases-list-item">${prop('')}${mark(n)}${old?'':prop(`<span class="alm-kind">${K[n.k]}</span>`)}${n.s?prop(word(n)):''}${prop(`<span class="alm-facts">${n.k=='tree'?f('visit due','10 Jan · in 16 days'):f('created','1 Dec')+(n.d?f('done',n.d):'')}</span>`)}</li>`]))}
+const by=naming(cur);
+if(old){h+=n.t?`<p>${n.t}</p>`:'';
+if(n.k=='tree')h+=sec('Open leaves',by.filter(x=>N[x].k=='leaf'&&open(x)))+sec('Shoots',by.filter(x=>N[x].k=='shoot'&&open(x)))+sec('Related trees',[...by,...n.r].filter(x=>N[x].k=='tree'));
+if(n.k=='shoot')h+=sec('Leaves',by.filter(x=>N[x].k=='leaf'));
+if(n.k=='shoot'||n.k=='leaf')h+=sec('Related',[...n.r]);
+}else{const all=sort([...new Set([...n.r,...by.filter(x=>n.k=='shoot'||open(x))])]);
+h+=`<h2>Description</h2>${n.t?`<p>${n.t}</p>`:''}<h2>Related</h2>`;
+h+=lay=='flat'?embed('',ul(all.map(row))):embed('alm-subgroups',kr.map(k=>{const g=all.filter(x=>N[x].k==k);return g.length?ul(g.map(row),`<div class="bases-group-heading"><span class="bases-group-value">${P[k]}</span></div>`):''}).join(''))}
+$('phone').innerHTML=`<div class="markdown-preview-view alm-note"><div class="markdown-rendered">${h}</div></div>`;
+$('why').textContent=W[lay];
+for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.l?b.dataset.l==lay:b.dataset.n==cur)}
+$('layouts').insertAdjacentHTML('beforeend',Object.keys(L).map(l=>`<button data-l="${l}">${L[l]}</button>`).join(''));
+$('notes').insertAdjacentHTML('beforeend',[['Garden','Tree'],['Build raised beds','Shoot'],['Order timber for the beds','Leaf'],['Planting calendar','Reference'],['Water butt by the shed','Seed']].map(x=>`<button data-n="${x[0]}">${x[1]}</button>`).join(''));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-l],[data-n]');if(!b)return;e.preventDefault();b.dataset.l?lay=b.dataset.l:cur=b.dataset.n;draw()});
+const mq=matchMedia('(prefers-color-scheme:dark)'),theme=()=>{const t=document.documentElement.dataset.theme,d=t?t=='dark':mq.matches;document.body.classList.toggle('theme-dark',d);document.body.classList.toggle('theme-light',!d)};
+theme();mq.addEventListener('change',theme);const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+draw()}</script></body></html>

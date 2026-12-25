@@ -17,20 +17,54 @@ formulas:
   typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
   stateRank: 'if(state == "Active", 0, if(state == "Waiting", 1, if(state == "Dormant", 2, if(state == "Done", 3, 4))))'
   namedHere: 'if(this.related.isEmpty(), false, this.related.filter(if(value.asFile(), value.asFile().path == file.path, false)).length > 0)'
+  showHere: 'formula.namedHere || (formula.namesThis && (this.type == "shoot" || (state != "Done" && state != "Pruned")))'
+  kindGroup: 'if(type == "tree", "Trees", if(type == "shoot", "Shoots", if(type == "leaf", "Leaves", "References")))'
+  kindRank: 'if(type == "tree", 0, if(type == "shoot", 1, if(type == "reference", 2, 3)))'
 filters:
   and:
     - 'file.ext == "md"'
     - '!file.inFolder("Templates")'
     - '!file.inFolder("Views")'
     - 'type == "tree" || type == "shoot" || type == "leaf" || type == "reference"'
-    - 'formula.namedHere'
     - 'file.path != this.file.path'
 views:
   - type: list
     name: Named here
+    filters:
+      and:
+        - 'formula.namedHere'
     order: [file.name, formula.mark, formula.end]
     sort:
       - property: formula.typeRank
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: list
+    name: Related
+    filters:
+      and:
+        - 'formula.showHere'
+    groupBy:
+      property: formula.kindGroup
+      direction: DESC
+    order: [file.name, formula.mark, formula.end]
+    sort:
+      - property: formula.kindRank
+        direction: ASC
+      - property: formula.stateRank
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: list
+    name: Related flat
+    filters:
+      and:
+        - 'formula.showHere'
+    order: [file.name, formula.mark, formula.end]
+    sort:
+      - property: formula.kindRank
+        direction: ASC
+      - property: formula.stateRank
         direction: ASC
       - property: file.name
         direction: ASC
