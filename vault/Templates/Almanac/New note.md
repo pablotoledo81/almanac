@@ -1,5 +1,6 @@
 ---
 related:
+visit_due:
 created: {{date}}
 cssclasses:
   - alm-note

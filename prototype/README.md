@@ -19,3 +19,11 @@ For [How should a Reference look in a list?](https://github.com/pablotoledo81/al
 - `reference.html`: icon ideas in all four sets, with switches for the end of the row and a quieter name. `?variant=A` (label), `B` (book), `C` (page) or `today`. `reference.src.html` is the same without the stylesheet copied in.
 
 Chosen: the book (a diamond in Shapes, R in Monograms), nothing at the end, the name as on a Leaf. The icons and styling are in `../vault`. Not tried in Obsidian.
+
+## The final templates
+
+For [What goes in the default template, and in each kind's template?](https://github.com/pablotoledo81/almanac/issues/33)
+
+- `../vault/Templates/Almanac` has the agreed templates: New note holds the body and shared properties, and a kind sets only `type` and `state`. The layouts are gone.
+- `Trees/Long list` has 40 Leaves, to check that a long list draws every row.
+- Set the default template by hand: Settings → Files and links. Not tried in Obsidian.
