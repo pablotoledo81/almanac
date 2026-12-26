@@ -58,7 +58,7 @@ const gap=()=>`<div style="height:56px;padding-top:14px;color:var(--text-muted)"
 function draw(){const n=N[cur],old=v=='today',by=Object.keys(N).filter(x=>N[x].r.includes(cur)),open=x=>N[x].s!='Done';
 const f=(a,b)=>`<span class="alm-fact"><span class="alm-key">${a}</span><span>${b}</span></span>`,sec=(h,a)=>`<h2>${h}</h2>`+(a.length?embed('',ul(sort(a))):gap());
 let h=`<div class="inline-title"${old&&n.k!='reference'?` style="--alm-eyebrow:'${K[n.k].toUpperCase()}'"`:''}>${cur}</div>`;
-if(!(old&&n.k=='reference'))h+=embed('alm-header',`<div class="bases-list-group"><ul><li class="bases-list-item">${prop('')}${mark(n)}${old?'':prop(`<span class="alm-kind">${K[n.k]}</span>`)}${n.s?prop(word(n)):''}${n.k=='reference'?'':prop(`<span class="alm-facts">${n.k=='tree'?f('visit due','10 Jan · in 16 days'):f('created','1 Dec')}</span>`)}</li></ul></div>`);
+if(!(old&&n.k=='reference'))h+=embed('alm-header',`<div class="bases-list-group"><ul><li class="bases-list-item">${prop('')}${mark(n)}${old||n.s?'':prop(`<span class="alm-kind">${K[n.k]}</span>`)}${n.s?prop(word(n)):''}${n.k=='reference'?'':prop(`<span class="alm-facts">${n.k=='tree'?f('visit due','10 Jan · in 16 days'):f('created','1 Dec')}</span>`)}</li></ul></div>`);
 const txt=n.t?`<p>${n.t}</p>`:'';
 if(old){h+=txt;
 if(n.k=='tree')h+=sec('Open leaves',by.filter(x=>N[x].k=='leaf'&&open(x)))+sec('Shoots',by.filter(x=>N[x].k=='shoot'&&open(x)))+sec('Related trees',[...by,...n.r].filter(x=>N[x].k=='tree'));

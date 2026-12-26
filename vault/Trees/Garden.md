@@ -11,7 +11,6 @@ cssclasses:
 ---
 
 ![[Header.base#Header|no-toolbar alm-header]]
-
 ## Description
 Somewhere to sit out in, and a few things to eat. Low effort matters more than neat.
 

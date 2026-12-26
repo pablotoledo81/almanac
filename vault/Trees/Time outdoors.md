@@ -11,7 +11,6 @@ cssclasses:
 ---
 
 ![[Header.base#Header|no-toolbar alm-header]]
-
 ## Description
 Out of the house most days, whatever the weather.
 

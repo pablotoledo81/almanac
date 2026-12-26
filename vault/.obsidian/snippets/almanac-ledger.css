@@ -141,6 +141,10 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
   border-bottom: 1px solid var(--alm-text);
 }
 
+/* In editing view your text starts right against the rule, so give the first line some air.
+   Padding, not margin, for the same reason as above. */
+.markdown-source-view.alm-note .cm-line.HyperMD-header-2 + .cm-line { padding-top: 10px; }
+
 /* 5. Rows. Every Almanac view is a Bases List whose rows carry the `mark` formula: one row per
    note, full width, on a hairline, at least 48px tall. The name is the first cell; the icon is
    moved in front of it; the state word, flag or date (`end`, `date`) sits at the far right;
@@ -336,7 +340,11 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 
 /* 7. A note's header: the embedded Header view under the title (state, flags, dates).
    One note, so no hairline and no row height; the name is hidden (the title already says it). */
-.bases-embed[alt~="alm-header"] { margin: 0; padding: 8px 0 24px; }
+.bases-embed[alt~="alm-header"] { margin: 0; padding: 8px 0 4px; }
+/* Take out the empty space Bases keeps under a short list. Safe only here: a header is always one
+   row, so there are no more rows to draw (see 2 for why other lists keep it). */
+.bases-embed[alt~="alm-header"],
+.bases-embed[alt~="alm-header"] :is(.bases-view, .bases-list-container, .bases-list-group, .bases-list-group ul) { min-height: 0; }
 .bases-embed[alt~="alm-header"] .bases-list-item {
   min-height: 0;
   padding: 0;

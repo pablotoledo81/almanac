@@ -7,7 +7,6 @@ cssclasses:
 ---
 
 ![[Header.base#Header|no-toolbar alm-header]]
-
 ## Description
 Broad beans: November or February. Garlic: before the shortest day.
 

@@ -9,7 +9,6 @@ cssclasses:
 ---
 
 ![[Header.base#Header|no-toolbar alm-header]]
-
 ## Description
 Two beds along the south fence, ready to plant by March.
 

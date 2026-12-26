@@ -6,7 +6,6 @@ cssclasses:
 ---
 
 ![[Header.base#Header|no-toolbar alm-header]]
-
 ## Description
 Would save dragging the hose round. Is there a downpipe on that side?
 

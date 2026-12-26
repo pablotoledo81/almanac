@@ -11,7 +11,8 @@ formulas:
   end: 'html("<span class=''alm-end''>" + formula.flagText + if(type == "tree" || type == "shoot" || state == "Waiting", formula.wordText, formula.finText) + "</span>")'
   flag: 'html(formula.flagText)'
   kindText: 'if(type == "tree", "Tree", if(type == "shoot", "Shoot", if(type == "leaf", "Leaf", if(type == "reference", "Reference", "Seed"))))'
-  kind: 'html("<span class=''alm-kind''>" + formula.kindText + "</span>")'
+  # The icon and state say the kind. A Seed and a Reference have no state, so they keep the word.
+  kind: 'html(if(formula.hasState, "", "<span class=''alm-kind''>" + formula.kindText + "</span>"))'
   hasState: 'type == "tree" || type == "shoot" || type == "leaf"'
   stateword: 'html(if(formula.hasState, formula.wordText, ""))'
   when: 'if(done.isEmpty(), "", html("<span class=''alm-date''>" + done.format("D MMM") + "</span>"))'
