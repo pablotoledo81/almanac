@@ -302,8 +302,9 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 .alm-k-shoot { --alm-icon: var(--alm-icon-shoot); }
 .alm-k-leaf  { --alm-icon: var(--alm-icon-leaf-open); }
 .alm-k-leaf:is(.alm-s-done, .alm-s-pruned) { --alm-icon: var(--alm-icon-leaf-solid); }
-/* No type (a Seed) or Reference: a small dot in the muted colour. */
-.alm-mark:not(.alm-k-tree, .alm-k-shoot, .alm-k-leaf) {
+.alm-k-reference { --alm-icon: var(--alm-icon-reference); }
+/* No type (a Seed): a small dot in the muted colour. */
+.alm-mark:not(.alm-k-tree, .alm-k-shoot, .alm-k-leaf, .alm-k-reference) {
   -webkit-mask: none;
   mask: none;
   width: 6px;

@@ -11,3 +11,9 @@ For [What does one Related list look like on every kind of note?](https://github
 
 - `related.html`: the chosen layout, C by role, on every kind of note. Add `?variant=today`, `A` (by kind) or `B` (flat) to see the others. `related.src.html` is the same without the stylesheet copied in.
 - `Related.base` has a view for each: `Related` (by role, the one the notes use), `Related by kind` and `Related flat`. Tried on a phone, apart from the last spacing and fold arrow fixes.
+
+## A Reference in a list
+
+For [How should a Reference look in a list?](https://github.com/pablotoledo81/almanac/issues/30)
+
+- `reference.html`: icon ideas in all four sets, with switches for the end of the row and a quieter name. `?variant=A` (label), `B` (book), `C` (page) or `today`. `reference.src.html` is the same without the stylesheet copied in.
