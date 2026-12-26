@@ -24,6 +24,6 @@ Chosen: the book (a diamond in Shapes, R in Monograms), nothing at the end, the 
 
 For [What goes in the default template, and in each kind's template?](https://github.com/pablotoledo81/almanac/issues/33)
 
-- `../vault/Templates/Almanac` has the agreed templates: New note holds the body and shared properties, and a kind sets only `type` and `state`. The layouts are gone.
+- `../vault/Templates/Almanac` has the agreed templates: Seed is the default template, and holds the body and shared properties, and a kind sets only `type` and `state`. The layouts are gone.
 - `Trees/Long list` has 40 Leaves, to check that a long list draws every row.
 - Set the default template by hand: Settings → Files and links. Not tried in Obsidian.
