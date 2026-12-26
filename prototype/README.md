@@ -17,3 +17,5 @@ For [What does one Related list look like on every kind of note?](https://github
 For [How should a Reference look in a list?](https://github.com/pablotoledo81/almanac/issues/30)
 
 - `reference.html`: icon ideas in all four sets, with switches for the end of the row and a quieter name. `?variant=A` (label), `B` (book), `C` (page) or `today`. `reference.src.html` is the same without the stylesheet copied in.
+
+Chosen: the book (a diamond in Shapes, R in Monograms), nothing at the end, the name as on a Leaf. The icons and styling are in `../vault`. Not tried in Obsidian.

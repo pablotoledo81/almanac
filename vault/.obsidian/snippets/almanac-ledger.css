@@ -371,7 +371,7 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 .bases-embed[alt~="alm-header"] .bases-list-property:has(.alm-facts:empty) { display: none; }
 .bases-embed[alt~="alm-header"] .bases-list-property:has(.alm-flag) { margin-left: 4px; }
 .bases-embed[alt~="alm-header"] .bases-list-property:has(.alm-facts) { order: 4; flex: 1 1 100%; }
-.bases-embed[alt~="alm-header"] .alm-mark:is(.alm-k-tree, .alm-k-shoot, .alm-k-leaf) { width: 16px; height: 16px; }
+.bases-embed[alt~="alm-header"] .alm-mark:is(.alm-k-tree, .alm-k-shoot, .alm-k-leaf, .alm-k-reference) { width: 16px; height: 16px; }
 .bases-embed[alt~="alm-header"] .alm-kind { font-size: 16px; font-weight: 600; color: var(--alm-text); }
 .bases-embed[alt~="alm-header"] .alm-word { font-size: 16px; font-weight: 600; }
 .alm-facts {
