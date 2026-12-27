@@ -11,8 +11,8 @@ formulas:
   end: 'html("<span class=''alm-end''>" + formula.flagText + if(type == "tree" || type == "shoot" || state == "Waiting", formula.wordText, formula.finText) + "</span>")'
   flag: 'html(formula.flagText)'
   kindText: 'if(type == "tree", "Tree", if(type == "shoot", "Shoot", if(type == "leaf", "Leaf", if(type == "reference", "Reference", "Seed"))))'
-  # Every header says its kind. A Seed and a Reference have no state, so the kind stands alone.
-  kind: 'html("<span class=''alm-kind''>" + formula.kindText + "</span>")'
+  # Reads as a phrase: "Thirsty Tree". A Seed and a Reference have no state, so the kind stands alone.
+  kind: 'html("<span class=''alm-kind alm-s-" + formula.sclass + "''>" + formula.kindText + "</span>")'
   hasState: 'type == "tree" || type == "shoot" || type == "leaf"'
   stateword: 'html(if(formula.hasState, formula.wordText, ""))'
   when: 'if(done.isEmpty(), "", html("<span class=''alm-date''>" + done.format("D MMM") + "</span>"))'
@@ -32,4 +32,4 @@ filters:
 views:
   - type: list
     name: Header
-    order: [file.name, formula.mark, formula.kind, formula.stateword, formula.flag, formula.facts]
+    order: [file.name, formula.mark, formula.stateword, formula.kind, formula.flag, formula.facts]
