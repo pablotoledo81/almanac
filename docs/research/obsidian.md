@@ -86,7 +86,7 @@ Links resolve by note name, regardless of case, so moving a note doesn't break `
 ## After upgrading Obsidian: a two-minute check
 
 1. Open Home, a Tree and the Leaves page, in Reading view and Live Preview, on the desktop and the phone.
-2. Rows are full width with the icon in front and the state word at the right; no toolbars on embedded views; the eyebrow (TREE, VIEW…) sits above the title.
+2. Rows are full width with the icon in front and the state word at the right; no toolbars on embedded views; the eyebrow (VIEW, ALMANAC) sits above a page's title.
 3. Leaves → Active shows quiet group labels and Loose leaves; the Trees page groups Visit due, Next visit, Dormant in that order.
 4. Shed → Odd notes is empty (or lists only what you expect).
 
