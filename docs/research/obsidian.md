@@ -58,9 +58,9 @@ Documented, but the Almanac leans on them: every row's icon, state word, flag an
 
 ### 5. Grouping a view by a formula (such as `groupBy: property: formula.leafGroup`)
 
-The docs only show grouping by a note property. The Trees page (Visit due, Next visit, Dormant), the Related list (For, Growth, See also) and the Shoots and Leaves pages (the first note in `related`) group by formulas. It works in practice on the Trees page. Group order is alphabetical by name (the names on the Trees page and in the Related list are chosen for that).
+The docs only show grouping by a note property. The Trees page (Visit due, Next visit, Dormant), the Related list (For, Growth, See also) and the Shoots and Leaves pages (the first note in `related`) group by formulas. It works in practice. Group order is alphabetical by name (the names on the Trees page and in the Related list are chosen for that).
 
-On the Shoots and Leaves pages the formula gives a link (`related[0]`) for most notes, and plain text, "(Loose shoots)" or "(Loose leaves)", for the rest. A link is what lets you tap the label to open the note. The bracket is there to sort the loose notes first. **Neither the mix nor that order has been tried in Obsidian yet.**
+On the Shoots and Leaves pages the formula gives a link (`related[0]`) for most notes, and plain text, "(Loose shoots)" or "(Loose leaves)", for the rest. A link is what lets you tap the label to open the note. The bracket sorts the loose notes first.
 **If it breaks**: group by the property instead (`related` on Shoots and Leaves, which brings back "None" for notes that name nothing, and a group for each combination of names). On Related, take the grouping out: the icons still tell the kinds apart.
 
 ### 6. Shared formulas are copied into every base
