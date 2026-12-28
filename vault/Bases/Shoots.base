@@ -17,9 +17,9 @@ formulas:
   typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
   stateRank: 'if(state == "Active", 0, if(state == "Waiting", 1, if(state == "Dormant", 2, if(state == "Done", 3, 4))))'
   inFlight: 'if(state == "Done", 0, if(state == "Waiting", 1, 2))'
+  # The bracket sorts the loose ones first.
+  shootGroup: 'if(related.isEmpty(), "(Loose shoots)", related[0])'
   sub: 'if([formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.lookText].filter(value != "").join(" · ") + "</span>"))'
-  subFor: 'if([if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [if(related.isEmpty(), "loose", formula.forText), formula.lookText].filter(value != "").join(" · ") + "</span>"))'
-  subTree: 'if([formula.forText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.forText].filter(value != "").join(" · ") + "</span>"))'
 filters:
   and:
     - 'file.ext == "md"'
@@ -28,25 +28,14 @@ filters:
     - 'type == "shoot"'
 views:
   - type: list
-    name: On this Tree
-    filters:
-      and:
-        - 'formula.namesThis'
-        - 'state != "Done" && state != "Pruned"'
-    order: [file.name, formula.mark, formula.end, formula.sub]
-    sort:
-      - property: formula.stateRank
-        direction: ASC
-      - property: visit_due
-        direction: ASC
-      - property: file.name
-        direction: ASC
-  - type: list
     name: Active Shoots
     filters:
       and:
         - 'state == "Active" || state == "Waiting"'
-    order: [file.name, formula.mark, formula.end, formula.subFor]
+    groupBy:
+      property: formula.shootGroup
+      direction: ASC
+    order: [file.name, formula.mark, formula.end, formula.sub]
     sort:
       - property: formula.inFlight
         direction: ASC
@@ -59,7 +48,10 @@ views:
     filters:
       and:
         - 'state == "Dormant"'
-    order: [file.name, formula.mark, formula.end, formula.subFor]
+    groupBy:
+      property: formula.shootGroup
+      direction: ASC
+    order: [file.name, formula.mark, formula.end, formula.sub]
     sort:
       - property: visit_due
         direction: ASC
@@ -68,7 +60,10 @@ views:
     filters:
       and:
         - 'state == "Done"'
-    order: [file.name, formula.mark, formula.when, formula.subTree]
+    groupBy:
+      property: formula.shootGroup
+      direction: ASC
+    order: [file.name, formula.mark, formula.when]
     sort:
       - property: done
         direction: DESC

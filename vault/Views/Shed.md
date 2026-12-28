@@ -18,5 +18,4 @@ Housekeeping: sort the Seeds, fix odd notes, delete for good what's been pruned.
 > - [[Views/Trees|Trees]]
 > - [[Views/Shoots|Shoots]]
 > - [[Views/Leaves|Leaves]]
-> - [[Views/Dormant|Dormant]]
 > - **Shed**
