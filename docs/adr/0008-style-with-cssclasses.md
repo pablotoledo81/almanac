@@ -10,7 +10,7 @@ An earlier build worked it out from what was on the page, using `:has()` in the 
 
 ## Decision
 
-Every note carries one shared class, `alm-note`, in Obsidian's `cssclasses` property, and the CSS keys on that. It's Obsidian's documented way to style individual notes. The class is the same for every kind, and the note's header shows which kind it is.
+Every note made from the Seed template carries one shared class, `alm-note`, in Obsidian's `cssclasses` property, and the CSS keys on that. It's Obsidian's documented way to style individual notes. The class is the same for every kind, and the note's header shows which kind it is.
 
 ## Rejected
 

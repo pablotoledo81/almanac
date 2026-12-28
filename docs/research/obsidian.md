@@ -16,11 +16,12 @@ Minimum Obsidian version: **1.16**, for the default template. (Formulas that ret
 - **It covers** the New note button, the file explorer, Canvas, and links to notes that don't exist yet. The New note widget uses it too, though the release notes don't say so. The quick switcher hasn't been tried.
 - **It doesn't cover** Quick capture or the share sheet. Those can have templates of their own, but would need a second copy of Seed kept in step.
 - **Insert template has to be used in editing view.** The command palette no longer offers it in Reading view, where the inserted text was lost.
+- **A template inserted at the very start of a note** now goes below the properties and above your text. The Almanac doesn't use this: Seed's Related would land above your text too.
 
 ## What follows the advice
 
 - **Core plugins only** (Templates, Bases); no community plugins.
-- **Per-note styling uses `cssclasses`**, Obsidian's own property for "styling individual notes using CSS snippets". Every note carries `alm-note`; views pages carry `alm-view` or `alm-home`. The Seed template sets it, so it's never typed by hand. (Before 2026-12-08 the CSS worked out the page from its content with `:has()`; changed for performance, below.)
+- **Per-note styling uses `cssclasses`**, Obsidian's own property for "styling individual notes using CSS snippets". Every note made from the Seed template carries `alm-note`; views pages carry `alm-view` or `alm-home`. The Seed template sets it, so it's rarely typed by hand. (Before 2026-12-08 the CSS worked out the page from its content with `:has()`; changed for performance, below.)
 - **Colours are CSS variables**, set under `body.theme-light` and `body.theme-dark`; hex values appear only in the tokens block of `almanac-ledger.css`.
 - **No `!important`**, so your own snippets can still override the Almanac's.
 - **No remote assets**: icons are SVG data inside the CSS.
@@ -53,9 +54,9 @@ The rows and headings are styled through Bases' own elements: `.bases-embed`, `.
 
 ### 4. Formulas that build HTML (`html()`, `escapeHTML()`)
 
-Documented, but the Almanac leans on them: every row's icon, state word, flag and second line is HTML built by a formula, with classes (`alm-mark`, `alm-k-<kind>`, `alm-s-<state>`, `alm-end`, `alm-sub`, …) that the CSS colours. Anything from a note (names, states) passes through `escapeHTML()`. 
+Documented, but the Almanac leans on them: every row's icon, state word, flag and second line is HTML built by a formula, with classes (`alm-mark`, `alm-k-<kind>`, `alm-s-<state>`, `alm-end`, `alm-sub`, …) that the CSS colours. Anything from a note (names, states) passes through `escapeHTML()`.
 
-### 5. Grouping a view by a formula (`groupBy: property: formula.group`)
+### 5. Grouping a view by a formula (such as `groupBy: property: formula.group`)
 
 The docs only show grouping by a note property. The Trees page (Visit due, Next visit, Dormant), Leaves → Active ("Loose leaves") and the Related list (For, Growth, See also) group by formulas, and this works in practice. Group order is alphabetical by name (the names on the Trees page and in the Related list are chosen for that).
 **If it breaks**: group by the property instead (`related` on Leaves, which brings back "None" for Leaves with no Shoot or Tree). On Related, take the grouping out: the icons still tell the kinds apart.
@@ -70,11 +71,12 @@ The docs say a template's properties are merged with the note's, but not which v
 - **A value in the template replaces the note's.** The state templates need this, and it's why applying a kind resets `state`.
 - **An empty property in the template leaves a filled one alone.** Seen with `visit_due`. Adding Seed to a note that's already sorted relies on it.
 - **`cssclasses` is added to, not replaced.** So only Seed sets it, and a kind template never does.
+
 **If it breaks**: check a note's properties after applying Leaf, then Done, to one with `related` and `visit_due` filled in.
 
 ### 8. The page around a note's header
 
-The space between the header and Description relies on how Obsidian wraps an embed: a `p` inside a `div` in Reading view, with the next heading in the `div` after it, and a `.cm-embed-block` followed by the heading's line in editing view. The header also has its minimum height taken off. That's safe only there, because it's always one row: Bases uses heights to decide how many rows to draw.
+The space between the header and Description relies on how Obsidian wraps an embed: a `p` inside a `div` in Reading view, with the next heading in the `div` after it, and a `.cm-embed-block` followed by the heading's line in editing view. So in the Seed template, the header line has to sit straight above `## Description`, with no blank line. The header also has its minimum height taken off. That's safe only there, because it's always one row: Bases uses heights to decide how many rows to draw.
 **If it breaks**: the gap under the header grows, and nothing else changes. The rules are in sections 4 and 7 of `almanac-ledger.css`.
 
 ## Robustness choices
@@ -91,11 +93,12 @@ Limits that shaped the design, found while building it:
 - **No dropdown property.** Any value can go in `state`, hence the Odd notes view.
 - **No choosing a kind as you make a note**, on every device. There's one default template, so a kind is a second step. And no naming a note from its content.
 - **No moving a note automatically** when its properties change.
-- **No page opened at startup until 1.11**, so Home is the first bookmark. There's now a setting for it (Default file to open), which the Almanac doesn't use.
 - **No roll-ups of any depth in Bases.** A formula can read a linked note's properties, but only a fixed number of links away.
 - **No setting to hide a view's toolbar**, or to lock a view against edits. CSS hides the toolbar.
 - **Long property names are cut off on the phone.** 9 characters show in full.
 - **Titles can't hold** `: / \ ? * " < > |`, so URLs go in the body.
+
+Opening a page at startup used to be on this list, which is why Home is the first bookmark. Obsidian now has a setting for it (Default file to open), which the Almanac doesn't use.
 
 ## What `sort-notes` relies on
 
