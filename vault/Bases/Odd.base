@@ -1,6 +1,6 @@
 # Almanac (Ledger). Every view is a List: [name, mark, …]; almanac-ledger.css draws the rows.
 formulas:
-  kclass: 'if(type.isEmpty(), "none", type.lower())'
+  kclass: 'if(type.isEmpty(), "none", if(type == "tree" || type == "shoot" || type == "leaf" || type == "reference", type, "unknown"))'
   sclass: 'if(state.isEmpty(), "none", state.lower())'
   namesThis: 'if(related.isEmpty(), false, related.filter(if(value.asFile(), value.asFile().path == this.file.path, false)).length > 0)'
   due: '!visit_due.isEmpty() && visit_due <= today() && state != "Done" && state != "Pruned"'
@@ -20,8 +20,8 @@ formulas:
   health: 'state == "Healthy" || state == "Thirsty" || state == "Drowning"'
   work: 'state == "Active" || state == "Waiting" || state == "Done"'
   anyState: 'formula.health || formula.work || state == "Dormant" || state == "Pruned"'
-  lookOk: 'if(cssclasses.isEmpty(), false, cssclasses.contains("alm-" + type))'
-  problem: 'if(!formula.known, "Unknown type", if(type == "reference", if(state.isEmpty(), "", "Reference with a state"), if(state.isEmpty(), "No state", if(!formula.anyState, "Unknown state", if(type == "tree" && formula.work, "Tree in a work state", if(type != "tree" && formula.health, "Health state on a " + type, if(type == "reference" || formula.lookOk, "", "No look class: apply its template again")))))))'
+  seedOk: 'if(cssclasses.isEmpty(), false, cssclasses.contains("alm-note"))'
+  problem: 'if(!formula.known, "Unknown type", if(type == "reference" && !state.isEmpty(), "Reference with a state", if(type == "reference" && !visit_due.isEmpty(), "Reference with a visit due date", if(type != "reference" && state.isEmpty(), "No state", if(type != "reference" && !formula.anyState, "Unknown state", if(type == "tree" && formula.work, "Tree in a work state", if(type != "tree" && formula.health, "Health state on a " + type, if(formula.seedOk, "", "Seed template not applied"))))))))'
   problemText: 'html("<span class=''alm-date''>" + formula.problem + "</span>")'
 filters:
   and:

@@ -18,7 +18,10 @@ _Avoid_: task, action, to-do (inside the Almanac)
 **Loose Leaf**: a Leaf that names nothing (buy cheese). It's placed nowhere on purpose, and doesn't count towards balance.
 _Avoid_: errand, unsorted task
 
-**Reference**: kept to be found, never tended, such as a recipe or a list. It has no state or date, and names nothing.
+**Loose Shoot**: a Shoot that names nothing. Like a Loose Leaf, it's placed nowhere on purpose, and doesn't count towards balance.
+_Avoid_: standalone project, unsorted project
+
+**Reference**: kept to be found, never tended, such as a recipe or a list. It has no state, is never due a Visit, and names nothing.
 _Avoid_: note (as a kind), resource
 
 **Seed**: any note with no `type` yet. Not a kind. New notes land in `Seeds/`, and sorting one turns it into a Tree, Shoot, Leaf or Reference.
@@ -28,6 +31,8 @@ _Avoid_: inbox item, idea, someday
 
 **Related** (`related`): the one link property. Between Trees it has no direction: link from either end and it shows on both. A Shoot or Leaf names the Tree or Shoot it's for.
 _Avoid_: parent, child, part of, under (between Trees)
+
+**Growth**: any Shoot or Leaf activity on a Tree or Shoot. In Related, it's the group of notes that name this one and aren't Done or Pruned.
 
 ## Rhythms
 

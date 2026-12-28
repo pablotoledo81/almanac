@@ -1,6 +1,6 @@
 # Almanac (Ledger). Every view is a List: [name, mark, …]; almanac-ledger.css draws the rows.
 formulas:
-  kclass: 'if(type.isEmpty(), "none", type.lower())'
+  kclass: 'if(type.isEmpty(), "none", if(type == "tree" || type == "shoot" || type == "leaf" || type == "reference", type, "unknown"))'
   sclass: 'if(state.isEmpty(), "none", state.lower())'
   namesThis: 'if(related.isEmpty(), false, related.filter(if(value.asFile(), value.asFile().path == this.file.path, false)).length > 0)'
   due: '!visit_due.isEmpty() && visit_due <= today() && state != "Done" && state != "Pruned"'
@@ -17,20 +17,36 @@ formulas:
   typeRank: 'if(type == "tree", 0, if(type == "shoot", 1, 2))'
   stateRank: 'if(state == "Active", 0, if(state == "Waiting", 1, if(state == "Dormant", 2, if(state == "Done", 3, 4))))'
   namedHere: 'if(this.related.isEmpty(), false, this.related.filter(if(value.asFile(), value.asFile().path == file.path, false)).length > 0)'
+  # Why a note is in the Related list. The names sort alphabetically into the order they show in.
+  role: 'if((this.type == "shoot" || this.type == "leaf") && formula.namedHere && (type == "tree" || type == "shoot"), "For", if((this.type == "tree" || this.type == "shoot") && formula.namesThis && (type == "shoot" || type == "leaf"), "Growth", "See also"))'
+  # A finished note shows only under For. A Reference has no state, so one left on it by mistake doesn't hide it.
+  relatedShows: '(formula.namedHere || formula.namesThis) && (formula.role == "For" || type == "reference" || (state != "Done" && state != "Pruned"))'
+  # The order within a group. Trees in any health mix by name. An unknown state comes after the known ones, and no state last.
+  relatedKind: 'if(type == "tree", 0, if(type == "shoot", 1, if(type == "leaf", 2, 3)))'
+  relatedState: 'if(type == "reference" || state == "Active" || state == "Healthy" || state == "Thirsty" || state == "Drowning", 0, if(state == "Waiting", 1, if(state == "Dormant", 2, if(state == "Done", 3, if(state == "Pruned", 4, if(state.isEmpty(), 6, 5))))))'
+  # Like the shared `end`, but a Dormant Leaf says so and a Reference has nothing.
+  relatedEnd: 'if(type == "reference", "", if(type == "leaf" && state == "Dormant", html("<span class=''alm-end''>" + formula.flagText + formula.wordText + "</span>"), formula.end))'
 filters:
   and:
     - 'file.ext == "md"'
     - '!file.inFolder("Templates")'
     - '!file.inFolder("Views")'
     - 'type == "tree" || type == "shoot" || type == "leaf" || type == "reference"'
-    - 'formula.namedHere'
     - 'file.path != this.file.path'
 views:
   - type: list
-    name: Named here
-    order: [file.name, formula.mark, formula.end]
+    name: Related
+    filters:
+      and:
+        - 'formula.relatedShows'
+    groupBy:
+      property: formula.role
+      direction: ASC
+    order: [file.name, formula.mark, formula.relatedEnd]
     sort:
-      - property: formula.typeRank
+      - property: formula.relatedKind
+        direction: ASC
+      - property: formula.relatedState
         direction: ASC
       - property: file.name
         direction: ASC

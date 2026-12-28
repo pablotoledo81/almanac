@@ -1,6 +1,6 @@
 # 7. Manual first, in core Obsidian
 
-Accepted 2026-12-01, updated 2026-12-08.
+Accepted 2026-12-01, updated 2026-12-28.
 
 ## Context
 
@@ -17,7 +17,7 @@ At its core the Almanac is notes in a vault that carry states and nudge you when
 What follows from that:
 
 - **Views go by `type`, not folder.** Filing notes by hand was a real drag, above all on the phone. Now folders are only for tidiness, and `sort-notes` fills them if you run it.
-- **Templates are bare.** People write first and apply a template after, so one adds properties and views, with no placeholders or headings. Headings were mostly deleted. Optional layouts have them if you want them.
+- **The body is there before you write.** People write first and choose a kind after. When a kind's template held the header and lists, they landed below the text, and moving them was a real pain on the phone. Now one default template, Seed, gives every plain new note the same header, Description and Related, and a kind's template only sets properties. There are no other headings and no optional layouts, because nobody used them.
 - **Calm pages, not a dashboard.** One crowded page felt like a productivity tool, and was worse on the phone. There are several small pages instead.
 - **Property names are 9 characters or fewer.** The mobile app cuts off longer ones.
 
@@ -28,4 +28,4 @@ What follows from that:
 
 ## What it costs
 
-Creating a typed note takes two steps, and nothing is enforced.
+Creating a typed note takes two steps, and nothing is enforced. The default template needs Obsidian 1.16, and notes made with Quick capture or the share sheet don't get it, so their body has to be added by hand.
