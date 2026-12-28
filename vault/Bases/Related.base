@@ -50,14 +50,3 @@ views:
         direction: ASC
       - property: file.name
         direction: ASC
-  - type: list
-    name: Named here
-    filters:
-      and:
-        - 'formula.namedHere'
-    order: [file.name, formula.mark, formula.end]
-    sort:
-      - property: formula.typeRank
-        direction: ASC
-      - property: file.name
-        direction: ASC

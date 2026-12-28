@@ -18,7 +18,7 @@ _Avoid_: task, action, to-do (inside the Almanac)
 **Loose Leaf**: a Leaf that names nothing (buy cheese). It's placed nowhere on purpose, and doesn't count towards balance.
 _Avoid_: errand, unsorted task
 
-**Reference**: kept to be found, never tended, such as a recipe or a list. It has no state or date, and names nothing.
+**Reference**: kept to be found, never tended, such as a recipe or a list. It has no state, is never due a Visit, and names nothing.
 _Avoid_: note (as a kind), resource
 
 **Seed**: any note with no `type` yet. Not a kind. New notes land in `Seeds/`, and sorting one turns it into a Tree, Shoot, Leaf or Reference.

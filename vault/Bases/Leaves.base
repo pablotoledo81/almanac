@@ -29,27 +29,6 @@ filters:
     - 'type == "leaf"'
 views:
   - type: list
-    name: On this Shoot
-    filters:
-      and:
-        - 'formula.namesThis'
-    order: [file.name, formula.mark, formula.end]
-    sort:
-      - property: created
-        direction: ASC
-  - type: list
-    name: On this Tree
-    filters:
-      and:
-        - 'formula.namesThis'
-        - 'state == "Active" || state == "Waiting" || state == "Dormant"'
-    order: [file.name, formula.mark, formula.end]
-    sort:
-      - property: formula.stateRank
-        direction: ASC
-      - property: file.name
-        direction: ASC
-  - type: list
     name: Active
     filters:
       or:

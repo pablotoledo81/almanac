@@ -1,6 +1,0 @@
-
-## Goals
-
-## Questions
-
-## Links
