@@ -4,15 +4,23 @@ Read this before upgrading Obsidian, or when something looks wrong after an upda
 
 Checked against (December 2026):
 - Bases help: [syntax](https://obsidian.md/help/bases/syntax), [functions](https://obsidian.md/help/bases/functions), [create a base](https://obsidian.md/help/bases/create-base)
-- [Properties](https://obsidian.md/help/properties) (`cssclasses`)
+- [Properties](https://obsidian.md/help/properties) (`cssclasses`) and [Templates](https://obsidian.md/help/plugins/templates)
+- [Obsidian 1.16.2 release notes](https://obsidian.md/changelog/2026-12-22-desktop-v1.16.2/)
 - [Theme guidelines](https://docs.obsidian.md/Themes/App+themes/Theme+guidelines) and the [theme checklist](https://docs.obsidian.md/oo/theme)
 
-Minimum Obsidian version: **1.10.3** (formulas that return HTML from `html()` render from then on).
+Minimum Obsidian version: **1.16**, for the default template. (Formulas that return HTML from `html()` need 1.10.3.)
+
+## What 1.16 makes possible
+
+- **A default template for new notes** (Settings → Files and links). The Almanac's is Seed, so the header, Description and Related are there before you write. There's one per vault, so it can't offer a choice of kinds.
+- **It covers** the New note button, the file explorer, Canvas, and links to notes that don't exist yet. The New note widget uses it too, though the release notes don't say so. The quick switcher hasn't been tried.
+- **It doesn't cover** Quick capture or the share sheet. Those can have templates of their own, but would need a second copy of Seed kept in step.
+- **Insert template has to be used in editing view.** The command palette no longer offers it in Reading view, where the inserted text was lost.
 
 ## What follows the advice
 
 - **Core plugins only** (Templates, Bases); no community plugins.
-- **Per-note styling uses `cssclasses`**, Obsidian's own property for "styling individual notes using CSS snippets". Every Tree, Shoot and Leaf carries `alm-tree`, `alm-shoot` or `alm-leaf`; views pages carry `alm-view` or `alm-home`. The templates set it, so it's never typed by hand. (Before 2026-12-08 the CSS worked out the page from its content with `:has()`; changed for performance, below.)
+- **Per-note styling uses `cssclasses`**, Obsidian's own property for "styling individual notes using CSS snippets". Every note carries `alm-note`; views pages carry `alm-view` or `alm-home`. The Seed template sets it, so it's never typed by hand. (Before 2026-12-08 the CSS worked out the page from its content with `:has()`; changed for performance, below.)
 - **Colours are CSS variables**, set under `body.theme-light` and `body.theme-dark`; hex values appear only in the tokens block of `almanac-ledger.css`.
 - **No `!important`**, so your own snippets can still override the Almanac's.
 - **No remote assets**: icons are SVG data inside the CSS.
@@ -24,9 +32,10 @@ Minimum Obsidian version: **1.10.3** (formulas that return HTML from `html()` re
 
 ### 1. `:has()` (the checklist: "Don't use `:has()` unless absolutely necessary")
 
-Down from 48 to 14 uses (2026-12-08), then 15 with the Related list. None of them looks at a whole page any more, so typing in a note doesn't make the browser re-check them across the page. What's left:
+Down from 48 to 14 uses (2026-12-08), then 18 with the Related list and the space under the header. None of them looks at a whole page any more. What's left:
 - **Inside one row of a list** (`.bases-list-item … :has(…)`): to find which cell holds which formula (the icon, the state word, the muted second line) and to style a row by its kind and state. Bases gives cells no class or attribute of their own, so there's no other hook. Each check looks only inside one row of an embedded Almanac view.
 - **The edit button on an embedded view** (`.cm-embed-block:has(.bases-embed[alt~="no-toolbar"])`): only on Almanac pages, only for that block.
+- **The space under a note's header** (three rules with `:has(.bases-embed[alt~="alm-header"])`): to bring Description up close to the header, in both views. Nothing else marks the paragraph or block that holds it. In Reading view the browser checks each paragraph and block of the note, but only for the header line inside it.
 - **An empty Related list** (`.bases-embed[alt~="alm-related"]:not(:has(.bases-list-item, .bases-group-heading))`): to say "Nothing related" when it has no rows or groups. Bases gives an empty list no class of its own. The check looks only inside that one list.
 - **Hiding `Bases/` and `Templates/` in the file explorer** (`hide-bases.css`, `hide-templates.css`): the explorer has no other hook for one folder. Only the explorer's folder rows are checked.
 
@@ -44,7 +53,7 @@ The rows and headings are styled through Bases' own elements: `.bases-embed`, `.
 
 ### 4. Formulas that build HTML (`html()`, `escapeHTML()`)
 
-Documented, but the Almanac leans on them: every row's icon, state word, flag and second line is HTML built by a formula, with classes (`alm-mark`, `alm-k-<kind>`, `alm-s-<state>`, `alm-end`, `alm-sub`, …) that the CSS colours. Anything from a note (names, states) passes through `escapeHTML()`. Needs Obsidian 1.10.3 or later.
+Documented, but the Almanac leans on them: every row's icon, state word, flag and second line is HTML built by a formula, with classes (`alm-mark`, `alm-k-<kind>`, `alm-s-<state>`, `alm-end`, `alm-sub`, …) that the CSS colours. Anything from a note (names, states) passes through `escapeHTML()`. 
 
 ### 5. Grouping a view by a formula (`groupBy: property: formula.group`)
 
@@ -53,13 +62,26 @@ The docs only show grouping by a note property. The Trees page (Visit due, Next 
 
 ### 6. Shared formulas are copied into every base
 
-Bases can't share formulas between files, so the shared ones (`mark`, `end`, `namesThis`, `stateRank`, …) are repeated in each `.base` file and must be kept identical. Change them everywhere at once (a search and replace across `Bases/`).
+Bases can't share formulas between files, so the shared ones (`mark`, `end`, `namesThis`, `stateRank`, …) are repeated in each `.base` file and must be kept identical. Change them everywhere at once (a search and replace across `Bases/`). A list that needs something different gets a formula with its own name.
+
+### 7. How applying a template merges properties
+
+The docs say a template's properties are merged with the note's, but not which value wins. The Almanac relies on what happens in practice:
+- **A value in the template replaces the note's.** The state templates need this, and it's why applying a kind resets `state`.
+- **An empty property in the template leaves a filled one alone.** Seen with `visit_due`. Adding Seed to a note that's already sorted relies on it.
+- **`cssclasses` is added to, not replaced.** So only Seed sets it, and a kind template never does.
+**If it breaks**: check a note's properties after applying Leaf, then Done, to one with `related` and `visit_due` filled in.
+
+### 8. The page around a note's header
+
+The space between the header and Description relies on how Obsidian wraps an embed: a `p` inside a `div` in Reading view, with the next heading in the `div` after it, and a `.cm-embed-block` followed by the heading's line in editing view. The header also has its minimum height taken off. That's safe only there, because it's always one row: Bases uses heights to decide how many rows to draw.
+**If it breaks**: the gap under the header grows, and nothing else changes. The rules are in sections 4 and 7 of `almanac-ledger.css`.
 
 ## Robustness choices
 
 - **Unresolved links**: `asFile()` is documented only for links that point to a real note, so every lookup checks it first: `if(value.asFile(), value.asFile().path == this.file.path, false)`.
 - **The working-day check** uses the ISO weekday number (`format("E")`), not the day's name, which Moment.js translates into the app's language.
-- **Missing look class**: the Odd notes view on Shed lists any Tree, Shoot or Leaf without its `alm-<kind>` class (e.g. after changing `type` by hand). Apply its template again to fix it.
+- **Seed template not applied**: the Odd notes view on Shed lists any sorted note without `alm-note`, such as one made with Quick capture. It checks the class, not the header itself. `SETUP.md` has the steps to fix one.
 - **Property names** are 9 characters or fewer so the phone shows them in full. `cssclasses` (10) is Obsidian's own name and can't be changed; properties are hidden in notes anyway.
 
 ## What core Obsidian can't do
@@ -67,9 +89,9 @@ Bases can't share formulas between files, so the shared ones (`mark`, `end`, `na
 Limits that shaped the design, found while building it:
 
 - **No dropdown property.** Any value can go in `state`, hence the Odd notes view.
-- **No creating a note from a template in one step**, and no naming a note from its content.
+- **No choosing a kind as you make a note**, on every device. There's one default template, so a kind is a second step. And no naming a note from its content.
 - **No moving a note automatically** when its properties change.
-- **No opening a page at startup**, so Home is the first bookmark.
+- **No page opened at startup until 1.11**, so Home is the first bookmark. There's now a setting for it (Default file to open), which the Almanac doesn't use.
 - **No roll-ups of any depth in Bases.** A formula can read a linked note's properties, but only a fixed number of links away.
 - **No setting to hide a view's toolbar**, or to lock a view against edits. CSS hides the toolbar.
 - **Long property names are cut off on the phone.** 9 characters show in full.
@@ -81,14 +103,14 @@ Links resolve by note name, regardless of case, so moving a note doesn't break `
 
 ## Performance to watch as the vault grows
 
-- Every embedded view scans the whole vault, then filters. A Tree opens about five (its header, Open leaves, Shoots, Related trees and Related); Home one; the Leaves page two. At a few thousand notes this should still be quick. If opening a Tree gets slow, the first candidate is `Header.base` (a whole-vault scan to show one note's own properties).
+- Every embedded view scans the whole vault, then filters. A note opens two (its header and Related); Home one; the Leaves page two. At a few thousand notes this should still be quick. If opening a note gets slow, the first candidate is `Header.base` (a whole-vault scan to show one note's own properties).
 - Pruning and deleting old Done Leaves (Shed, and the Leaves page's Done list) keeps the vault, and every view, smaller.
 
 ## After upgrading Obsidian: a two-minute check
 
-1. Open Home, a Tree and the Leaves page, in Reading view and Live Preview, on the desktop and the phone.
+1. Make a new note: it opens with a header, Description and Related. Then open Home, a Tree and the Leaves page, in Reading view and Live Preview, on the desktop and the phone.
 2. Rows are full width with the icon in front and the state word at the right; no toolbars on embedded views; the eyebrow (VIEW, ALMANAC) sits above a page's title.
 3. Leaves → Active shows quiet group labels and Loose leaves; the Trees page groups Visit due, Next visit, Dormant in that order.
 4. Shed → Odd notes is empty (or lists only what you expect).
 
-Anything off: look it up in sections 2, 3 and 5 above first.
+Anything off: look it up in sections 2, 3, 5, 7 and 8 above first.

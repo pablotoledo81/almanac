@@ -44,7 +44,7 @@ The same design serves a personal Almanac and a work one. Only the Trees differ.
 
 ## Start here
 
-Needs **Obsidian 1.10.3 or later**. [SETUP.md](SETUP.md) covers opening the vault and using it day to day.
+Needs **Obsidian 1.16 or later**. [SETUP.md](SETUP.md) covers opening the vault and using it day to day.
 
 - [GLOSSARY.md](GLOSSARY.md): what the words mean
 - [docs/adr/](docs/adr/): the main decisions, and why

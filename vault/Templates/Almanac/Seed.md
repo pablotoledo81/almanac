@@ -1,15 +1,14 @@
 ---
-type: leaf
 related:
-state: Active
 visit_due:
 created: {{date}}
-done:
 cssclasses:
-  - alm-leaf
+  - alm-note
 ---
 
 ![[Header.base#Header|no-toolbar alm-header]]
+## Description
+
 
 ## Related
-![[Related.base#Named here|no-toolbar]]
+![[Related.base#Related|no-toolbar alm-subgroups alm-related]]
