@@ -48,6 +48,7 @@ function Get-NewBody([string[]]$Writing) {
   $top = @('', $Header)
   if ((Get-Roles $Writing) -ccontains 'description') {
     if ($Writing[0] -cnotmatch $AnyHeading) { $top += '' }
+    if ($Writing[-1].TrimEnd() -ceq '## Description') { $Writing += '' }   # room to write, as in the template
   } else { $top += '## Description' }
   return $top + $Writing + @('', '## Related', $NewRelated)
 }
