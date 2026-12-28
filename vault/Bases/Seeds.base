@@ -1,6 +1,6 @@
 # Almanac (Ledger). Every view is a List: [name, mark, …]; almanac-ledger.css draws the rows.
 formulas:
-  kclass: 'if(type.isEmpty(), "none", type.lower())'
+  kclass: 'if(type.isEmpty(), "none", if(type == "tree" || type == "shoot" || type == "leaf" || type == "reference", type, "unknown"))'
   sclass: 'if(state.isEmpty(), "none", state.lower())'
   namesThis: 'if(related.isEmpty(), false, related.filter(if(value.asFile(), value.asFile().path == this.file.path, false)).length > 0)'
   due: '!visit_due.isEmpty() && visit_due <= today() && state != "Done" && state != "Pruned"'
