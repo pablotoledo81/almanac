@@ -22,11 +22,12 @@ The exact colours and sizes live in `vault/.obsidian/snippets/almanac-ledger.css
 You choose a page by what you want to look at, so each one answers a single question:
 
 - **Home:** what's due a visit? It shows nothing else except the way to the other pages.
-- **Leaves:** what's in flight?
-- **Shoots:** which projects are on the go?
+- **Leaves:** where has each action got to?
+- **Shoots:** where has each project got to?
 - **Trees:** what's the whole picture?
-- **Dormant:** what have I agreed not to do for now?
 - **Shed:** what needs tidying? Seeds to sort, odd notes and Pruned ones are chores, so they're kept off Home and don't greet you every time.
+
+Shoots and Leaves both run Active, Dormant, Done. Every section is grouped by the first note each one names, so what's resting or finished on a Shoot or Tree sits together. Dormant comes before Done, so a growing Done list doesn't bury it.
 
 Every page except Home ends with the same row of links.
 
@@ -38,6 +39,7 @@ Plants is the default, because everything that grows is then a plant. The other 
 
 - **Four tables on a Tree were too many**, above all on the phone. Three short ones were still too many, as a Tree with nothing growing on it showed headings over blank space. Now every note has one list, Related.
 - **Group names mustn't look like section headings.** On the Leaves page you couldn't tell the two levels apart, so group names became small, quiet labels.
+- **Resting notes need to be where you already look.** They had a page of their own. It went unused, so what was on it was forgotten.
 
 ## Adding something new
 

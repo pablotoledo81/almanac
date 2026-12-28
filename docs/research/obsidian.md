@@ -56,10 +56,12 @@ The rows and headings are styled through Bases' own elements: `.bases-embed`, `.
 
 Documented, but the Almanac leans on them: every row's icon, state word, flag and second line is HTML built by a formula, with classes (`alm-mark`, `alm-k-<kind>`, `alm-s-<state>`, `alm-end`, `alm-sub`, …) that the CSS colours. Anything from a note (names, states) passes through `escapeHTML()`.
 
-### 5. Grouping a view by a formula (such as `groupBy: property: formula.group`)
+### 5. Grouping a view by a formula (such as `groupBy: property: formula.leafGroup`)
 
-The docs only show grouping by a note property. The Trees page (Visit due, Next visit, Dormant), Leaves → Active ("Loose leaves") and the Related list (For, Growth, See also) group by formulas, and this works in practice. Group order is alphabetical by name (the names on the Trees page and in the Related list are chosen for that).
-**If it breaks**: group by the property instead (`related` on Leaves, which brings back "None" for Leaves with no Shoot or Tree). On Related, take the grouping out: the icons still tell the kinds apart.
+The docs only show grouping by a note property. The Trees page (Visit due, Next visit, Dormant), the Related list (For, Growth, See also) and the Shoots and Leaves pages (the first note in `related`) group by formulas. It works in practice on the Trees page. Group order is alphabetical by name (the names on the Trees page and in the Related list are chosen for that).
+
+On the Shoots and Leaves pages the formula gives a link (`related[0]`) for most notes, and plain text, "(Loose shoots)" or "(Loose leaves)", for the rest. A link is what lets you tap the label to open the note. The bracket is there to sort the loose notes first. **Neither the mix nor that order has been tried in Obsidian yet.**
+**If it breaks**: group by the property instead (`related` on Shoots and Leaves, which brings back "None" for notes that name nothing, and a group for each combination of names). On Related, take the grouping out: the icons still tell the kinds apart.
 
 ### 6. Shared formulas are copied into every base
 
@@ -106,14 +108,14 @@ Links resolve by note name, regardless of case, so moving a note doesn't break `
 
 ## Performance to watch as the vault grows
 
-- Every embedded view scans the whole vault, then filters. A note opens two (its header and Related); Home one; the Leaves page two. At a few thousand notes this should still be quick. If opening a note gets slow, the first candidate is `Header.base` (a whole-vault scan to show one note's own properties).
+- Every embedded view scans the whole vault, then filters. A note opens two (its header and Related); Home one; the Shoots, Leaves and Shed pages three each. At a few thousand notes this should still be quick. If opening a note gets slow, the first candidate is `Header.base` (a whole-vault scan to show one note's own properties).
 - Pruning and deleting old Done Leaves (Shed, and the Leaves page's Done list) keeps the vault, and every view, smaller.
 
 ## After upgrading Obsidian: a two-minute check
 
-1. Make a new note: it opens with a header, Description and Related. Then open Home, a Tree and the Leaves page, in Reading view and Live Preview, on the desktop and the phone.
+1. Make a new note: it opens with a header, Description and Related. Then open Home, a Tree, and the Shoots and Leaves pages, in Reading view and Live Preview, on the desktop and the phone.
 2. Rows are full width with the icon in front and the state word at the right; no toolbars on embedded views; the eyebrow (VIEW, ALMANAC) sits above a page's title.
-3. Leaves → Active shows quiet group labels and Loose leaves; the Trees page groups Visit due, Next visit, Dormant in that order.
+3. Every section on the Shoots and Leaves pages shows quiet group labels, with (Loose shoots) or (Loose leaves) first, and tapping a name opens that note; the Trees page groups Visit due, Next visit, Dormant in that order.
 4. Shed → Odd notes is empty (or lists only what you expect).
 
 Anything off: look it up in sections 2, 3, 5, 7 and 8 above first.

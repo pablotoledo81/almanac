@@ -249,7 +249,7 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
   color: var(--alm-text);
 }
 .bases-embed[alt~="no-toolbar"] .bases-group-heading a { color: inherit; text-decoration: none; }
-/* Groups inside a section (`|no-toolbar alm-subgroups`, as on the Leaves page's Active): quiet
+/* Groups inside a section (`|no-toolbar alm-subgroups`, as on the Shoots and Leaves pages): quiet
    labels in the eyebrow style, no rule, so they never read as another section heading.
    Both alt words in the selector make it more specific than the group-heading rules above,
    so it wins wherever it sits in the file. */

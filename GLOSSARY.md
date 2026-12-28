@@ -18,6 +18,9 @@ _Avoid_: task, action, to-do (inside the Almanac)
 **Loose Leaf**: a Leaf that names nothing (buy cheese). It's placed nowhere on purpose, and doesn't count towards balance.
 _Avoid_: errand, unsorted task
 
+**Loose Shoot**: a Shoot that names nothing. Like a Loose Leaf, it's placed nowhere on purpose, and doesn't count towards balance.
+_Avoid_: standalone project, unsorted project
+
 **Reference**: kept to be found, never tended, such as a recipe or a list. It has no state, is never due a Visit, and names nothing.
 _Avoid_: note (as a kind), resource
 

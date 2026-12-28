@@ -10,7 +10,7 @@ It's one of the three goals, and the least understood. Two things help so far: c
 
 ## What gets you to take a Seasonal walk?
 
-Balance depends on looking at all the Trees together, and that's the habit that slips most easily. It's a practice with no page and no nudge of its own. Is that enough, or does it need a prompt? A prompt could turn it into a chore.
+Balance depends on looking at all the Trees together, and that's the habit that slips most easily. `SETUP.md` suggests a Tree called "Seasonal walk" with a `visit_due`, so it shows on Home when it's due. Is that enough of a nudge? Only use will show. A stronger prompt could turn it into a chore.
 
 ## Is looking by eye enough to see balance?
 
