@@ -40,13 +40,13 @@ $OldNotes['reference'] = @('---', 'type: reference', '---')
 # The old lists, and the headings the templates put above them.
 $OldLists = @($OldNotes.Values | ForEach-Object { $_ } | Where-Object { $_.StartsWith('![[') -and $_ -cne $Header } | Select-Object -Unique)
 $OldHeadings = @($OldNotes.Values | ForEach-Object { $_ } | Where-Object { $_.StartsWith('## ') } | Select-Object -Unique)
-$OldRelatedHeadings = @('## Related', '## Related trees')      # these always go, and text under them moves
+$OldRelatedHeadings = @('## Related', '## Related trees')      # with a list under them these always go, and text there moves
 
 # The new body, around what someone wrote.
 function Get-NewBody([string[]]$Writing) {
   if ($Writing.Count -eq 0) { $Writing = @('') }
   $top = @('', $Header)
-  if ((Get-Kinds $Writing) -ccontains 'description') {
+  if ((Get-Roles $Writing) -ccontains 'description') {
     if ($Writing[0] -cnotmatch $AnyHeading) { $top += '' }
   } else { $top += '## Description' }
   return $top + $Writing + @('', '## Related', $NewRelated)
@@ -124,9 +124,9 @@ function Get-Blocks([string[]]$Lines) {
 
 # What each line of a body is: header, list, new list, description, heading (level 1 or 2), or text.
 $AnyHeading = '^ {0,3}#{1,6}(\s|$)'
-function Get-Kinds([string[]]$Lines) {
+function Get-Roles([string[]]$Lines) {
   $inside = (Get-Blocks $Lines).Inside
-  $kinds = @(for ($i = 0; $i -lt $Lines.Count; $i++) {
+  $roles = @(for ($i = 0; $i -lt $Lines.Count; $i++) {
       $l = $Lines[$i].TrimEnd()
       if ($inside[$i]) { 'text' }
       elseif ($l -ceq $Header) { 'header' }
@@ -136,25 +136,25 @@ function Get-Kinds([string[]]$Lines) {
       elseif ($l -cmatch '^ {0,3}#{1,2}(\s|$)') { 'heading' }
       else { 'text' }
     })
-  return , $kinds
+  return , $roles
 }
 
 # Takes the old header, lists and headings out of a body. Writing is what's left, in its new order,
 # and Notes is what to say about it in the log.
 function Get-Writing([string[]]$Lines) {
-  $kinds = Get-Kinds $Lines
+  $roles = Get-Roles $Lines
   $isKnown = @('header', 'list', 'new list')
   $go = New-Object bool[] $Lines.Count     # known lines, which go
   $move = New-Object bool[] $Lines.Count   # text that moves to the end
   $notes = @()
   for ($i = 0; $i -lt $Lines.Count; $i++) {
-    if ($isKnown -ccontains $kinds[$i]) { $go[$i] = $true; continue }
+    if ($isKnown -ccontains $roles[$i]) { $go[$i] = $true; continue }
     $heading = $Lines[$i].TrimEnd()
-    if ($kinds[$i] -cne 'heading' -or $OldHeadings -cnotcontains $heading) { continue }
+    if ($roles[$i] -cne 'heading' -or $OldHeadings -cnotcontains $heading) { continue }
     # What's under this heading, up to the next one or a second header.
     $hasList = $false; $hasText = $false
-    for ($end = $i + 1; $end -lt $Lines.Count -and @('header', 'heading', 'description') -cnotcontains $kinds[$end]; $end++) {
-      if ($isKnown -ccontains $kinds[$end]) { $hasList = $true } elseif ($Lines[$end].Trim()) { $hasText = $true }
+    for ($end = $i + 1; $end -lt $Lines.Count -and @('header', 'heading', 'description') -cnotcontains $roles[$end]; $end++) {
+      if ($isKnown -ccontains $roles[$end]) { $hasList = $true } elseif ($Lines[$end].Trim()) { $hasText = $true }
     }
     if (-not $hasList) { continue }   # someone's own heading
     if ($OldRelatedHeadings -ccontains $heading) {
@@ -181,9 +181,13 @@ function Get-Writing([string[]]$Lines) {
       $piece = @()
     }
   }
-  $kinds = Get-Kinds $writing
+  $roles = Get-Roles $writing
   for ($i = 0; $i -lt $writing.Count; $i++) {
-    if ($kinds[$i] -ceq 'heading' -and $writing[$i].TrimEnd() -ceq '## Related') { $notes += 'kept your own ## Related, so the note now has two'; break }
+    if ($roles[$i] -ceq 'heading' -and $writing[$i].TrimEnd() -ceq '## Related') { $notes += 'kept your own ## Related, so the note now has two'; break }
+  }
+  $inside = (Get-Blocks $writing).Inside
+  for ($i = 0; $i -lt $writing.Count; $i++) {
+    if ($inside[$i] -and $OldLists -ccontains $writing[$i].TrimEnd()) { $notes += 'left an old list as it was, inside a code block or a comment'; break }
   }
   return [pscustomobject]@{ Writing = $writing; Notes = $notes }
 }
@@ -197,8 +201,8 @@ function Test-NewLayout([string[]]$Lines) {
     if (-not ($properties | Where-Object { $_.StartsWith($p, [StringComparison]::Ordinal) })) { return $false }
   }
   if (-not ($properties -cmatch '^\s*- alm-note$') -or $properties -cmatch '^\s*- ["'']?alm-(tree|shoot|leaf)["'']?\s*$') { return $false }
-  $kinds = Get-Kinds @($Lines | Select-Object -Skip ($end + 1))
-  return $kinds -ccontains 'header' -and $kinds -ccontains 'new list' -and $kinds -cnotcontains 'list'
+  $roles = Get-Roles @($Lines | Select-Object -Skip ($end + 1))
+  return $roles -ccontains 'header' -and $roles -ccontains 'new list' -and $roles -cnotcontains 'list'
 }
 
 # A note's properties with the new class, and with the ones a Reference never had. Every other line stays as it is.
@@ -263,7 +267,9 @@ function Get-Plan([string]$Path, [string]$Rel) {
   if ($open) { return & $leave "ends in an unclosed $open, so the new Related list would land inside it" }
   $kept = Get-Writing $body
   $new += Get-NewBody $kept.Writing
-  return [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $text; New = ($new -join "`n") + "`n"; Notes = $kept.Notes; Why = '' }
+  $newText = ($new -join "`n") + "`n"
+  if ($newText -ceq $text) { return & $leave 'already on the new layout' }
+  return [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $text; New = $newText; Notes = $kept.Notes; Why = '' }
 }
 
 # The lines in $From that aren't in $To, leaving out blank ones.

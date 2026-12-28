@@ -233,21 +233,23 @@ try {
   Case 'Leaves/Filled in.md' (Text ($filled + '', $H, '', '## Related', $OldRelated)) `
     (Text (($filled -creplace 'alm-leaf', 'alm-note') + '', $H, '## Description', '', '', '## Related', $R))
   Case 'Trees/Cooking.md' $OldTree.Replace('Healthy', 'Thirsty').Replace('related:', 'related: "[[Home]]"') $NewTree.Replace('Healthy', 'Thirsty').Replace('related:', 'related: "[[Home]]"')
+  Case 'Leaves/Tagged.md' $OldLeaf.Replace('done:', "done:`ntags:`n  - alm-leaf") $NewLeaf.Replace('done:', "done:`ntags:`n  - alm-leaf")
   Case 'Projects/Templates/Tree.md' $OldTree $NewTree
   Case 'Projects/Views/Bases/Leaf.md' $OldLeaf $NewLeaf
 
   # Text that only looks like a known line.
+  $inside = 'left an old list as it was, inside a code block or a comment'
   $code = '```', $H, '## Related', $OldRelated, '```', '~~~~md', '```', '## Description', '~~~', $R, '~~~~', '- ```', '  code', '  ```'
   Case 'Leaves/Code.md' (Text ($LeafTop + '', $H, '', '## Related', $OldRelated, '', 'How it looked:', '' + $code)) `
-    (Text ($NewLeafTop + '', $H, '## Description', 'How it looked:', '' + $code + '', '## Related', $R)) 'moved the text under ## Related to the end of your writing'
+    (Text ($NewLeafTop + '', $H, '## Description', 'How it looked:', '' + $code + '', '## Related', $R)) "moved the text under ## Related to the end of your writing`n$inside"
   Case 'Shoots/Code under a list.md' (Text ($ShootTop + '', $H, '', '## Leaves', $ShootLeaves, '```', '## Not a heading', $ShootLeaves, '```', '## Related', $OldRelated)) `
-    (Text ($NewShootTop + '', $H, '## Description', '## Leaves', '', '```', '## Not a heading', $ShootLeaves, '```', '', '## Related', $R)) 'kept ## Leaves, as you wrote under it'
-  Case 'Seeds/Code.md' (Text (@('Try this:') + $code)) (Text ($NewSeedTop + '', $H, '## Description', 'Try this:' + $code + '', '## Related', $R))
+    (Text ($NewShootTop + '', $H, '## Description', '## Leaves', '', '```', '## Not a heading', $ShootLeaves, '```', '', '## Related', $R)) "kept ## Leaves, as you wrote under it`n$inside"
+  Case 'Seeds/Code.md' (Text (@('Try this:') + $code)) (Text ($NewSeedTop + '', $H, '## Description', 'Try this:' + $code + '', '## Related', $R)) $inside
   $almost = "Like $OldRelated in a line", "> $OldRelated", "- $OldRelated", "    $OldRelated", '![[Related.base#Named here]]', '### Related', '## Related notes'
   Case 'Seeds/Almost.md' (Text $almost) (Text ($NewSeedTop + '', $H, '## Description' + $almost + '', '## Related', $R))
   $comment = '%%', '## Related', $OldRelated, '%%', '<!--', $H, '-->', 'Use `%%` to hide text, or `<!--`.'
   Case 'Leaves/Comments.md' (Text ($LeafTop + $comment + $H, '', '## Related', $OldRelated)) `
-    (Text ($NewLeafTop + '', $H, '## Description' + $comment + '', '## Related', $R))
+    (Text ($NewLeafTop + '', $H, '## Description' + $comment + '', '## Related', $R)) $inside
 
   Run $v
   $log = Get-Log $v
