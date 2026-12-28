@@ -26,9 +26,10 @@ Go through it on a phone and on Windows, in reading and editing view, light and 
 - [ ] [[Views/Shoots|Shoots]] and [[Views/Leaves|Leaves]] run Active, Dormant, Done
 - [ ] In all six sections the loose notes come first, then groups run alphabetically. On Leaves → Active, "(Loose leaves)" is above "2027 street party"
 - [ ] Tapping a group's name opens that note, in all six sections
-- [ ] **Replace the shed roof** is once on Shoots, under Garden, with "Home upkeep" in small text
+- [ ] **Replace the shed roof** is once on Shoots, under Garden, and doesn't mention "Home upkeep"
 - [ ] Leaves → Active: under Garden, **Water the seedlings** is first, then Waiting, then Active
-- [ ] Shoots → Dormant, under Garden: **Dig a bigger pond** says "Time outdoors · visit due 1 Mar"
+- [ ] Shoots → Dormant, under Garden: **Dig a bigger pond** says "visit due 1 Mar"
+- [ ] Leaves → Dormant, under Build a cold frame: **Varnish the frame** says "visit due 1 Mar"
 - [ ] The long Done list on Leaves is calm on the phone, and draws every row (Old job 01 to 40)
 
 ## Icons, lists and pages
