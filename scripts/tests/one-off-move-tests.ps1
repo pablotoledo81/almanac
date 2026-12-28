@@ -1,0 +1,315 @@
+# Tests for one-off-move.ps1: each builds a made-up 2.2 vault, runs the whole script on it
+# as a command, then compares the files and the log. (Windows PowerShell 5.1 or later.)
+#
+#   powershell -ExecutionPolicy Bypass -File one-off-move-tests.ps1
+#
+# Prints a line for each failure and a summary, and exits with 1 if anything failed.
+# Creation dates can only be set on Windows, so those checks are skipped anywhere else.
+# This file is plain ASCII, because PowerShell 5.1 misreads anything else without a byte-order mark.
+
+$ErrorActionPreference = 'Stop'
+$Script = Join-Path (Split-Path -Parent $PSScriptRoot) 'one-off-move.ps1'
+$Shell = (Get-Process -Id $PID).Path
+$OnWindows = $env:OS -eq 'Windows_NT'
+$Utf8 = New-Object System.Text.UTF8Encoding($false)
+$Tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('almanac-tests-' + [guid]::NewGuid().ToString('N'))
+$script:Pass = 0; $script:Fail = 0; $script:Test = ''
+
+# ---------------------------------------------------------------------------
+# Checks
+# ---------------------------------------------------------------------------
+function Test([string]$Name) { $script:Test = $Name }
+function Check([bool]$Ok, [string]$What) {
+  if ($Ok) { $script:Pass++ } else { $script:Fail++; Write-Output "FAIL [$script:Test] $What" }
+}
+function Same([string]$Got, [string]$Want, [string]$What) {
+  Check ($Got -ceq $Want) "$What`n--- expected`n$Want`n--- got`n$Got`n---"
+}
+
+# ---------------------------------------------------------------------------
+# Made-up vaults
+# ---------------------------------------------------------------------------
+function Text([string[]]$Lines) { return ($Lines -join "`n") + "`n" }
+function PathIn([string]$Vault, [string]$Rel) { return [System.IO.Path]::Combine($Vault, $Rel.Replace('/', [System.IO.Path]::DirectorySeparatorChar)) }
+function Put([string]$Vault, [string]$Rel, [string]$Content) {
+  $p = PathIn $Vault $Rel
+  [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($p)) | Out-Null
+  [System.IO.File]::WriteAllText($p, $Content, $Utf8)
+  # Modified on 5 March 2024, and created the day after, as a copied file can be.
+  [System.IO.File]::SetLastWriteTime($p, [datetime]'2024-03-05T12:00:00')
+  if ($OnWindows) { [System.IO.File]::SetCreationTime($p, [datetime]'2024-03-06T12:00:00') }
+}
+function Get([string]$Vault, [string]$Rel) { return [System.IO.File]::ReadAllText((PathIn $Vault $Rel), $Utf8) }
+
+# With any byte-order mark, which Get drops.
+function Get-Raw([string]$Vault, [string]$Rel) { return $Utf8.GetString([System.IO.File]::ReadAllBytes((PathIn $Vault $Rel))) }
+
+# The notes as the 2.2.3 templates make them.
+$OldTree = Text '---', 'type: tree', 'related:', 'state: Healthy', 'visit_due:', 'created: 2025-01-02', 'cssclasses:', '  - alm-tree', '---', '',
+  '![[Header.base#Header|no-toolbar alm-header]]', '', '## Open leaves', '![[Leaves.base#On this Tree|no-toolbar]]', '',
+  '## Shoots', '![[Shoots.base#On this Tree|no-toolbar]]', '', '## Related trees', '![[Trees.base#Related Trees|no-toolbar]]'
+$OldShoot = Text '---', 'type: shoot', 'related:', 'state: Active', 'visit_due:', 'created: 2025-01-02', 'done:', 'cssclasses:', '  - alm-shoot', '---', '',
+  '![[Header.base#Header|no-toolbar alm-header]]', '', '## Leaves', '![[Leaves.base#On this Shoot|no-toolbar]]', '',
+  '## Related', '![[Related.base#Named here|no-toolbar]]'
+$OldLeaf = Text '---', 'type: leaf', 'related:', 'state: Active', 'visit_due:', 'created: 2025-01-02', 'done:', 'cssclasses:', '  - alm-leaf', '---', '',
+  '![[Header.base#Header|no-toolbar alm-header]]', '', '## Related', '![[Related.base#Named here|no-toolbar]]'
+$OldReference = Text '---', 'type: reference', '---'
+
+# The same notes after the move. The body is the one in the new Seed template.
+$NewBody = '', '![[Header.base#Header|no-toolbar alm-header]]', '## Description', '', '', '## Related', '![[Related.base#Related|no-toolbar alm-subgroups alm-related]]'
+$NewTree = Text ('---', 'type: tree', 'related:', 'state: Healthy', 'visit_due:', 'created: 2025-01-02', 'cssclasses:', '  - alm-note', '---' + $NewBody)
+$NewShoot = Text ('---', 'type: shoot', 'related:', 'state: Active', 'visit_due:', 'created: 2025-01-02', 'done:', 'cssclasses:', '  - alm-note', '---' + $NewBody)
+$NewLeaf = Text ('---', 'type: leaf', 'related:', 'state: Active', 'visit_due:', 'created: 2025-01-02', 'done:', 'cssclasses:', '  - alm-note', '---' + $NewBody)
+$NewReference = Text ('---', 'type: reference', 'related:', 'visit_due:', 'created: 2024-03-05', 'cssclasses:', '  - alm-note', '---' + $NewBody)
+$NewSeedTop = '---', 'related:', 'visit_due:', 'created: 2024-03-05', 'cssclasses:', '  - alm-note', '---'
+$NewEmptySeed = Text ($NewSeedTop + $NewBody)
+$OldSeed = Text 'Could catch rain from the shed roof.', '', '- how big?', '- where does it drain?'
+$NewSeed = Text ($NewSeedTop + '', '![[Header.base#Header|no-toolbar alm-header]]', '## Description',
+  'Could catch rain from the shed roof.', '', '- how big?', '- where does it drain?', '',
+  '## Related', '![[Related.base#Related|no-toolbar alm-subgroups alm-related]]')
+
+# A vault in a folder of its own, so that a backup next to it is easy to find.
+$script:VaultCount = 0
+function New-Vault {
+  $script:VaultCount++
+  $v = Join-Path (Join-Path $Tmp "$script:VaultCount") 'Sandbox'
+  Put $v '.obsidian/app.json' "{}`n"
+  Put $v 'Trees/Garden.md' $OldTree
+  Put $v 'Shoots/Build raised beds.md' $OldShoot
+  Put $v 'Leaves/Buy cheese.md' $OldLeaf
+  Put $v 'Reference/Planting calendar.md' $OldReference
+  Put $v 'Seeds/Water butt.md' $OldSeed
+  Put $v 'Seeds/New idea.md' ''
+  return $v
+}
+
+# Every file under a folder, one per line: its path, a tab, and its hash.
+function Get-Files([string]$Root) {
+  $rows = @(Get-ChildItem -LiteralPath $Root -Recurse -Force -File | ForEach-Object {
+      $_.FullName.Substring($Root.Length + 1).Replace('\', '/') + "`t" + (Get-FileHash -LiteralPath $_.FullName).Hash })
+  [array]::Sort($rows, [System.StringComparer]::Ordinal)
+  return $rows -join "`n"
+}
+
+# Every file's dates, except the logs': created and modified, or one of them.
+function Get-Dates([string]$Root, [string]$Only = '') {
+  $rows = @(Get-ChildItem -LiteralPath $Root -Recurse -Force -File | ForEach-Object {
+      $rel = $_.FullName.Substring($Root.Length + 1).Replace('\', '/')
+      if ($rel -like '.almanac/*') { return }
+      $row = $rel
+      if ($OnWindows) { $row += "`t" + $_.CreationTimeUtc.ToString('s') }
+      if ($Only -ne 'Created') { $row += "`t" + $_.LastWriteTimeUtc.ToString('s') }
+      $row })
+  [array]::Sort($rows, [System.StringComparer]::Ordinal)
+  return $rows -join "`n"
+}
+
+# ---------------------------------------------------------------------------
+# Reading the log
+# ---------------------------------------------------------------------------
+function Get-LogFiles([string]$Vault) {
+  $dir = PathIn $Vault '.almanac/logs'
+  if (Test-Path -LiteralPath $dir) { Get-ChildItem -LiteralPath $dir -File | Sort-Object LastWriteTimeUtc, Name }
+}
+# The newest log.
+function Get-Log([string]$Vault) {
+  $f = @(Get-LogFiles $Vault)
+  if ($f.Count -eq 0) { return '' }
+  return [System.IO.File]::ReadAllText($f[-1].FullName, $Utf8)
+}
+# The indented lines under one heading in a log.
+function Get-Section([string]$Log, [string]$Heading) {
+  $on = $false
+  $rows = foreach ($l in $Log -split "`n") {
+    if ($l -ceq $Heading) { $on = $true } elseif ($on -and $l.StartsWith('    ')) { $l.Substring(4) } else { $on = $false }
+  }
+  return @($rows) -join "`n"
+}
+# The notes a log lists under a word such as CHANGED.
+function Get-Changes([string]$Log, [string]$Word) {
+  return @($Log -split "`n" | Where-Object { $_.StartsWith("$Word ", [StringComparison]::Ordinal) } | ForEach-Object { $_.Substring($Word.Length + 1) }) -join "`n"
+}
+
+# ---------------------------------------------------------------------------
+# Running the script
+# ---------------------------------------------------------------------------
+function Run([string]$Vault, [string[]]$More = @()) {
+  $ErrorActionPreference = 'Continue'   # 5.1 turns a command's error output into errors
+  $out = & $Shell -NoProfile -ExecutionPolicy Bypass -File $Script -Vault $Vault @More 2>&1
+  $script:Code = $LASTEXITCODE
+  $script:Out = ($out | ForEach-Object { "$_" }) -join "`n"
+}
+
+try {
+  # -------------------------------------------------------------------------
+  Test 'every kind, straight from the templates'
+  $v = New-Vault
+  Run $v @('-Apply')
+  Same $script:Code 0 "exit code ($script:Out)"
+  Same (Get $v 'Trees/Garden.md') $NewTree 'Tree'
+  Same (Get $v 'Shoots/Build raised beds.md') $NewShoot 'Shoot'
+  Same (Get $v 'Leaves/Buy cheese.md') $NewLeaf 'Leaf'
+  Same (Get $v 'Reference/Planting calendar.md') $NewReference 'Reference'
+  Same (Get $v 'Seeds/Water butt.md') $NewSeed 'Seed with writing'
+  Same (Get $v 'Seeds/New idea.md') $NewEmptySeed 'empty Seed'
+
+  # -------------------------------------------------------------------------
+  Test 'notes to leave alone'
+  $v = New-Vault
+  $alone = [ordered]@{
+    'Welcome.md'                    = Text 'No type, and not in Seeds.'
+    'Journal/2025-01-02.md'         = Text '---', 'mood: fine', '---', 'No type here either.'
+    'Meetings/Allotment.md'         = Text '---', 'type: meeting', '---', 'Someone else''s type.'
+    'Leaves/Fix the outside tap.md' = $OldLeaf + "Needs a new washer.`n"
+    'Trees/Cooking.md'              = $OldTree.Replace('Healthy', 'Thirsty')
+    'Seeds/Half sorted.md'          = Text '---', 'visit_due: 2025-02-03', '---', 'Has properties already.'
+    'Seeds/Own headings.md'         = Text 'Some text.', '## Related', 'More text.'
+    'Seeds/Windows.md'              = "One line.`r`nAnother.`r`n"
+  }
+  foreach ($rel in $alone.Keys) { Put $v $rel $alone[$rel] }
+  [System.IO.File]::WriteAllBytes((PathIn $v 'Seeds/Not text.md'), [byte[]](0x63, 0x61, 0x66, 0xE9))
+  $skipped = 'Templates/Tree.md', 'Templates/Layouts/Layout.md', 'Views/Home.md', 'Bases/Note.md', '.obsidian/Note.md', '.trash/Garden.md', '.almanac/Note.md', '.git/Note.md'
+  foreach ($rel in $skipped) { Put $v $rel $OldTree }
+  Run $v @('-Apply')
+  Same $script:Code 0 "exit code ($script:Out)"
+  foreach ($rel in $alone.Keys) { Same (Get $v $rel) $alone[$rel] $rel }
+  foreach ($rel in $skipped) { Same (Get $v $rel) $OldTree $rel }
+  Check ([System.IO.File]::ReadAllBytes((PathIn $v 'Seeds/Not text.md')).Count -eq 4) 'a note that is not UTF-8'
+  $log = Get-Log $v
+  foreach ($rel in @($alone.Keys) + 'Seeds/Not text.md') { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): \S") "the log lists $rel" }
+  foreach ($rel in $skipped) { Check (-not $log.Contains($rel)) "the log doesn't list $rel" }
+  Same (Get $v 'Trees/Garden.md') $NewTree 'the other notes still move'
+
+  # -------------------------------------------------------------------------
+  Test 'dry run'
+  $v = New-Vault
+  Put $v 'Welcome.md' 'Hello'
+  $before = Get-Files $v
+  Run $v
+  Same $script:Code 0 "exit code ($script:Out)"
+  $logs = @(Get-LogFiles $v)
+  Same $logs.Count 1 'one log'
+  Check ($logs[0].Name -like '*dry-run*') 'the log file is named as a dry run'
+  $log = Get-Log $v
+  Check ($log -cmatch '(?m)^DRY RUN') 'the log is marked as a dry run'
+  [System.IO.Directory]::Delete((PathIn $v '.almanac'), $true)
+  Same (Get-Files $v) $before 'nothing but the log is written'
+  Same @(Get-ChildItem -LiteralPath (Split-Path -Parent $v)).Count 1 'nothing is written next to the vault'
+  Same (Get-Section $log 'WOULD CHANGE Trees/Garden.md') (@(
+      '-   - alm-tree', '- ## Open leaves', '- ![[Leaves.base#On this Tree|no-toolbar]]', '- ## Shoots', '- ![[Shoots.base#On this Tree|no-toolbar]]',
+      '- ## Related trees', '- ![[Trees.base#Related Trees|no-toolbar]]', '+   - alm-note', '+ ## Description', '+ ## Related',
+      '+ ![[Related.base#Related|no-toolbar alm-subgroups alm-related]]') -join "`n") 'every change to a Tree'
+  Same (Get-Section $log 'WOULD CHANGE Reference/Planting calendar.md') (@(
+      '+ related:', '+ visit_due:', '+ created: 2024-03-05', '+ cssclasses:', '+   - alm-note', '+ ![[Header.base#Header|no-toolbar alm-header]]',
+      '+ ## Description', '+ ## Related', '+ ![[Related.base#Related|no-toolbar alm-subgroups alm-related]]') -join "`n") 'every change to a Reference, with its date'
+  $dry = Get-Changes $log 'WOULD CHANGE'
+  Same $dry (@('Leaves/Buy cheese.md', 'Reference/Planting calendar.md', 'Seeds/New idea.md', 'Seeds/Water butt.md', 'Shoots/Build raised beds.md', 'Trees/Garden.md') -join "`n") 'every note that would change'
+
+  # -------------------------------------------------------------------------
+  Test 'the log matches what changed'
+  Run $v @('-Apply')
+  $log = Get-Log $v
+  Check ($log -cnotmatch 'DRY RUN|WOULD') 'not marked as a dry run'
+  $after = Get-Files $v
+  $changed = @(($after -split "`n") | Where-Object { $_ -notlike '.almanac/*' -and ($before -split "`n") -cnotcontains $_ } | ForEach-Object { ($_ -split "`t")[0] })
+  Same (Get-Changes $log 'CHANGED') ($changed -join "`n") 'the notes in the log are the ones that changed'
+  Same (Get-Changes $log 'CHANGED') $dry 'the same notes as the dry run'
+
+  # -------------------------------------------------------------------------
+  Test 'a second run changes nothing'
+  $files = Get-Files $v
+  $beside = @(Get-ChildItem -LiteralPath (Split-Path -Parent $v)).Count
+  Run $v @('-Apply')
+  Same $script:Code 0 "exit code ($script:Out)"
+  $log = Get-Log $v
+  Same (Get-Changes $log 'CHANGED') '' 'the log lists no changes'
+  Check ($log.Contains('LEFT Trees/Garden.md: already on the new layout')) 'the log says why'
+  Same ((((Get-Files $v) -split "`n") | Where-Object { $_ -notlike '.almanac/*' }) -join "`n") (($files -split "`n" | Where-Object { $_ -notlike '.almanac/*' }) -join "`n") 'every file is the same'
+  Same @(Get-ChildItem -LiteralPath (Split-Path -Parent $v)).Count $beside 'no second backup, as there was nothing to change'
+
+  # -------------------------------------------------------------------------
+  Test 'a byte-order mark'
+  $v = New-Vault
+  $marked = [string][char]0xFEFF
+  Put $v 'Seeds/Marked.md' ($marked + 'Text.')
+  Put $v 'Trees/Marked.md' ($marked + $OldTree)
+  Run $v @('-Apply')
+  Same (Get-Raw $v 'Seeds/Marked.md') ($marked + 'Text.') 'a Seed is left alone'
+  Same (Get-Raw $v 'Trees/Marked.md') ($marked + $OldTree) 'a Tree is left alone'
+  Check ((Get-Log $v) -cmatch '(?m)^LEFT Trees/Marked\.md: .*byte-order mark') 'the log says why'
+
+  # -------------------------------------------------------------------------
+  Test 'backup next to the vault'
+  $v = New-Vault
+  Put $v 'Photos/pond.png' 'not really a photo'
+  [System.IO.Directory]::CreateDirectory((PathIn $v 'Trees/Empty folder')) | Out-Null
+  $before = Get-Files $v; $dates = Get-Dates $v
+  Run $v @('-Apply')
+  $backups = @(Get-ChildItem -LiteralPath (Split-Path -Parent $v) | Where-Object { $_.FullName -ne $v })
+  Same $backups.Count 1 'one backup'
+  Check ($backups[0].Name -cmatch '^Sandbox-backup-\d{8}-\d{6}$') "named with the date and time: $($backups[0].Name)"
+  Same (Get-Files $backups[0].FullName) $before 'the backup matches the original'
+  Same (Get-Dates $backups[0].FullName) $dates 'so do its dates'
+  Check (Test-Path -LiteralPath (PathIn $backups[0].FullName 'Trees/Empty folder')) 'empty folders are backed up too'
+  Check ((Get-Log $v).Contains("Backup: $($backups[0].FullName)")) 'the log says where it is'
+  Same (Get $v 'Trees/Garden.md') $NewTree 'the notes move'
+
+  # -------------------------------------------------------------------------
+  Test 'backup in a chosen folder'
+  $v = New-Vault
+  $before = Get-Files $v
+  $chosen = Join-Path $Tmp 'My backups'
+  [System.IO.Directory]::CreateDirectory($chosen) | Out-Null
+  Run $v @('-Apply', '-BackupFolder', $chosen)
+  Same $script:Code 0 "exit code ($script:Out)"
+  $backups = @(Get-ChildItem -LiteralPath $chosen)
+  Same $backups.Count 1 'one backup'
+  Same (Get-Files $backups[0].FullName) $before 'it matches the original'
+  Same @(Get-ChildItem -LiteralPath (Split-Path -Parent $v)).Count 1 'nothing is written next to the vault'
+
+  # -------------------------------------------------------------------------
+  Test 'no backup, no changes'
+  $v = New-Vault
+  Put $v 'Photos/pond.png' 'not really a photo'
+  $before = Get-Files $v
+  foreach ($bad in $v, (PathIn $v 'Reference'), (Join-Path $Tmp 'No such folder'), (PathIn $v 'Trees/Garden.md')) {
+    Run $v @('-Apply', '-BackupFolder', $bad)
+    Same $script:Code 1 "exit code for $bad"
+    Same (Get-Files $v) $before "nothing changes for $bad"
+  }
+  # A file another app has locked can't be copied.
+  $lock = [System.IO.File]::Open((PathIn $v 'Photos/pond.png'), 'Open', 'ReadWrite', 'None')
+  try { Run $v @('-Apply') } finally { $lock.Dispose() }
+  Same $script:Code 1 'exit code when a file is locked'
+  Check ($script:Out.Contains('Nothing was changed')) "it says so: $script:Out"
+  Same (Get-Files $v) $before 'nothing changes when a file is locked'
+
+  # -------------------------------------------------------------------------
+  if ($OnWindows) {
+    Test 'creation dates'
+    $v = New-Vault
+    $p = PathIn $v 'Seeds/Water butt.md'
+    [System.IO.File]::SetCreationTime($p, [datetime]'2023-07-08T12:00:00')
+    $dates = Get-Dates $v 'Created'
+    Run $v @('-Apply')
+    Same (Get-Dates $v 'Created') $dates 'each file keeps its creation date'
+    Same (Get $v 'Seeds/Water butt.md') $NewSeed.Replace('2024-03-05', '2023-07-08') 'created earlier than modified'
+
+    Test 'a note that cannot be written'
+    $v = New-Vault
+    $p = PathIn $v 'Trees/Garden.md'
+    [System.IO.File]::SetAttributes($p, 'ReadOnly')
+    Run $v @('-Apply')
+    [System.IO.File]::SetAttributes($p, 'Normal')
+    Same $script:Code 1 'exit code'
+    Same (Get $v 'Trees/Garden.md') $OldTree 'it stays as it was'
+    Check ((Get-Log $v) -cmatch '(?m)^FAILED Trees/Garden\.md: \S') 'the log lists it'
+    Same (Get $v 'Shoots/Build raised beds.md') $NewShoot 'the other notes still move'
+    foreach ($b in Get-ChildItem -LiteralPath (Split-Path -Parent $v) -Recurse -File) { $b.IsReadOnly = $false }
+  }
+} finally {
+  if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Recurse -Force }
+}
+
+Write-Output "$script:Pass passed, $script:Fail failed (PowerShell $($PSVersionTable.PSVersion))"
+if ($script:Fail) { exit 1 }

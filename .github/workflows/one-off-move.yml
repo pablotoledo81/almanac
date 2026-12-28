@@ -1,0 +1,25 @@
+# Temporary: runs the one-off script's tests in Windows PowerShell 5.1. Lives on the
+# one-off-move branch only, and is never merged to main.
+name: One-off move
+on:
+  push:
+    branches: [one-off-move]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests in Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          if ($PSVersionTable.PSVersion.Major -ne 5) { throw "Not 5.1: $($PSVersionTable.PSVersion)" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/one-off-move-tests.ps1 | Tee-Object -Variable out
+          $code = $LASTEXITCODE
+          foreach ($l in ($out -join "`n") -split "(?m)^(?=FAIL )" | Where-Object { $_ -like 'FAIL *' } | Select-Object -First 9) {
+            Write-Output ("::error::" + $l.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A'))
+          }
+          Write-Output "::notice::$(@($out)[-1])"
+          exit $code
