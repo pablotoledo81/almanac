@@ -24,10 +24,10 @@ Minimum Obsidian version: **1.10.3** (formulas that return HTML from `html()` re
 
 ### 1. `:has()` (the checklist: "Don't use `:has()` unless absolutely necessary")
 
-Down from 48 to 14 uses (2026-12-08). None of them looks at a whole page any more, so typing in a note doesn't make the browser re-check them across the page. What's left:
+Down from 48 to 14 uses (2026-12-08), then 15 with the Related list. None of them looks at a whole page any more, so typing in a note doesn't make the browser re-check them across the page. What's left:
 - **Inside one row of a list** (`.bases-list-item … :has(…)`): to find which cell holds which formula (the icon, the state word, the muted second line) and to style a row by its kind and state. Bases gives cells no class or attribute of their own, so there's no other hook. Each check looks only inside one row of an embedded Almanac view.
 - **The edit button on an embedded view** (`.cm-embed-block:has(.bases-embed[alt~="no-toolbar"])`): only on Almanac pages, only for that block.
-- **An empty Related list** (`.bases-embed[alt~="alm-related"]:not(:has(.bases-list-item))`): to say "Nothing related" when it has no rows. Bases gives an empty list no class of its own. The check looks only inside that one list.
+- **An empty Related list** (`.bases-embed[alt~="alm-related"]:not(:has(.bases-list-item, .bases-group-heading))`): to say "Nothing related" when it has no rows or groups. Bases gives an empty list no class of its own. The check looks only inside that one list.
 - **Hiding `Bases/` and `Templates/` in the file explorer** (`hide-bases.css`, `hide-templates.css`): the explorer has no other hook for one folder. Only the explorer's folder rows are checked.
 
 If Obsidian ever gives Bases cells a class or `data-` attribute naming their property, replace the row-level `:has()` with it.
@@ -49,7 +49,7 @@ Documented, but the Almanac leans on them: every row's icon, state word, flag an
 ### 5. Grouping a view by a formula (`groupBy: property: formula.group`)
 
 The docs only show grouping by a note property. The Trees page (Visit due, Next visit, Dormant), Leaves → Active ("Loose leaves") and the Related list (For, Growth, See also) group by formulas, and this works in practice. Group order is alphabetical by name (the names on the Trees page and in the Related list are chosen for that).
-**If it breaks**: group by the property instead (`related` on Leaves, which brings back "None" for Leaves with no Shoot or Tree).
+**If it breaks**: group by the property instead (`related` on Leaves, which brings back "None" for Leaves with no Shoot or Tree). On Related, take the grouping out: the icons still tell the kinds apart.
 
 ### 6. Shared formulas are copied into every base
 

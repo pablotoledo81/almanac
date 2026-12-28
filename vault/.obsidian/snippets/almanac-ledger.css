@@ -144,7 +144,7 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
    note, full width, on a hairline, at least 48px tall. The name is the first cell; the icon is
    moved in front of it; the state word, flag or date (`end`, `date`) sits at the far right;
    `sub` is an optional muted second line. Empty cells are hidden. Rows are keyed on the
-   embed (no `:has()` on the row itself); the `:has()` left below only looks inside one row,
+   embed (no `:has()` on the row itself); the row rules' `:has()` only looks inside one row,
    to find which cell holds which formula: Bases gives cells no class of their own. */
 .bases-embed[alt~="no-toolbar"] .bases-list-group ul {
   list-style: none;
@@ -261,9 +261,10 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 }
 
 /* An empty Related list (`alm-related`) says so. The words sit in the space Bases already leaves,
-   and change no height: Bases uses heights to decide how many rows to draw (see 2). */
+   and change no height: Bases uses heights to decide how many rows to draw (see 2). A list with
+   every group folded isn't empty, so group labels count too. */
 .bases-embed[alt~="alm-related"] { position: relative; }
-.bases-embed[alt~="alm-related"]:not(:has(.bases-list-item))::before {
+.bases-embed[alt~="alm-related"]:not(:has(.bases-list-item, .bases-group-heading))::before {
   content: "Nothing related";
   position: absolute;
   top: 14px;
