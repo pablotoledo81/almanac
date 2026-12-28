@@ -7,7 +7,7 @@ That came from use. An early version put everything on one Tending page with tab
 ## The rules
 
 1. **Colour only ever means state.** It goes on the icon and the state word, never on a card, a fill or a background. A Thirsty Tree stands out because nothing else is competing.
-2. **Each kind has one icon, everywhere.** A tree, a sprout and a leaf. You know what a row is before you read it. A Leaf is outlined while it's open and solid once it's finished.
+2. **Each kind has one icon, everywhere, and so does a Seed.** A tree, a sprout, a leaf and an open book, and an acorn for a Seed, though a Seed still isn't a kind. You know what a row is before you read it. A Leaf is outlined while it's open and solid once it's finished. A Reference and a Seed have no state, so theirs are always grey. A plain small dot means the `type` isn't one the Almanac knows, though in Shapes a Seed is a small dot too.
 3. **Flags are a clock and a bold word, in the text colour.** A state is your judgement and a flag is a fact ([ADR 5](adr/0005-states-are-judgements.md)), so they look different. A flag with its own colour would break rule 1.
 4. **Lists are rows on thin lines.** No cards. Rows line up, so you can run your eye down the names or the states, and a long list stays quiet.
 5. **Every note reads in the same order:** kind, title, state and flags, dates, your writing, what grows here, Related. Your writing comes before anything the Almanac adds.
@@ -32,7 +32,7 @@ Every page except Home ends with the same row of links.
 
 ## The icons
 
-Plants is the default, because every kind is then a plant. The other sets ship too, and you can switch by turning one snippet off and another on. Monograms spell the kind out, so they don't rely on shape alone.
+Plants is the default, because everything that grows is then a plant. The other sets ship too, and you can switch by turning one snippet off and another on. Monograms spell the kind out, so they don't rely on shape alone. There a Seed is a dot in the square, because S is already Shoot.
 
 ## Learned in use
 
