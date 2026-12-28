@@ -23,6 +23,7 @@ $SkipAnywhere = @('.obsidian', '.trash', '.almanac', '.git')
 # What the notes look like, before and after
 # ---------------------------------------------------------------------------
 $Header = '![[Header.base#Header|no-toolbar alm-header]]'
+$NoteClass = @('cssclasses:', '  - alm-note')
 $NewRelated = '![[Related.base#Related|no-toolbar alm-subgroups alm-related]]'
 
 # Each kind's note as the 2.2 templates make it. DATE stands for the date it was made.
@@ -36,12 +37,19 @@ $OldNotes['leaf'] = @('---', 'type: leaf', 'related:', 'state: Active', 'visit_d
     $Header, '', '## Related', '![[Related.base#Named here|no-toolbar]]')
 $OldNotes['reference'] = @('---', 'type: reference', '---')
 
-# The old lists.
-$OldLines = @($OldNotes.Values | ForEach-Object { $_ } | Where-Object { $_.StartsWith('![[') -and $_ -cne $Header } | Select-Object -Unique)
+# The old lists, and the headings the templates put above them.
+$OldLists = @($OldNotes.Values | ForEach-Object { $_ } | Where-Object { $_.StartsWith('![[') -and $_ -cne $Header } | Select-Object -Unique)
+$OldHeadings = @($OldNotes.Values | ForEach-Object { $_ } | Where-Object { $_.StartsWith('## ') } | Select-Object -Unique)
+$OldRelatedHeadings = @('## Related', '## Related trees')      # these always go, and text under them moves
 
+# The new body, around what someone wrote.
 function Get-NewBody([string[]]$Writing) {
   if ($Writing.Count -eq 0) { $Writing = @('') }
-  return @('', $Header, '## Description') + $Writing + @('', '## Related', $NewRelated)
+  $top = @('', $Header)
+  if ((Get-Kinds $Writing) -ccontains 'description') {
+    if ($Writing[0] -cnotmatch $AnyHeading) { $top += '' }
+  } else { $top += '## Description' }
+  return $top + $Writing + @('', '## Related', $NewRelated)
 }
 
 # ---------------------------------------------------------------------------
@@ -72,17 +80,153 @@ function Get-Trimmed([string[]]$Lines) {
   return , @($Lines[$a..$b])
 }
 
+# Which lines sit inside a code block or a comment, where nothing counts as a known line or a heading.
+# Open is the kind of block that's still open at the end, or ''.
+function Get-Blocks([string[]]$Lines) {
+  $inside = New-Object bool[] $Lines.Count
+  $fence = ''; $least = 0; $most = 0   # the fence that opened a code block, and how far in its lines and its end can be
+  $close = ''                          # what ends the comment we're in
+  for ($i = 0; $i -lt $Lines.Count; $i++) {
+    $l = $Lines[$i].Replace("`t", '    ')
+    $indent = $l.Length - $l.TrimStart().Length
+    if ($fence -and $l.Trim() -and $indent -lt $least) { $fence = '' }   # the list item it was in has ended
+    if ($fence) {
+      $inside[$i] = $true
+      $end = $l.Trim()
+      if ($indent -le $most -and $end.Length -ge $fence.Length -and $end.Trim($fence[0]) -eq '') { $fence = '' }
+      continue
+    }
+    if (-not $close -and $l -cmatch '^(\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)*)(`{3,}(?=[^`]*$)|~{3,})') {
+      $inside[$i] = $true
+      $fence = $Matches[2]
+      $inList = $Matches[1].Trim() -ne '' -or $indent -gt 3
+      $least = if ($inList) { $Matches[1].Length } else { 0 }
+      $most = $Matches[1].Length + 3
+      continue
+    }
+    # Comments: %% to %%, or <!-- to -->, but not in `code`.
+    $inside[$i] = $close -ne ''
+    $rest = if ($close) { $l } else { $l -creplace '(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)', '' }
+    while ($true) {
+      if ($close) {
+        $at = $rest.IndexOf($close, [StringComparison]::Ordinal)
+        if ($at -lt 0) { break }
+        $rest = $rest.Substring($at + $close.Length); $close = ''
+      }
+      if ($rest -cnotmatch '%%|<!--') { break }
+      $close = if ($Matches[0] -ceq '%%') { '%%' } else { '-->' }
+      $rest = $rest.Substring($rest.IndexOf($Matches[0], [StringComparison]::Ordinal) + $Matches[0].Length)
+    }
+  }
+  $open = if ($fence) { 'code block' } elseif ($close) { 'comment' } else { '' }
+  return [pscustomobject]@{ Inside = $inside; Open = $open }
+}
+
+# What each line of a body is: header, list, new list, description, heading (level 1 or 2), or text.
+$AnyHeading = '^ {0,3}#{1,6}(\s|$)'
+function Get-Kinds([string[]]$Lines) {
+  $inside = (Get-Blocks $Lines).Inside
+  $kinds = @(for ($i = 0; $i -lt $Lines.Count; $i++) {
+      $l = $Lines[$i].TrimEnd()
+      if ($inside[$i]) { 'text' }
+      elseif ($l -ceq $Header) { 'header' }
+      elseif ($l -ceq $NewRelated) { 'new list' }
+      elseif ($OldLists -ccontains $l) { 'list' }
+      elseif ($l -ceq '## Description') { 'description' }
+      elseif ($l -cmatch '^ {0,3}#{1,2}(\s|$)') { 'heading' }
+      else { 'text' }
+    })
+  return , $kinds
+}
+
+# Takes the old header, lists and headings out of a body. Writing is what's left, in its new order,
+# and Notes is what to say about it in the log.
+function Get-Writing([string[]]$Lines) {
+  $kinds = Get-Kinds $Lines
+  $isKnown = @('header', 'list', 'new list')
+  $go = New-Object bool[] $Lines.Count     # known lines, which go
+  $move = New-Object bool[] $Lines.Count   # text that moves to the end
+  $notes = @()
+  for ($i = 0; $i -lt $Lines.Count; $i++) {
+    if ($isKnown -ccontains $kinds[$i]) { $go[$i] = $true; continue }
+    $heading = $Lines[$i].TrimEnd()
+    if ($kinds[$i] -cne 'heading' -or $OldHeadings -cnotcontains $heading) { continue }
+    # What's under this heading, up to the next one or a second header.
+    $hasList = $false; $hasText = $false
+    for ($end = $i + 1; $end -lt $Lines.Count -and @('header', 'heading', 'description') -cnotcontains $kinds[$end]; $end++) {
+      if ($isKnown -ccontains $kinds[$end]) { $hasList = $true } elseif ($Lines[$end].Trim()) { $hasText = $true }
+    }
+    if (-not $hasList) { continue }   # someone's own heading
+    if ($OldRelatedHeadings -ccontains $heading) {
+      $go[$i] = $true
+      if ($hasText) {
+        for ($j = $i + 1; $j -lt $end; $j++) { $move[$j] = $true }
+        $notes += "moved the text under $heading to the end of your writing"
+      }
+    } elseif ($hasText) { $notes += "kept $heading, as you wrote under it" }
+    else { $go[$i] = $true }
+  }
+
+  # What's left is in pieces, with a blank line between each and the next.
+  $writing = @()
+  foreach ($moving in $false, $true) {
+    $piece = @()
+    for ($i = 0; $i -le $Lines.Count; $i++) {
+      if ($i -lt $Lines.Count -and -not $go[$i] -and $move[$i] -eq $moving) { $piece += $Lines[$i]; continue }
+      $piece = Get-Trimmed $piece
+      if ($piece.Count) {
+        if ($writing.Count) { $writing += '' }
+        $writing += $piece
+      }
+      $piece = @()
+    }
+  }
+  $kinds = Get-Kinds $writing
+  for ($i = 0; $i -lt $writing.Count; $i++) {
+    if ($kinds[$i] -ceq 'heading' -and $writing[$i].TrimEnd() -ceq '## Related') { $notes += 'kept your own ## Related, so the note now has two'; break }
+  }
+  return [pscustomobject]@{ Writing = $writing; Notes = $notes }
+}
+
 # Is this note on the new layout already?
 function Test-NewLayout([string[]]$Lines) {
   $end = [array]::IndexOf($Lines, '---', 1)
   if ($Lines[0] -cne '---' -or $end -lt 0) { return $false }
-  $properties = $Lines[0..$end]; $body = $Lines[$end..($Lines.Count - 1)]
+  $properties = $Lines[0..$end]
   foreach ($p in 'related:', 'visit_due:', 'created:') {
     if (-not ($properties | Where-Object { $_.StartsWith($p, [StringComparison]::Ordinal) })) { return $false }
   }
-  if ($properties -cnotcontains '  - alm-note' -or $properties -cmatch '^  - alm-(tree|shoot|leaf)$') { return $false }
-  if ($body -cnotcontains $Header -or $body -cnotcontains $NewRelated) { return $false }
-  return -not ($body | Where-Object { $OldLines -ccontains $_ })
+  if (-not ($properties -cmatch '^\s*- alm-note$') -or $properties -cmatch '^\s*- ["'']?alm-(tree|shoot|leaf)["'']?\s*$') { return $false }
+  $kinds = Get-Kinds @($Lines | Select-Object -Skip ($end + 1))
+  return $kinds -ccontains 'header' -and $kinds -ccontains 'new list' -and $kinds -cnotcontains 'list'
+}
+
+# A note's properties with the new class, and with the ones a Reference never had. Every other line stays as it is.
+# Why says what this script can't handle yet, or is ''.
+function Get-NewProperties([string[]]$Lines, [string]$Type, [string]$Path) {
+  $stop = { param($why) [pscustomobject]@{ Lines = @(); Why = $why } }
+  $values = New-Object System.Collections.Hashtable ([StringComparer]::Ordinal)
+  $key = ''; $new = @(); $hasClass = $false
+  foreach ($l in $Lines) {
+    if ($l -cmatch '^([^\s:#"''\[\]{}-][^:]*):(?:\s+(.*))?$') {
+      $key = $Matches[1]
+      if ($values.ContainsKey($key)) { return & $stop "has the property $key twice" }
+      $values[$key] = "$($Matches[2])".Trim()
+      if ($key -ceq 'cssclasses' -and $values[$key]) { return & $stop 'has its classes on one line' }
+    } elseif ($key -eq '' -or $l -cnotmatch '^(\s+\S|- )') { return & $stop "has a line in its properties that isn't one: $l" }
+    elseif ($key -ceq 'cssclasses' -and $l -cmatch '^(\s*- )["'']?alm-(tree|shoot|leaf|note)["'']?\s*$') {
+      if ($hasClass) { continue }
+      $l = $Matches[1] + 'alm-note'; $hasClass = $true
+    }
+    $new += $l
+  }
+  if ($values.ContainsKey('created') -and $values['created'] -eq '') { return & $stop 'has a blank created' }
+  $missing = @('related', 'visit_due', 'created' | Where-Object { -not $values.ContainsKey($_) })
+  if ($Type -cne 'reference' -and $missing.Count) { return & $stop "has no $($missing -join ' or ')" }
+  if (-not $hasClass -and ($Type -cne 'reference' -or $values.ContainsKey('cssclasses'))) { return & $stop 'has no Almanac class' }
+  foreach ($p in $missing) { $new += if ($p -ceq 'created') { "created: $(Get-FileDate $Path)" } else { "${p}:" } }
+  if (-not $hasClass) { $new += $NoteClass }
+  return [pscustomobject]@{ Lines = $new; Why = '' }
 }
 
 # What should happen to one note: New is its new text, or $null to leave it alone, and Why says why.
@@ -103,28 +247,23 @@ function Get-Plan([string]$Path, [string]$Rel) {
 
   if ($text.StartsWith($mark, [StringComparison]::Ordinal)) { return & $leave "a byte-order mark, which this script can't handle yet" }
 
-  $classes = @('cssclasses:', '  - alm-note')
   if ($type -eq '') {
     if ($lines[0] -ceq '---') { return & $leave "a Seed with properties, which this script can't handle yet" }
-    if ($lines | Where-Object { $OldLines -ccontains $_.Trim() -or $_ -match '^\s*(!\[\[Header\.base|#+\s+(Description|Related|Related trees)\s*$)' }) {
-      return & $leave "a Seed with an Almanac heading or list in it, which this script can't handle yet"
-    }
-    $new = @('---', 'related:', 'visit_due:', "created: $(Get-FileDate $Path)") + $classes + @('---') + (Get-NewBody (Get-Trimmed $lines))
+    $body = $lines
+    $new = @('---', 'related:', 'visit_due:', "created: $(Get-FileDate $Path)") + $NoteClass + @('---')
   } else {
-    # Only a note that's still exactly what its template made, whatever the date.
-    $old = $OldNotes[$type] -join "`n"
-    $dates = @($lines | Where-Object { $_ -cmatch '^created: \d{4}-\d\d-\d\d$' })
-    if ($dates.Count -eq 1) { $old = $old.Replace('created: DATE', $dates[0]) }
-    if ($text.TrimEnd("`n") -cne $old) { return & $leave "changed since its template was applied, which this script can't handle yet" }
     $end = [array]::IndexOf($lines, '---', 1)
-    if ($type -ceq 'reference') {
-      $new = $lines[0..($end - 1)] + @('related:', 'visit_due:', "created: $(Get-FileDate $Path)") + $classes + @('---')
-    } else {
-      $new = $lines[0..$end] -creplace '^  - alm-(tree|shoot|leaf)$', '  - alm-note'
-    }
-    $new += Get-NewBody @()
+    if ($end -lt 0) { return & $leave "its properties have no closing ---, so they can't be read safely" }
+    $properties = Get-NewProperties $lines[1..($end - 1)] $type $Path
+    if ($properties.Why) { return & $leave "$($properties.Why), which this script can't handle yet" }
+    $new = @('---') + $properties.Lines + @('---')
+    $body = @($lines | Select-Object -Skip ($end + 1))
   }
-  return [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $text; New = ($new -join "`n") + "`n"; Why = '' }
+  $open = (Get-Blocks $body).Open
+  if ($open) { return & $leave "ends in an unclosed $open, so the new Related list would land inside it" }
+  $kept = Get-Writing $body
+  $new += Get-NewBody $kept.Writing
+  return [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $text; New = ($new -join "`n") + "`n"; Notes = $kept.Notes; Why = '' }
 }
 
 # The lines in $From that aren't in $To, leaving out blank ones.
@@ -272,6 +411,7 @@ foreach ($p in $changes) {
   } else {
     Say "WOULD CHANGE $($p.Rel)"
   }
+  foreach ($l in $p.Notes) { Say "    $l" }
   foreach ($l in Get-Missing $p.Old $p.New) { Say "    - $l" }
   foreach ($l in Get-Missing $p.New $p.Old) { Say "    + $l" }
 }

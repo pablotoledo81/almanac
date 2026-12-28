@@ -68,6 +68,18 @@ $NewSeed = Text ($NewSeedTop + '', '![[Header.base#Header|no-toolbar alm-header]
   'Could catch rain from the shed roof.', '', '- how big?', '- where does it drain?', '',
   '## Related', '![[Related.base#Related|no-toolbar alm-subgroups alm-related]]')
 
+# The pieces, for notes that people have written in.
+$H = '![[Header.base#Header|no-toolbar alm-header]]'
+$R = '![[Related.base#Related|no-toolbar alm-subgroups alm-related]]'
+$OldRelated = '![[Related.base#Named here|no-toolbar]]'
+$ShootLeaves = '![[Leaves.base#On this Shoot|no-toolbar]]'
+$TreeLeaves = '![[Leaves.base#On this Tree|no-toolbar]]'
+$TreeShoots = '![[Shoots.base#On this Tree|no-toolbar]]'
+$TreeTrees = '![[Trees.base#Related Trees|no-toolbar]]'
+function Top([string]$Note) { $l = $Note.Split("`n"); return $l[0..([array]::IndexOf($l, '---', 1))] }
+$TreeTop = Top $OldTree; $ShootTop = Top $OldShoot; $LeafTop = Top $OldLeaf
+$NewTreeTop = Top $NewTree; $NewShootTop = Top $NewShoot; $NewLeafTop = Top $NewLeaf; $NewReferenceTop = Top $NewReference
+
 # A vault in a folder of its own, so that a backup next to it is easy to find.
 $script:VaultCount = 0
 function New-Vault {
@@ -128,6 +140,10 @@ function Get-Section([string]$Log, [string]$Heading) {
   }
   return @($rows) -join "`n"
 }
+# What a log says about one note, apart from the lines added and removed.
+function Get-Notes([string]$Log, [string]$Heading) {
+  return @((Get-Section $Log $Heading) -split "`n" | Where-Object { $_ -and $_ -cnotmatch '^[-+] ' }) -join "`n"
+}
 # The notes a log lists under a word such as CHANGED.
 function Get-Changes([string]$Log, [string]$Word) {
   return @($Log -split "`n" | Where-Object { $_.StartsWith("$Word ", [StringComparison]::Ordinal) } | ForEach-Object { $_.Substring($Word.Length + 1) }) -join "`n"
@@ -157,16 +173,146 @@ try {
   Same (Get $v 'Seeds/New idea.md') $NewEmptySeed 'empty Seed'
 
   # -------------------------------------------------------------------------
+  Test 'where writing sits'
+  $v = New-Vault
+  $want = [ordered]@{}; $says = @{}
+  function Case([string]$Rel, [string]$Before, [string]$After, [string]$Log = '') { Put $v $Rel $Before; $want[$Rel] = $After; $says[$Rel] = $Log }
+
+  Case 'Leaves/Above the header.md' (Text ($LeafTop + 'Needs a washer.', '', 'Half inch.', '', $H, '', '## Related', $OldRelated)) `
+    (Text ($NewLeafTop + '', $H, '## Description', 'Needs a washer.', '', 'Half inch.', '', '## Related', $R))
+  Case 'Leaves/Below the header.md' (Text ($LeafTop + '', $H, 'Needs a washer.', '', '## Related', $OldRelated)) `
+    (Text ($NewLeafTop + '', $H, '## Description', 'Needs a washer.', '', '## Related', $R))
+  Case 'Leaves/Under Related.md' ($OldLeaf + "Needs a washer.`n") `
+    (Text ($NewLeafTop + '', $H, '## Description', 'Needs a washer.', '', '## Related', $R)) 'moved the text under ## Related to the end of your writing'
+  Case 'Trees/Everywhere.md' (Text ($TreeTop + 'one', $H, 'two', '## Open leaves', 'three', $TreeLeaves, 'four', '', '## Shoots', $TreeShoots, '',
+      '## Related trees', 'five', $TreeTrees, '', '- six', '  - seven', '', '### Eight', 'nine', '## Goals', 'ten')) `
+    (Text ($NewTreeTop + '', $H, '## Description', 'one', '', 'two', '## Open leaves', 'three', '', 'four', '', '## Goals', 'ten', '',
+      'five', '', '- six', '  - seven', '', '### Eight', 'nine', '', '## Related', $R)) (@(
+      'kept ## Open leaves, as you wrote under it', 'moved the text under ## Related trees to the end of your writing') -join "`n")
+  Case 'Shoots/Under a list.md' (Text ($ShootTop + '', $H, '', '## Leaves', $ShootLeaves, '', 'Ask next door.', '', '## Related', $OldRelated)) `
+    (Text ($NewShootTop + '', $H, '## Description', '## Leaves', '', 'Ask next door.', '', '## Related', $R)) 'kept ## Leaves, as you wrote under it'
+  Case 'Reference/Sowing.md' (Text '---', 'type: reference', '---', 'Beans in May.') `
+    (Text ($NewReferenceTop + '', $H, '## Description', 'Beans in May.', '', '## Related', $R))
+
+  # Headings.
+  Case 'Shoots/Description first.md' (Text ($ShootTop + '', $H, '', '## Description', 'Two beds.', '', '## Leaves', $ShootLeaves, '', '## Related', $OldRelated)) `
+    (Text ($NewShootTop + '', $H, '## Description', 'Two beds.', '', '## Related', $R))
+  Case 'Shoots/Description further down.md' (Text ($ShootTop + 'Two beds.', $H, '', '## Leaves', $ShootLeaves, '', '## Related', $OldRelated, '', '## Description', 'By the shed.')) `
+    (Text ($NewShootTop + '', $H, '', 'Two beds.', '', '## Description', 'By the shed.', '', '## Related', $R))
+  Case 'Trees/Old layout.md' ($OldTree + (Text '', '## North Stars', '%% The direction this area of life is growing in. Not goals with an end: those are Shoots. %%', '',
+      '## Goals', '', '## Pain points', 'Slugs.', '', '## Notes', '', '## Links', '')) `
+    (Text ($NewTreeTop + '', $H, '## Description', '## North Stars', '%% The direction this area of life is growing in. Not goals with an end: those are Shoots. %%', '',
+      '## Goals', '', '## Pain points', 'Slugs.', '', '## Notes', '', '## Links', '', '## Related', $R))
+  $two = 'kept your own ## Related, so the note now has two'
+  Case 'Leaves/Own Related.md' (Text ($LeafTop + '', $H, '', '## Related', 'My own links.', '', '## Related', $OldRelated)) `
+    (Text ($NewLeafTop + '', $H, '## Description', '## Related', 'My own links.', '', '## Related', $R)) $two
+  Case 'Trees/Own Related.md' ($OldTree + (Text '', '## Related')) `
+    (Text ($NewTreeTop + '', $H, '## Description', '## Related', '', '## Related', $R)) $two
+  Case 'Trees/Own names.md' (Text ($TreeTop + '', $H, '', '## To do', $TreeLeaves, '', '## Shoots', '', '## Related trees', $TreeTrees)) `
+    (Text ($NewTreeTop + '', $H, '## Description', '## To do', '', '## Shoots', '', '## Related', $R))
+  Case 'Seeds/Own headings.md' (Text 'Some text.', '## Description', '', '## Related', 'More text.') `
+    (Text ($NewSeedTop + '', $H, '', 'Some text.', '## Description', '', '## Related', 'More text.', '', '## Related', $R)) $two
+
+  # Repeats.
+  $body = (Text '', $H, '', '## Related', $OldRelated)
+  Case 'Leaves/Applied twice.md' ($OldLeaf + $body) $NewLeaf
+  Case 'Leaves/Applied twice with writing.md' ($OldLeaf + "First.`n" + $body + "Second.`n") `
+    (Text ($NewLeafTop + '', $H, '## Description', 'First.', '', 'Second.', '', '## Related', $R)) (@(
+      'moved the text under ## Related to the end of your writing', 'moved the text under ## Related to the end of your writing') -join "`n")
+  Case 'Shoots/Was a Leaf.md' (Text '---', 'type: shoot', 'related:', '  - "[[Garden]]"', 'state: Active', 'visit_due:', 'created: 2025-01-02', 'done:', 'cssclasses:',
+      '  - alm-leaf', '  - wide', '  - alm-shoot', '---', '', $H, '', 'Bigger than it looked.', '', '## Related', $OldRelated, '',
+      $H, '', '## Leaves', $ShootLeaves, '', '## Related', $OldRelated) `
+    (Text '---', 'type: shoot', 'related:', '  - "[[Garden]]"', 'state: Active', 'visit_due:', 'created: 2025-01-02', 'done:', 'cssclasses:',
+      '  - alm-note', '  - wide', '---', '', $H, '## Description', 'Bigger than it looked.', '', '## Related', $R)
+  Case 'Leaves/New and old.md' (Text ($NewLeafTop + '', $H, '## Description', 'Half inch.', '', '## Related', $R, '', $H, '', '## Related', $OldRelated)) `
+    (Text ($NewLeafTop + '', $H, '## Description', 'Half inch.', '', '## Related', $R))
+
+  # Filled-in properties.
+  $filled = '---', 'type: leaf', 'related:', '  - "[[Garden]]"', '  - "[[Build raised beds]]"', 'state: Done', 'visit_due: 2025-02-03', 'created: 2024-11-30',
+    'done: 2025-01-20', 'cssclasses:', '  - alm-leaf', 'tags:', '  - shopping', 'cost: 12', '---'
+  Case 'Leaves/Filled in.md' (Text ($filled + '', $H, '', '## Related', $OldRelated)) `
+    (Text (($filled -creplace 'alm-leaf', 'alm-note') + '', $H, '## Description', '', '', '## Related', $R))
+  Case 'Trees/Cooking.md' $OldTree.Replace('Healthy', 'Thirsty').Replace('related:', 'related: "[[Home]]"') $NewTree.Replace('Healthy', 'Thirsty').Replace('related:', 'related: "[[Home]]"')
+  Case 'Projects/Templates/Tree.md' $OldTree $NewTree
+  Case 'Projects/Views/Bases/Leaf.md' $OldLeaf $NewLeaf
+
+  # Text that only looks like a known line.
+  $code = '```', $H, '## Related', $OldRelated, '```', '~~~~md', '```', '## Description', '~~~', $R, '~~~~', '- ```', '  code', '  ```'
+  Case 'Leaves/Code.md' (Text ($LeafTop + '', $H, '', '## Related', $OldRelated, '', 'How it looked:', '' + $code)) `
+    (Text ($NewLeafTop + '', $H, '## Description', 'How it looked:', '' + $code + '', '## Related', $R)) 'moved the text under ## Related to the end of your writing'
+  Case 'Shoots/Code under a list.md' (Text ($ShootTop + '', $H, '', '## Leaves', $ShootLeaves, '```', '## Not a heading', $ShootLeaves, '```', '## Related', $OldRelated)) `
+    (Text ($NewShootTop + '', $H, '## Description', '## Leaves', '', '```', '## Not a heading', $ShootLeaves, '```', '', '## Related', $R)) 'kept ## Leaves, as you wrote under it'
+  Case 'Seeds/Code.md' (Text (@('Try this:') + $code)) (Text ($NewSeedTop + '', $H, '## Description', 'Try this:' + $code + '', '## Related', $R))
+  $almost = "Like $OldRelated in a line", "> $OldRelated", "- $OldRelated", "    $OldRelated", '![[Related.base#Named here]]', '### Related', '## Related notes'
+  Case 'Seeds/Almost.md' (Text $almost) (Text ($NewSeedTop + '', $H, '## Description' + $almost + '', '## Related', $R))
+  $comment = '%%', '## Related', $OldRelated, '%%', '<!--', $H, '-->', 'Use `%%` to hide text, or `<!--`.'
+  Case 'Leaves/Comments.md' (Text ($LeafTop + $comment + $H, '', '## Related', $OldRelated)) `
+    (Text ($NewLeafTop + '', $H, '## Description' + $comment + '', '## Related', $R))
+
+  Run $v
+  $log = Get-Log $v
+  foreach ($rel in $want.Keys) { Same (Get-Notes $log "WOULD CHANGE $rel") $says[$rel] "the dry run on $rel" }
+  Run $v @('-Apply')
+  Same $script:Code 0 "exit code ($script:Out)"
+  $log = Get-Log $v
+  foreach ($rel in $want.Keys) {
+    Same (Get $v $rel) $want[$rel] $rel
+    Same (Get-Notes $log "CHANGED $rel") $says[$rel] "the log on $rel"
+  }
+  Run $v @('-Apply')
+  Same (Get-Changes (Get-Log $v) 'CHANGED') '' 'a second run changes nothing'
+  foreach ($rel in $want.Keys) { Same (Get $v $rel) $want[$rel] "$rel after a second run" }
+
+  # -------------------------------------------------------------------------
+  Test 'no writing is lost, and it stays in order'
+  # A numbered line in every gap of every template, once and applied twice. Those numbered from 500
+  # sit under the old Related or Related trees, so they come out after all the others.
+  $v = New-Vault
+  $numbered = [ordered]@{}
+  foreach ($kind in 'Tree', 'Shoot', 'Leaf') {
+    $top = Get-Variable "${kind}Top" -ValueOnly
+    $old = (Get-Variable "Old$kind" -ValueOnly).TrimEnd("`n").Split("`n") | Select-Object -Skip $top.Count
+    foreach ($times in 1, 2) {
+      $n = 100; $under = 500; $lines = @("line $n")
+      foreach ($l in @($old) * $times) {
+        $lines += $l
+        if ($l -clike '## Related*') { $late = $true } elseif ($l -ceq $H -or $l -clike '## *') { $late = $false }
+        if ($late) { $under++; $lines += "line $under" } else { $n++; $lines += "line $n" }
+      }
+      $late = $false
+      $numbered["Mixed/$kind $times.md"] = @(100..$n) + @(501..$under) | ForEach-Object { "line $_" }
+      Put $v "Mixed/$kind $times.md" (Text ($top + $lines))
+    }
+  }
+  Run $v @('-Apply')
+  foreach ($rel in $numbered.Keys) {
+    $got = (Get $v $rel).Split("`n")
+    Same (($got | Where-Object { $_ -cmatch '^line ' }) -join "`n") ($numbered[$rel] -join "`n") $rel
+    Same @($got | Where-Object { $_ -ceq $H }).Count 1 "one header in $rel"
+    Same @($got | Where-Object { $_ -ceq $R }).Count 1 "one Related list in $rel"
+    Same @($got | Where-Object { $_ -ceq '## Related' }).Count 1 "one Related heading in $rel"
+  }
+
+  # -------------------------------------------------------------------------
   Test 'notes to leave alone'
   $v = New-Vault
   $alone = [ordered]@{
     'Welcome.md'                    = Text 'No type, and not in Seeds.'
     'Journal/2025-01-02.md'         = Text '---', 'mood: fine', '---', 'No type here either.'
     'Meetings/Allotment.md'         = Text '---', 'type: meeting', '---', 'Someone else''s type.'
-    'Leaves/Fix the outside tap.md' = $OldLeaf + "Needs a new washer.`n"
-    'Trees/Cooking.md'              = $OldTree.Replace('Healthy', 'Thirsty')
     'Seeds/Half sorted.md'          = Text '---', 'visit_due: 2025-02-03', '---', 'Has properties already.'
-    'Seeds/Own headings.md'         = Text 'Some text.', '## Related', 'More text.'
+    'Leaves/No created.md'          = $OldLeaf.Replace("created: 2025-01-02`n", '')
+    'Leaves/Blank created.md'       = $OldLeaf.Replace('created: 2025-01-02', 'created:')
+    'Leaves/No class.md'            = $OldLeaf.Replace("cssclasses:`n  - alm-leaf`n", '')
+    'Leaves/Class on one line.md'   = $OldLeaf.Replace("cssclasses:`n  - alm-leaf", 'cssclasses: [alm-leaf, wide]')
+    'Leaves/Property twice.md'      = $OldLeaf.Replace('done:', "done:`ndone: 2025-01-20")
+    'Leaves/Odd property.md'        = $OldLeaf.Replace('done:', "done:`nnot a property")
+    'Leaves/Never closed.md'        = Text '---', 'type: leaf', 'related:', 'Needs a washer.'
+    'Leaves/Open code.md'           = $OldLeaf + (Text '```', 'Half inch.')
+    'Leaves/Open tildes.md'         = $OldLeaf + (Text '~~~~', 'Half inch.', '~~~', '```')
+    'Seeds/Open code.md'            = Text 'Try this:', '```js', 'go()', '``` not the end'
+    'Seeds/Open code in a list.md'  = Text '- Try this:', '    ```', '    go()'
+    'Seeds/Open comment.md'         = Text 'Try this.', '%%', 'or not'
     'Seeds/Windows.md'              = "One line.`r`nAnother.`r`n"
   }
   foreach ($rel in $alone.Keys) { Put $v $rel $alone[$rel] }
@@ -181,6 +327,10 @@ try {
   Check ([System.IO.File]::ReadAllBytes((PathIn $v 'Seeds/Not text.md')).Count -eq 4) 'a note that is not UTF-8'
   $log = Get-Log $v
   foreach ($rel in @($alone.Keys) + 'Seeds/Not text.md') { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): \S") "the log lists $rel" }
+  foreach ($rel in 'Leaves/Open code.md', 'Leaves/Open tildes.md', 'Seeds/Open code.md', 'Seeds/Open code in a list.md') {
+    Check ($log.Contains("LEFT ${rel}: ends in an unclosed code block")) "the log says why it left $rel"
+  }
+  Check ($log.Contains('LEFT Seeds/Open comment.md: ends in an unclosed comment')) 'the log says why it left an open comment'
   foreach ($rel in $skipped) { Check (-not $log.Contains($rel)) "the log doesn't list $rel" }
   Same (Get $v 'Trees/Garden.md') $NewTree 'the other notes still move'
 
