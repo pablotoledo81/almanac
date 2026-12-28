@@ -83,6 +83,9 @@ function New-Vault {
   return $v
 }
 
+# Whatever is next to the vault: its backups.
+function Get-Beside([string]$Vault) { Get-ChildItem -LiteralPath (Split-Path -Parent $Vault) | Where-Object { $_.FullName -ne $Vault } }
+
 # Every file under a folder, one per line: its path, a tab, and its hash.
 function Get-Files([string]$Root) {
   $rows = @(Get-ChildItem -LiteralPath $Root -Recurse -Force -File | ForEach-Object {
@@ -168,7 +171,8 @@ try {
   }
   foreach ($rel in $alone.Keys) { Put $v $rel $alone[$rel] }
   [System.IO.File]::WriteAllBytes((PathIn $v 'Seeds/Not text.md'), [byte[]](0x63, 0x61, 0x66, 0xE9))
-  $skipped = 'Templates/Tree.md', 'Templates/Layouts/Layout.md', 'Views/Home.md', 'Bases/Note.md', '.obsidian/Note.md', '.trash/Garden.md', '.almanac/Note.md', '.git/Note.md'
+  $skipped = 'Templates/Tree.md', 'Templates/Layouts/Layout.md', 'Views/Home.md', 'Bases/Note.md', '.obsidian/Note.md', '.trash/Garden.md', '.almanac/Note.md', '.git/Note.md',
+    'Old/.obsidian/Note.md', 'Old/.trash/Note.md', 'Old/.git/Note.md'
   foreach ($rel in $skipped) { Put $v $rel $OldTree }
   Run $v @('-Apply')
   Same $script:Code 0 "exit code ($script:Out)"
@@ -194,7 +198,7 @@ try {
   Check ($log -cmatch '(?m)^DRY RUN') 'the log is marked as a dry run'
   [System.IO.Directory]::Delete((PathIn $v '.almanac'), $true)
   Same (Get-Files $v) $before 'nothing but the log is written'
-  Same @(Get-ChildItem -LiteralPath (Split-Path -Parent $v)).Count 1 'nothing is written next to the vault'
+  Same @(Get-Beside $v).Count 0 'nothing is written next to the vault'
   Same (Get-Section $log 'WOULD CHANGE Trees/Garden.md') (@(
       '-   - alm-tree', '- ## Open leaves', '- ![[Leaves.base#On this Tree|no-toolbar]]', '- ## Shoots', '- ![[Shoots.base#On this Tree|no-toolbar]]',
       '- ## Related trees', '- ![[Trees.base#Related Trees|no-toolbar]]', '+   - alm-note', '+ ## Description', '+ ## Related',
@@ -218,14 +222,14 @@ try {
   # -------------------------------------------------------------------------
   Test 'a second run changes nothing'
   $files = Get-Files $v
-  $beside = @(Get-ChildItem -LiteralPath (Split-Path -Parent $v)).Count
+  $beside = @(Get-Beside $v).Count
   Run $v @('-Apply')
   Same $script:Code 0 "exit code ($script:Out)"
   $log = Get-Log $v
   Same (Get-Changes $log 'CHANGED') '' 'the log lists no changes'
   Check ($log.Contains('LEFT Trees/Garden.md: already on the new layout')) 'the log says why'
   Same ((((Get-Files $v) -split "`n") | Where-Object { $_ -notlike '.almanac/*' }) -join "`n") (($files -split "`n" | Where-Object { $_ -notlike '.almanac/*' }) -join "`n") 'every file is the same'
-  Same @(Get-ChildItem -LiteralPath (Split-Path -Parent $v)).Count $beside 'no second backup, as there was nothing to change'
+  Same @(Get-Beside $v).Count $beside 'no second backup, as there was nothing to change'
 
   # -------------------------------------------------------------------------
   Test 'a byte-order mark'
@@ -245,7 +249,7 @@ try {
   [System.IO.Directory]::CreateDirectory((PathIn $v 'Trees/Empty folder')) | Out-Null
   $before = Get-Files $v; $dates = Get-Dates $v
   Run $v @('-Apply')
-  $backups = @(Get-ChildItem -LiteralPath (Split-Path -Parent $v) | Where-Object { $_.FullName -ne $v })
+  $backups = @(Get-Beside $v)
   Same $backups.Count 1 'one backup'
   Check ($backups[0].Name -cmatch '^Sandbox-backup-\d{8}-\d{6}$') "named with the date and time: $($backups[0].Name)"
   Same (Get-Files $backups[0].FullName) $before 'the backup matches the original'
@@ -265,7 +269,7 @@ try {
   $backups = @(Get-ChildItem -LiteralPath $chosen)
   Same $backups.Count 1 'one backup'
   Same (Get-Files $backups[0].FullName) $before 'it matches the original'
-  Same @(Get-ChildItem -LiteralPath (Split-Path -Parent $v)).Count 1 'nothing is written next to the vault'
+  Same @(Get-Beside $v).Count 0 'nothing is written next to the vault'
 
   # -------------------------------------------------------------------------
   Test 'no backup, no changes'
@@ -283,6 +287,28 @@ try {
   Same $script:Code 1 'exit code when a file is locked'
   Check ($script:Out.Contains('Nothing was changed')) "it says so: $script:Out"
   Same (Get-Files $v) $before 'nothing changes when a file is locked'
+
+  # -------------------------------------------------------------------------
+  Test 'a chosen folder that is a link into the vault'
+  $v = New-Vault
+  $before = Get-Files $v
+  $alias = Join-Path $Tmp 'Alias'
+  New-Item -ItemType $(if ($OnWindows) { 'Junction' } else { 'SymbolicLink' }) -Path $alias -Value (PathIn $v 'Reference') | Out-Null
+  Run $v @('-Apply', '-BackupFolder', $alias)
+  Same $script:Code 1 'exit code'
+  Check ($script:Out.Contains('inside the vault')) "it says why: $script:Out"
+  Same (Get-Files $v) $before 'nothing changes'
+  Same @(Get-ChildItem -LiteralPath (PathIn $v 'Reference')).Count 1 'no empty backup is left behind'
+  [System.IO.Directory]::Delete($alias)
+
+  # -------------------------------------------------------------------------
+  Test 'a note that cannot be read'
+  $v = New-Vault
+  $lock = [System.IO.File]::Open((PathIn $v 'Trees/Garden.md'), 'Open', 'ReadWrite', 'None')
+  try { Run $v } finally { $lock.Dispose() }
+  Same $script:Code 0 "exit code ($script:Out)"
+  Check ((Get-Log $v) -cmatch '(?m)^LEFT Trees/Garden\.md: \S') 'the log lists it'
+  Check ((Get-Log $v).Contains('WOULD CHANGE Leaves/Buy cheese.md')) 'the other notes are still worked out'
 
   # -------------------------------------------------------------------------
   if ($OnWindows) {

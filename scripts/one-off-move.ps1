@@ -16,7 +16,8 @@ $ErrorActionPreference = 'Stop'
 
 $Utf8 = New-Object System.Text.UTF8Encoding($false, $true)   # stops at anything that isn't UTF-8
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$Skip = @('Templates', 'Views', 'Bases', '.obsidian', '.trash', '.almanac', '.git')
+$Skip = @('Templates', 'Views', 'Bases')                      # at the top of the vault
+$SkipAnywhere = @('.obsidian', '.trash', '.almanac', '.git')
 
 # ---------------------------------------------------------------------------
 # What the notes look like, before and after
@@ -72,7 +73,7 @@ function Get-Trimmed([string[]]$Lines) {
 }
 
 # Is this note on the new layout already?
-function Test-Moved([string[]]$Lines) {
+function Test-NewLayout([string[]]$Lines) {
   $end = [array]::IndexOf($Lines, '---', 1)
   if ($Lines[0] -cne '---' -or $end -lt 0) { return $false }
   $properties = $Lines[0..$end]; $body = $Lines[$end..($Lines.Count - 1)]
@@ -89,6 +90,7 @@ function Get-Plan([string]$Path, [string]$Rel) {
   $leave = { param($why) [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $null; New = $null; Why = $why } }
   try { $text = $Utf8.GetString([System.IO.File]::ReadAllBytes($Path)) }
   catch [System.ArgumentException] { return & $leave "isn't UTF-8 text, so it can't be read safely" }
+  catch { return & $leave "can't be read: $($_.Exception.Message)" }
 
   $mark = [string][char]0xFEFF
   $lines = $text.TrimStart($mark).Replace("`r", '').Split("`n")
@@ -96,7 +98,7 @@ function Get-Plan([string]$Path, [string]$Rel) {
   $inSeeds = $Rel -like 'Seeds/*'
   if ($type -eq '' -and -not $inSeeds) { return & $leave "no type, and not in Seeds" }
   if ($type -ne '' -and -not $OldNotes.ContainsKey($type)) { return & $leave "unknown type: $type" }
-  if (Test-Moved $lines) { return & $leave 'already on the new layout' }
+  if (Test-NewLayout $lines) { return & $leave 'already on the new layout' }
   if ($text.Contains("`r")) { return & $leave "Windows line endings, which this script can't handle yet" }
 
   if ($text.StartsWith($mark, [StringComparison]::Ordinal)) { return & $leave "a byte-order mark, which this script can't handle yet" }
@@ -173,9 +175,8 @@ function Get-FreePath([string]$Path, [string]$End) {
 
 function Get-Hash([string]$Path) { return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
 
-# Copies the whole vault into $To, dates included, and checks every file against the original.
+# Copies the whole vault into the folder $To, dates included, and checks every file against the original.
 function Copy-Vault($Items, [string]$To) {
-  [System.IO.Directory]::CreateDirectory($To) | Out-Null
   foreach ($i in $Items) {
     $copy = [System.IO.Path]::Combine($To, $i.Rel.Replace('/', [System.IO.Path]::DirectorySeparatorChar))
     if ($i.Kind -eq 'folder') { [System.IO.Directory]::CreateDirectory($copy) | Out-Null }
@@ -190,11 +191,16 @@ function Copy-Vault($Items, [string]$To) {
   }
 }
 
-# Writes one note, and keeps its creation date.
+# Writes one note, and keeps its creation date. The new text is written in full elsewhere, then swapped in,
+# so a full disk or an interrupted run can't cut a note short.
 function Write-Note($Plan) {
   if ($Utf8.GetString([System.IO.File]::ReadAllBytes($Plan.Path)) -cne $Plan.Old) { throw 'it changed while the script was running' }
   $made = [System.IO.File]::GetCreationTimeUtc($Plan.Path)
-  [System.IO.File]::WriteAllBytes($Plan.Path, $Utf8.GetBytes($Plan.New))
+  $new = [System.IO.Path]::Combine($Vault, '.almanac', 'one-off-move.tmp')
+  try {
+    [System.IO.File]::WriteAllBytes($new, $Utf8.GetBytes($Plan.New))
+    [System.IO.File]::Replace($new, $Plan.Path, [NullString]::Value)
+  } finally { [System.IO.File]::Delete($new) }
   if ([System.IO.File]::GetCreationTimeUtc($Plan.Path) -ne $made) { [System.IO.File]::SetCreationTimeUtc($Plan.Path, $made) }
 }
 
@@ -214,7 +220,8 @@ $links = @($everything | Where-Object { $_.Kind -eq 'link' })
 $plans = @(foreach ($f in $everything) {
     if ($f.Kind -ne 'file' -or [System.IO.Path]::GetExtension($f.Rel) -ne '.md') { continue }
     $folders = @($f.Rel.Split('/') | Select-Object -SkipLast 1)
-    if ($folders.Count -and ($Skip -contains $folders[0] -or $folders -contains '.git')) { continue }
+    if ($folders.Count -and $Skip -contains $folders[0]) { continue }
+    if ($folders | Where-Object { $SkipAnywhere -contains $_ }) { continue }
     Get-Plan $f.Path $f.Rel
   })
 $changes = @($plans | Where-Object { $null -ne $_.New })
@@ -233,17 +240,24 @@ if ($Apply -and $changes.Count) {
   if (($BackupFolder.TrimEnd('\', '/') + $slash).StartsWith($Vault.TrimEnd('\', '/') + $slash, [StringComparison]::OrdinalIgnoreCase)) {
     Stop-Run "the backup folder is inside the vault. Choose one outside it. Nothing was changed."
   }
-  $name = if (Split-Path -Leaf $Vault) { (Split-Path -Leaf $Vault) -replace '[:\\/]', '' } else { 'vault' }
-  $backup = Get-FreePath (Join-Path $BackupFolder "$name-backup-$Stamp") ''
+  $backupName = if (Split-Path -Leaf $Vault) { (Split-Path -Leaf $Vault) -replace '[:\\/]', '' } else { 'vault' }
+  $backup = Get-FreePath (Join-Path $BackupFolder "$backupName-backup-$Stamp") ''
   Write-Output "Backing up to $backup"
+  # A link or a short name can hide that the folder is inside the vault, so see whether the backup turns up there.
+  try {
+    [System.IO.Directory]::CreateDirectory($backup) | Out-Null
+    $inside = @(Get-Everything $Vault | Where-Object { $_.Rel.Split('/')[-1] -eq (Split-Path -Leaf $backup) }).Count
+    if ($inside) { [System.IO.Directory]::Delete($backup) }
+  } catch { Stop-Run "the backup couldn't be made: $($_.Exception.Message) Nothing was changed." }
+  if ($inside) { Stop-Run "the backup folder is inside the vault. Choose one outside it. Nothing was changed." }
   try { Copy-Vault $everything $backup }
   catch { Stop-Run "the backup couldn't be made: $($_.Exception.Message) Nothing was changed. If $backup exists, it isn't complete, so delete it." }
 }
 
 $logDir = [System.IO.Path]::Combine($Vault, '.almanac', 'logs')
 [System.IO.Directory]::CreateDirectory($logDir) | Out-Null
-$name = if ($Apply) { 'one-off-move' } else { 'one-off-move-dry-run' }
-$Log = Get-FreePath (Join-Path $logDir "$name-$Stamp") '.log'
+$logName = if ($Apply) { 'one-off-move' } else { 'one-off-move-dry-run' }
+$Log = Get-FreePath (Join-Path $logDir "$logName-$Stamp") '.log'
 
 if ($Apply) { Say 'Almanac one-off move' } else { Say 'DRY RUN of the Almanac one-off move. Nothing was changed.' }
 Say "Vault: $Vault"
@@ -263,7 +277,7 @@ foreach ($p in $changes) {
 }
 Say ''
 foreach ($p in $left) { Say "LEFT $($p.Rel): $($p.Why)" }
-foreach ($l in $links) { Say "LEFT $($l.Rel): a link to somewhere else, so it wasn't followed" }
+foreach ($l in $links) { Say "LEFT $($l.Rel): a link to somewhere else, so it wasn't followed or backed up" }
 Say ''
 if ($Apply) { Say "Done: $($changes.Count - $failed) changed, $($left.Count) left alone, $failed failed." }
 else { Say "$($changes.Count) would change, $($left.Count) would be left alone. Run again with -Apply to change them." }
