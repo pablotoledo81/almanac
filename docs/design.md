@@ -6,11 +6,11 @@ That came from use. An early version put everything on one Tending page with tab
 
 ## The rules
 
-1. **Colour only ever means state.** It goes on the icon and the state word, never on a card, a fill or a background. A Thirsty Tree stands out because nothing else is competing.
+1. **Colour only ever means state.** It goes on the icon and the state word, and in a note's header on the kind beside it. It never goes on a card, a fill or a background. A Thirsty Tree stands out because nothing else is competing.
 2. **Each kind has one icon, everywhere, and so does a Seed.** A tree, a sprout, a leaf and an open book, and an acorn for a Seed. You know what a row is before you read it. A Leaf is outlined while it's open and solid once it's finished. A Reference and a Seed have no state, so theirs are always grey. A plain small dot means the `type` isn't one the Almanac knows, though in Shapes a Seed is a small dot too.
 3. **Flags are a clock and a bold word, in the text colour.** A state is your judgement and a flag is a fact ([ADR 5](adr/0005-states-are-judgements.md)), so they look different. A flag with its own colour would break rule 1.
 4. **Lists are rows on thin lines.** No cards. Rows line up, so you can run your eye down the names or the states, and a long list stays quiet.
-5. **Every note reads in the same order:** kind, title, state and flags, dates, your writing, what grows here, Related. Your writing comes before anything the Almanac adds.
+5. **Every note reads in the same order:** title, state and kind, flags, dates, your writing, what grows here, Related. Your writing comes before anything the Almanac adds.
 6. **Nothing looks editable.** Properties and toolbars are hidden. Embedded tables felt fragile, and were easy to drag or change by accident.
 7. **Phone first.** Desktop is the same layout in a readable column, not a different design. Rows and links are big enough to tap.
 8. **It belongs in Obsidian.** One typeface, taken from your theme, along with its text and line colours. Light and dark are equals.
