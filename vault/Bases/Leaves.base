@@ -20,10 +20,7 @@ formulas:
   since: 'if(today().format("E") == "1", today() - "3d", today() - "1d")'
   # The bracket sorts the loose ones first.
   leafGroup: 'if(related.isEmpty(), "(Loose leaves)", related[0])'
-  # Rows sit under the first note in `related`, so their small text names only the others.
-  othersText: 'if(related.isEmpty(), "", escapeHTML(related.slice(1).map(if(value.asFile(), value.asFile().basename, "")).filter(value != "").join(", ")))'
-  subOthers: 'if(formula.othersText == "", "", html("<span class=''alm-sub''>" + formula.othersText + "</span>"))'
-  subOthersDue: 'if([formula.othersText, formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.othersText, formula.lookText].filter(value != "").join(" · ") + "</span>"))'
+  sub: 'if([formula.lookText].filter(value != "").length == 0, "", html("<span class=''alm-sub''>" + [formula.lookText].filter(value != "").join(" · ") + "</span>"))'
 filters:
   and:
     - 'file.ext == "md"'
@@ -40,7 +37,7 @@ views:
     groupBy:
       property: formula.leafGroup
       direction: ASC
-    order: [file.name, formula.mark, formula.end, formula.subOthers]
+    order: [file.name, formula.mark, formula.end]
     sort:
       - property: formula.inFlight
         direction: ASC
@@ -54,7 +51,7 @@ views:
     groupBy:
       property: formula.leafGroup
       direction: ASC
-    order: [file.name, formula.mark, formula.end, formula.subOthersDue]
+    order: [file.name, formula.mark, formula.end, formula.sub]
     sort:
       - property: visit_due
         direction: ASC
@@ -67,7 +64,7 @@ views:
     groupBy:
       property: formula.leafGroup
       direction: ASC
-    order: [file.name, formula.mark, formula.end, formula.subOthers]
+    order: [file.name, formula.mark, formula.end]
     sort:
       - property: done
         direction: DESC
