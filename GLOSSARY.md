@@ -32,6 +32,8 @@ _Avoid_: inbox item, idea, someday
 **Related** (`related`): the one link property. Between Trees it has no direction: link from either end and it shows on both. A Shoot or Leaf names the Tree or Shoot it's for.
 _Avoid_: parent, child, part of, under (between Trees)
 
+**Growth**: any Shoot or Leaf activity on a Tree or Shoot. In Related, it's the group of notes that name this one and aren't Done or Pruned.
+
 ## Rhythms
 
 **Capture**: getting a thought in with a title and nothing more. It lands as a Seed.
