@@ -27,7 +27,7 @@ You choose a page by what you want to look at, so each one answers a single ques
 - **Trees:** what's the whole picture?
 - **Shed:** what needs tidying? Seeds to sort, odd notes and Pruned ones are chores, so they're kept off Home and don't greet you every time.
 
-Shoots and Leaves both run Active, Dormant, Done. Every section is grouped by what each note is for, so you can see everything resting or finished on one Shoot or Tree. Dormant comes before Done, so a growing Done list doesn't bury it.
+Shoots and Leaves both run Active, Dormant, Done. Every section is grouped by the first note each one names, so what's resting or finished on a Shoot or Tree sits together. Dormant comes before Done, so a growing Done list doesn't bury it.
 
 Every page except Home ends with the same row of links.
 
