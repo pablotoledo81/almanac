@@ -13,8 +13,10 @@ formulas:
   stateword: 'html(formula.wordText)'
   # The phrase under the title, such as "Thirsty Tree". Only a Tree, Shoot or Leaf has a state to show.
   stateKind: 'if(type == "tree", "Tree", if(type == "shoot", "Shoot", if(type == "leaf", "Leaf", "")))'
-  greyText: 'if(type.isEmpty(), "Seed", if(type == "reference", "Reference", if(formula.stateKind == "", "Unknown type", formula.stateKind + " with no state")))'
-  phrase: 'html(if(formula.stateKind == "" || state.isEmpty(), "<span class=''alm-phrase''>" + formula.greyText + "</span>", "<span class=''alm-phrase alm-s-" + formula.sclass + "''><b>" + escapeHTML(state) + "</b> " + formula.stateKind + "</span>"))'
+  noStateText: 'if(type.isEmpty(), "Seed", if(type == "reference", "Reference", if(formula.stateKind == "", "Unknown type", formula.stateKind + " with no state")))'
+  phrase: 'html(if(formula.stateKind == "" || state.isEmpty(), "<span class=''alm-phrase''>" + formula.noStateText + "</span>", "<span class=''alm-phrase alm-s-" + formula.sclass + "''><b>" + escapeHTML(state) + "</b> " + formula.stateKind + "</span>"))'
+  # The shared icon ignores capitals and the phrase doesn't, so "Tree" gets the unknown type's dot here.
+  markOrDot: 'if(type.isEmpty() || type == "reference" || formula.stateKind != "", formula.mark, html("<span class=''alm-mark alm-k-unknown''></span>"))'
   when: 'if(done.isEmpty(), "", html("<span class=''alm-date''>" + done.format("D MMM") + "</span>"))'
   lookText: 'if(visit_due.isEmpty(), "", "visit due " + visit_due.format("D MMM"))'
   forText: 'if(related.isEmpty(), "", escapeHTML(related.map(if(value.asFile(), value.asFile().basename, "")).filter(value != "").join(", ")))'
@@ -32,4 +34,4 @@ filters:
 views:
   - type: list
     name: Header
-    order: [file.name, formula.mark, formula.phrase, formula.flag, formula.facts]
+    order: [file.name, formula.markOrDot, formula.phrase, formula.flag, formula.facts]

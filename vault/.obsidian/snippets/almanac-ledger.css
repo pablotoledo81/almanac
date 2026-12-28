@@ -90,7 +90,8 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
   box-sizing: border-box;
 }
 
-/* 3. Title, and the eyebrow above it on pages (VIEW, ALMANAC). A note's kind is in its header instead (7). One sans-serif face (the theme's); no monospace anywhere. */
+/* 3. Title, and the eyebrow above it on pages (VIEW, ALMANAC). A note's kind is in its header instead (7).
+   One sans-serif face (the theme's); no monospace anywhere. */
 :is(.markdown-source-view, .markdown-preview-view):is(.alm-tree, .alm-shoot, .alm-leaf, .alm-view, .alm-home) {
   --font-text-size: 15px;
   --font-monospace: var(--font-text);
@@ -341,6 +342,7 @@ body.is-phone .bases-embed[alt~="no-toolbar"] .bases-list-group {
 /* Icons only: the dot for an unknown type keeps its own size. */
 .bases-embed[alt~="alm-header"] .alm-mark:is(.alm-k-tree, .alm-k-shoot, .alm-k-leaf, .alm-k-reference, .alm-k-none) { width: 16px; height: 16px; }
 .alm-phrase { font-size: 16px; font-weight: 400; color: var(--alm-c, var(--alm-muted)); }
+/* `inherit`, because a theme can give bold text its own colour. */
 .alm-phrase b { font-weight: 700; color: inherit; }
 .alm-facts {
   display: flex;
