@@ -800,6 +800,17 @@ try {
   Same (Get $v 'Templates/Layouts/Layout - Recipe.md') 'own' 'they stay, and so does the folder'
 
   # -------------------------------------------------------------------------
+  Test 'update: without -New, it uses the vault folder it came with'
+  $v = New-MovedVault
+  $ErrorActionPreference = 'Continue'
+  $null = & $Shell -NoProfile -ExecutionPolicy Bypass -File $UpdateScript -Vault $v -Apply 2>&1
+  Same $LASTEXITCODE 0 'exit code'
+  $ErrorActionPreference = 'Stop'
+  $came = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'vault'
+  foreach ($rel in 'Templates/Almanac/Seed.md', 'Views/Home.md', 'Bases/Related.base', '.obsidian/snippets/almanac-ledger.css') { Same (Get-Raw $v $rel) (Get-Raw $came $rel) $rel }
+  Check (-not (Get-Raw $came 'Templates/Almanac/Seed.md').Contains("`r")) 'a checkout on Windows keeps the line endings'
+
+  # -------------------------------------------------------------------------
   Test 'update: when it stops'
   function Test-Stops([string]$Vault, [string]$Why, [string]$What, [string]$From = $New) {
     $before = Get-VaultFiles $Vault

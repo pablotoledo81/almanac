@@ -2,14 +2,13 @@
 # in order, first on a copy of the vault and then on the vault, and then goes back to the backup.
 # Only the paths are changed. (Windows PowerShell 5.1, as the instructions use robocopy.)
 #
-#   powershell -ExecutionPolicy Bypass -File one-off-move-rehearsal.ps1 -OldVault <2.2.3's vault folder> -Main <main, unzipped>
+#   powershell -ExecutionPolicy Bypass -File one-off-move-rehearsal.ps1 -OldVault <2.2.3's vault folder>
 #
 # Prints what each step did, a line for each failure and a summary, and exits with 1 if anything failed.
 # This file is plain ASCII, because PowerShell 5.1 misreads anything else without a byte-order mark.
 
 param(
-  [Parameter(Mandatory = $true)][string]$OldVault,
-  [Parameter(Mandatory = $true)][string]$Main
+  [Parameter(Mandatory = $true)][string]$OldVault
 )
 
 $ErrorActionPreference = 'Stop'
@@ -57,7 +56,7 @@ foreach ($l in (Read-Text (Join-Path $Scripts 'one-off-move.md')).Replace("`r", 
 function Get-Step([string]$Heading, [int]$Number) {
   $text = @($Steps[$Heading])[$Number - 1]
   if (-not $text) { throw "the instructions have no block $Number under '$Heading'" }
-  $text = $text.Replace('C:\path\to\vault', $RealVault).Replace('C:\path\to\almanac-one-off-move', $Branch).Replace('C:\path\to\almanac-main', $Main).Replace('C:\path\to\backup', $RealBackup).Replace('C:\almanac-move', $Work)
+  $text = $text.Replace('C:\path\to\vault', $RealVault).Replace('C:\path\to\almanac-one-off-move', $Branch).Replace('C:\path\to\backup', $RealBackup).Replace('C:\almanac-move', $Work)
   return [scriptblock]::Create("`$ErrorActionPreference = 'Continue'`n$text")
 }
 # Prints what a step said, and checks that it gave no errors.
@@ -107,8 +106,8 @@ try {
   Put '.obsidian/snippets/my-own.css' "/* mine */`n"
   $before = Get-Files $RealVault -Dates
 
-  $mainVault = Join-Path $Main 'vault'
-  $seed = (Read-Text (Join-Path $mainVault 'Templates\Almanac\Seed.md')).Replace("`r", '')
+  $newVault = Join-Path $Branch 'vault'
+  $seed = (Read-Text (Join-Path $newVault 'Templates\Almanac\Seed.md')).Replace("`r", '')
   $seedBody = $seed.Substring($seed.IndexOf("---`n", 4) + 4)
   $seedEmbeds = @($seed.Split("`n") | Where-Object { $_.StartsWith('![[') }) -join "`n"
 
@@ -127,7 +126,7 @@ try {
     }
     # The vault's own files are the finished ones, with nothing else but someone's own.
     foreach ($dir in 'Bases', 'Views', 'Templates', '.obsidian\snippets') {
-      $want = @((Get-Files (Join-Path $mainVault $dir)).Split("`n"))
+      $want = @((Get-Files (Join-Path $newVault $dir)).Split("`n"))
       $got = @((Get-Files (Join-Path $At $dir)).Split("`n"))
       Same (@($want | Where-Object { $got -cnotcontains $_ }) -join "`n") '' "${Name}: every finished file is in $dir"
       $own = @($got | Where-Object { $want -cnotcontains $_ } | ForEach-Object { $_.Split("`t")[0] })
@@ -138,7 +137,7 @@ try {
 
   # -------------------------------------------------------------------------
   $o = . (Get-Step 'Get ready' 1) 2>&1; Show 'Get ready: set the folders' $o
-  Same ($o -join ' ') 'True True True True' 'the folders are all found'
+  Same ($o -join ' ') 'True True True' 'the folders are all found'
   $o = . (Get-Step 'Make a copy to try it on' 1) 2>&1; Show 'Make a copy' $o
   Same (Get-Files $vault -Dates) $before 'the copy matches the vault, dates included'
 
@@ -160,7 +159,7 @@ try {
     Check (-not @($o | Where-Object { $_ -cmatch '^WOULD .*(Meeting|Recipe|My page|my-own)' }).Count) "${which}: and nobody's own files are listed"
     $o = . (Get-Step 'Update the vault''s files' 2) 2>&1; Show "${which}: update the vault's files" $o
     Check ("$o" -cmatch 'RESULT: WORKED\.') "${which}: they're updated"
-    Same (Read-Text (Join-Path $vault '.obsidian\bookmarks.json')) (Read-Text (Join-Path $mainVault '.obsidian\bookmarks.json')) "${which}: the bookmarks are the finished ones"
+    Same (Read-Text (Join-Path $vault '.obsidian\bookmarks.json')) (Read-Text (Join-Path $newVault '.obsidian\bookmarks.json')) "${which}: the bookmarks are the finished ones"
     Test-Moved $vault $which
     $o = . (Get-Step 'Check it' 1) 2>&1; Show "${which}: a second dry run" $o
     Check ("$o" -cmatch 'RESULT: NOTHING CHANGED, WITH 1 THING TO LOOK AT') "${which}: nothing is left to move but the skipped note"

@@ -1,0 +1,3 @@
+# This branch only: git on Windows can change line endings as it checks files out, and these are
+# copied into real vaults, so they stay as they are.
+vault/** text eol=lf

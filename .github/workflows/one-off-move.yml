@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # the rehearsal needs 2.2.3 and main
+          fetch-depth: 0   # the rehearsal needs 2.2.3
       - name: Tests in Windows PowerShell 5.1
         shell: powershell
         run: |
@@ -29,13 +29,13 @@ jobs:
         if: always()
         shell: powershell
         run: |
-          # The same files as GitHub's ZIPs, with their line endings as they are.
-          foreach ($ref in 'refs/tags/2.2.3', 'origin/main') {
-            $name = 'almanac-' + $ref.Split('/')[-1]
-            git -c core.autocrlf=false archive "--prefix=$name/" -o "$env:RUNNER_TEMP\$name.zip" $ref
-            Expand-Archive "$env:RUNNER_TEMP\$name.zip" $env:RUNNER_TEMP
-          }
-          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/one-off-move-rehearsal.ps1 -OldVault "$env:RUNNER_TEMP\almanac-2.2.3\vault" -Main "$env:RUNNER_TEMP\almanac-main" | Tee-Object -Variable out
+          # The same files as GitHub's ZIP, with their line endings as they are.
+          git -c core.autocrlf=false archive --prefix=almanac-2.2.3/ -o "$env:RUNNER_TEMP\2.2.3.zip" refs/tags/2.2.3
+          Expand-Archive "$env:RUNNER_TEMP\2.2.3.zip" $env:RUNNER_TEMP
+          # The new files come from this branch, so it has to be up to date with main.
+          git diff --exit-code --stat origin/main HEAD -- vault
+          if ($LASTEXITCODE) { throw "The vault folder differs from main's. Merge main into this branch." }
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/one-off-move-rehearsal.ps1 -OldVault "$env:RUNNER_TEMP\almanac-2.2.3\vault" | Tee-Object -Variable out
           $code = $LASTEXITCODE
           Write-Output "::notice::$(@($out)[-1])"
           exit $code

@@ -2,18 +2,21 @@
 # styling and bookmarks. Run one-off-move.ps1 first. This won't run without the backup that makes.
 # (Windows PowerShell 5.1 or later. There's no Mac version, on purpose.)
 #
-#   powershell -ExecutionPolicy Bypass -File one-off-update.ps1 -Vault "C:\path\to\vault" -New "C:\path\to\almanac-main\vault"           dry run
-#   powershell -ExecutionPolicy Bypass -File one-off-update.ps1 -Vault "C:\path\to\vault" -New "C:\path\to\almanac-main\vault" -Apply    updates, and logs
+#   powershell -ExecutionPolicy Bypass -File one-off-update.ps1 -Vault "C:\path\to\vault"           dry run
+#   powershell -ExecutionPolicy Bypass -File one-off-update.ps1 -Vault "C:\path\to\vault" -Apply    updates, and logs
+#
+# The new files come from the vault folder next to this script's own folder, so keep the two together.
 #
 # This file is plain ASCII, because PowerShell 5.1 misreads anything else without a byte-order mark.
 
 param(
   [Parameter(Mandatory = $true)][string]$Vault,
-  [Parameter(Mandatory = $true)][string]$New,   # the vault folder in main, unzipped
-  [switch]$Apply
+  [switch]$Apply,
+  [string]$New = ''   # where the new files are: the vault folder this script came with, unless you say (the tests do)
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $New) { $New = Join-Path (Split-Path -Parent $PSScriptRoot) 'vault' }
 
 $Utf8 = New-Object System.Text.UTF8Encoding($false, $true)
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -76,11 +79,11 @@ if (-not (Test-Path -LiteralPath $Vault -PathType Container)) { Stop-Run "no suc
 $Vault = (Resolve-Path -LiteralPath $Vault).ProviderPath
 if ($Vault -ne [System.IO.Path]::GetPathRoot($Vault)) { $Vault = $Vault.TrimEnd('\', '/') }
 if (-not (Test-Path -LiteralPath (Join-Path $Vault '.obsidian') -PathType Container)) { Stop-Run "$Vault has no .obsidian folder, so it doesn't look like a vault." }
-if (-not (Test-Path -LiteralPath $New -PathType Container)) { Stop-Run "no such folder: [$New]." }
+if (-not (Test-Path -LiteralPath $New -PathType Container)) { Stop-Run "the new files aren't in $New. Keep this script in the folder it came in." }
 $New = (Resolve-Path -LiteralPath $New).ProviderPath.TrimEnd('\', '/')
 $slash = [System.IO.Path]::DirectorySeparatorChar
-if (($New + $slash).StartsWith($Vault.TrimEnd('\', '/') + $slash, [StringComparison]::OrdinalIgnoreCase)) { Stop-Run "the new files are inside the vault. -New is the vault folder in main, unzipped somewhere else." }
-if (-not (Test-Path -LiteralPath (Get-In $New 'Templates/Almanac/Seed.md') -PathType Leaf)) { Stop-Run "there's no Templates\Almanac\Seed.md in $New. -New is the vault folder in main, unzipped." }
+if (($New + $slash).StartsWith($Vault.TrimEnd('\', '/') + $slash, [StringComparison]::OrdinalIgnoreCase)) { Stop-Run "the new files are inside the vault. Move the folder this script came in out of the vault." }
+if (-not (Test-Path -LiteralPath (Get-In $New 'Templates/Almanac/Seed.md') -PathType Leaf)) { Stop-Run "there's no Templates\Almanac\Seed.md in $New. Get the one-off-move branch again." }
 $backup = Get-Backup
 if (-not $backup) { Stop-Run "there's no backup of this vault from one-off-move.ps1, or it's been moved. Run that first, with -Apply." }
 if ($Apply -and (Get-Process -Name 'Obsidian' -ErrorAction SilentlyContinue)) { Stop-Run "Obsidian is open. Close it first, as it can write over the bookmarks." }

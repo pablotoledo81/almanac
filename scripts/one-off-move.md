@@ -10,22 +10,22 @@ Notes and files don't match until both are done, so do steps 3 to 6 in one sitti
 
 1. **Update Obsidian to 1.16 or later** on every device that opens the vault. Older versions can't do the new layout's default template.
 2. **Let syncing finish, then close Obsidian** on every device. Keep it closed until step 6 says to open it. If the vault is in OneDrive or another synced folder, right-click it and choose **Always keep on this device**, wait for that to finish, then pause syncing.
-3. **Download two ZIPs** from GitHub (**Code → Download ZIP**) and unzip both: one from the `one-off-move` branch, for the scripts, and one from `main`, for the new vault files.
+3. **Get the `one-off-move` branch** from GitHub. It has the scripts and the new vault files. Either check it out, or choose the branch, then **Code → Download ZIP**, and unzip it. Keep it outside your vault. If you have it already, get the latest version.
 4. **Open Windows PowerShell** from the Start menu. Not PowerShell 7, or the one marked ISE.
-5. Put your own paths in the first four lines below, then paste it all in. Only the first one changes from vault to vault. Don't end a path with a backslash. If a path has an apostrophe in it, type the apostrophe twice.
+5. Put your own paths in the first two lines below, then paste it all in. Only the first one changes from vault to vault. Don't end a path with a backslash. If a path has an apostrophe in it, type the apostrophe twice.
 
 ```powershell
 $real = 'C:\path\to\vault'
-$move = 'C:\path\to\almanac-one-off-move\scripts\one-off-move.ps1'
-$update = 'C:\path\to\almanac-one-off-move\scripts\one-off-update.ps1'
-$new = 'C:\path\to\almanac-main\vault'
+$almanac = 'C:\path\to\almanac-one-off-move'
+$move = "$almanac\scripts\one-off-move.ps1"
+$update = "$almanac\scripts\one-off-update.ps1"
 $vault = 'C:\almanac-move\trial'
 $backups = 'C:\almanac-move\backups'
 New-Item -ItemType Directory -Force $backups | Out-Null
-Test-Path -LiteralPath $real, $move, $update, $new
+Test-Path -LiteralPath $real, $move, $update
 ```
 
-It should say `True` four times. If it doesn't, check the paths and paste it again.
+It should say `True` three times. If it doesn't, check the paths and paste it again.
 
 `$vault` is the vault that the commands below work on. For now that's the copy. **If you close the window, paste this again before carrying on.** If you were on step 7, paste that step's command again too.
 
@@ -94,13 +94,13 @@ It backs up the whole vault first, and stops if it can't. The backup is made bef
 A second script does this. It copies in the new lists, pages, templates and styling, then deletes the old templates, the layouts, the Dormant page and its bookmark. Dry run first:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File $update -Vault $vault -New $new
+powershell -ExecutionPolicy Bypass -File $update -Vault $vault
 ```
 
 It lists every file it would add, replace or delete. If you've changed any of the Almanac's own files, your changes are replaced, but they're in the backup. Files of your own should never be on the list, and nor should your settings. If it says `RESULT: READY`, do it:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File $update -Vault $vault -New $new -Apply
+powershell -ExecutionPolicy Bypass -File $update -Vault $vault -Apply
 ```
 
 - `RESULT: WORKED`: carry on.
