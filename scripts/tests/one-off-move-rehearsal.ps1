@@ -1,4 +1,4 @@
-# A rehearsal of one-off-move.md on a made-up 2.2 vault. It runs the commands in the instructions themselves,
+# A rehearsal of one-off-move.md, and both scripts, on a made-up 2.2 vault. It runs the commands in the instructions themselves,
 # in order, first on a copy of the vault and then on the vault, and then goes back to the backup.
 # Only the paths are changed. (Windows PowerShell 5.1, as the instructions use robocopy.)
 #
@@ -138,7 +138,7 @@ try {
 
   # -------------------------------------------------------------------------
   $o = . (Get-Step 'Get ready' 1) 2>&1; Show 'Get ready: set the folders' $o
-  Same ($o -join ' ') 'True True True' 'the folders are all found'
+  Same ($o -join ' ') 'True True True True' 'the folders are all found'
   $o = . (Get-Step 'Make a copy to try it on' 1) 2>&1; Show 'Make a copy' $o
   Same (Get-Files $vault -Dates) $before 'the copy matches the vault, dates included'
 
@@ -155,8 +155,12 @@ try {
     Same ($o -join "`n") "2023-07-08  Seeds/Water butt.md`n2024-03-05  Reference/Planting calendar.md`n2024-03-05  Seeds/New idea.md" "${which}: each date, oldest first"
     $o = . (Get-Step 'Move the notes' 1) 2>&1; Show "${which}: move the notes" $o
     Check ("$o" -cmatch 'RESULT: WORKED, WITH 1 THING TO LOOK AT') "${which}: it worked"
-    $o = . (Get-Step 'Update the vault''s files' 1) 2>&1; Show "${which}: copy the new files in" $o
-    $o = . (Get-Step 'Update the vault''s files' 2) 2>&1; Show "${which}: delete the old ones" $o
+    $o = . (Get-Step 'Update the vault''s files' 1) 2>&1; Show "${which}: dry run of the vault's files" $o
+    Check ("$o" -cmatch 'RESULT: READY\.') "${which}: the vault's files are ready"
+    Check (-not @($o | Where-Object { $_ -cmatch '^WOULD .*(Meeting|Recipe|My page|my-own)' }).Count) "${which}: and nobody's own files are listed"
+    $o = . (Get-Step 'Update the vault''s files' 2) 2>&1; Show "${which}: update the vault's files" $o
+    Check ("$o" -cmatch 'RESULT: WORKED\.') "${which}: they're updated"
+    Same (Read-Text (Join-Path $vault '.obsidian\bookmarks.json')) (Read-Text (Join-Path $mainVault '.obsidian\bookmarks.json')) "${which}: the bookmarks are the finished ones"
     Test-Moved $vault $which
     $o = . (Get-Step 'Check it' 1) 2>&1; Show "${which}: a second dry run" $o
     Check ("$o" -cmatch 'RESULT: NOTHING CHANGED, WITH 1 THING TO LOOK AT') "${which}: nothing is left to move but the skipped note"
