@@ -1,6 +1,6 @@
 # 7. Manual first, in core Obsidian
 
-Accepted 2026-12-01, updated 2026-12-28.
+Accepted 2026-12-01, updated 2026-12-29.
 
 ## Context
 
@@ -19,6 +19,7 @@ What follows from that:
 - **Views go by `type`, not folder.** Filing notes by hand was a real drag, above all on the phone. Now folders are only for tidiness, and `sort-notes` fills them if you run it.
 - **The body is there before you write.** People write first and choose a kind after. When a kind's template held the header and lists, they landed below the text, and moving them was a real pain on the phone. Now one default template, Seed, gives every plain new note the same header, Description and Related, and a kind's template only sets properties. There are no other headings and no optional layouts, because nobody used them.
 - **Calm pages, not a dashboard.** One crowded page felt like a productivity tool, and was worse on the phone. There are several small pages instead.
+- **The Almanac sets no hotkeys.** It used to put Insert template on Ctrl+T, which is Obsidian's own shortcut for a new tab. Choosing your own takes seconds.
 - **Property names are 9 characters or fewer.** The mobile app cuts off longer ones.
 
 ## Rejected
