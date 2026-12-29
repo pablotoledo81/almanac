@@ -10,7 +10,7 @@ Notes and files don't match until both are done, so do steps 3 to 6 in one sitti
 
 1. **Update Obsidian to 1.16 or later** on every device that opens the vault. Older versions can't do the new layout's default template.
 2. **Let syncing finish, then close Obsidian** on every device. Keep it closed until step 6 says to open it. If the vault is in OneDrive or another synced folder, right-click it and choose **Always keep on this device**, wait for that to finish, then pause syncing.
-3. **Get the `one-off-move` branch** from GitHub. It has the scripts and the new vault files. Either check it out, or choose the branch, then **Code → Download ZIP**, and unzip it. Keep it outside your vault. If you have it already, get the latest version.
+3. **Get the `one-off-move` branch** from GitHub. It has the scripts and the new vault files. Either check it out, or choose the branch, then **Code → Download ZIP**, and unzip it. Keep it outside your vault. Get a fresh copy even if you have one already, as an older checkout can have the wrong line endings.
 4. **Open Windows PowerShell** from the Start menu. Not PowerShell 7, or the one marked ISE.
 5. Put your own paths in the first two lines below, then paste it all in. Only the first one changes from vault to vault. Don't end a path with a backslash. If a path has an apostrophe in it, type the apostrophe twice.
 
