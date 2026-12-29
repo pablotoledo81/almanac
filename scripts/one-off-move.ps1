@@ -65,6 +65,22 @@ function Get-NoteType([string[]]$Lines) {
   return ''
 }
 
+# What's wrong with the capital letters in a note's properties, or ''. Obsidian's lists look for the exact names.
+# Another app's `Type: meeting` is fine, so without a kind of ours only `type` is looked at.
+function Get-WrongCapitals([string[]]$Lines, [string[]]$Names) {
+  if ($Lines[0] -cne '---') { return '' }
+  for ($i = 1; $i -lt $Lines.Count -and $Lines[$i] -cne '---'; $i++) {
+    if ($Lines[$i] -match '^(type)\s*:\s*["'']?(tree|shoot|leaf|reference)["'']?\s*$') {
+      $kind = $Matches[2].ToLowerInvariant()
+      if ($Matches[1] -cne 'type' -or $Matches[2] -cne $kind) { return "$($Lines[$i].Trim()) should be type: $kind" }
+    } elseif ($Lines[$i] -cmatch '^([^\s:]+)\s*:') {
+      $name = $Matches[1]
+      if ($Names -contains $name -and $Names -cnotcontains $name) { return "$name should be $($name.ToLowerInvariant())" }
+    }
+  }
+  return ''
+}
+
 # The file's creation or modified date, whichever is earlier.
 function Get-FileDate([string]$Path) {
   $made = [System.IO.File]::GetCreationTime($Path); $changed = [System.IO.File]::GetLastWriteTime($Path)
@@ -273,7 +289,6 @@ function Get-NewClasses([string]$Value, [string[]]$Lines) {
 # Why says why they can't be read safely, or is ''.
 function Get-NewProperties([string[]]$Lines, [string]$Path) {
   $stop = { param($why) [pscustomobject]@{ Lines = @(); Why = $why } }
-  $known = @('type', 'related', 'visit_due', 'created', 'cssclasses')
   # Always $all.psbase.Keys and .Values: without psbase, a property called Keys or Values would come back instead.
   $all = New-Object System.Collections.Specialized.OrderedDictionary ([StringComparer]::Ordinal)
   $p = $null
@@ -281,7 +296,6 @@ function Get-NewProperties([string[]]$Lines, [string]$Path) {
     if ($l -cmatch '^([^\s:#"''\[\]{}-][^:]*):(?:\s+(.*))?$') {
       $key = $Matches[1].TrimEnd(); $value = "$($Matches[2])".Trim()
       if ($all.Contains($key)) { return & $stop "it has $key twice" }
-      if ($known -contains $key -and $known -cnotcontains $key) { return & $stop "$key has a capital letter" }
       $p = [pscustomobject]@{ Value = $value; Lines = @($l); More = @() }
       $all.Add($key, $p)
     } elseif ($p -and $l -cmatch '^\s*(#|$)') { $p.Lines += $l }
@@ -326,6 +340,9 @@ function Get-Plan([string]$Path, [string]$Rel) {
   }
   $type = Get-NoteType $lines
   $inSeeds = $Rel -like 'Seeds/*'
+  $names = if ($inSeeds -or $OldNotes.ContainsKey($type)) { @('type', 'related', 'state', 'visit_due', 'created', 'done', 'cssclasses') } else { @() }
+  $wrong = Get-WrongCapitals $lines $names
+  if ($wrong) { return & $leave "check the capital letters: $wrong" }
   if ($type -eq '' -and -not $inSeeds) { return & $leave "no type, and not in Seeds" }
   if ($type -ne '' -and -not $inSeeds -and -not $OldNotes.ContainsKey($type)) { return & $leave "unknown type: $type" }
   if ($text.Replace($ending, '') -cmatch '[\r\n]') {
