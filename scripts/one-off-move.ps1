@@ -196,16 +196,16 @@ function Get-Writing([string[]]$Lines) {
 # Is this body on the new layout already?
 function Test-NewBody([string[]]$Lines) {
   $roles = Get-Roles $Lines
-  return $roles -ccontains 'header' -and $roles -ccontains 'new list' -and $roles -cnotcontains 'list'
+  return @($roles -ceq 'header').Count -eq 1 -and @($roles -ceq 'new list').Count -eq 1 -and $roles -cnotcontains 'list'
 }
 
 # ---------------------------------------------------------------------------
 # Properties
 # ---------------------------------------------------------------------------
-$Quoted = '"(?:[^"\\]|\\.)*"|''(?:[^'']|'''')*'''
+$Quoted = '"(?:[^"\\]|\\(?:[0abtnvfre "/\\N_LP]|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}))*"|''(?:[^'']|'''')*'''
 
 # Can one value be read? It needn't be sensible, but Obsidian can't read any of a note's properties if one is broken.
-function Test-Value([string]$Value, [switch]$InList) {
+function Test-Value([string]$Value) {
   if ($Value -cmatch '^["'']') { return $Value -cmatch "^(?:$Quoted)(?:\s+#.*)?$" }
   if ($Value -cmatch '^[\[{]') {
     $rest = ($Value -creplace $Quoted, '') -creplace '\s#.*$', ''
@@ -213,7 +213,7 @@ function Test-Value([string]$Value, [switch]$InList) {
     return $rest.Trim() -eq ''
   }
   if ($Value -cmatch '^[@`%&*!|>,\]}]|^[?:-](\s|$)') { return $false }
-  return $InList -or ($Value -creplace '\s#.*$', '') -cnotmatch ':(\s|$)'   # a list can hold `name: value`
+  return ($Value -creplace '\s#.*$', '') -cnotmatch ':(\s|$)'
 }
 
 # Can a property be read? More is the lines under it that belong to its value.
@@ -223,7 +223,9 @@ function Test-Property([string]$Value, [string[]]$More) {
     return -not ($More -cmatch '^-') -and (Test-Value ((@($Value) + @($More | ForEach-Object { $_.Trim() })) -join ' '))
   }
   foreach ($l in $More) {
-    if ($l -cmatch '^\s*- +([^\s#].*)$' -and -not (Test-Value $Matches[1].Trim() -InList)) { return $false }
+    $item = $l.Trim() -creplace '^(-( +|$))+', ''
+    if ($item -cmatch '^[^\s"''\[\]{}#][^:]*:(?:\s+(.*))?$') { $item = "$($Matches[1])" }   # `name: value`, further in
+    if ($item -ne '' -and $item[0] -ne '#' -and -not (Test-Value $item)) { return $false }
   }
   return $true
 }
@@ -253,7 +255,7 @@ function Get-NewClasses([string]$Value, [string[]]$Lines) {
   $inner = $Matches[1]; $comment = $Matches[2]
   $brackets = $inner -cmatch '^\[(.*)\]$'
   $classes = @(if ($brackets) { $Matches[1].Split(',') } elseif ($inner -cmatch '^(["''])(.*)\1$') { $Matches[2] -split '[,\s]+' } else { $inner -split '[,\s]+' })
-  $classes = @($classes | ForEach-Object { $_.Trim() } | Where-Object { $_ -and ($brackets -or $_ -cnotmatch '^(~|null)$') })
+  $classes = @($classes | ForEach-Object { $_.Trim() } | Where-Object { $_ -and ($brackets -or $_ -cnotmatch '^(~|null|Null|NULL)$') })
   if ($classes -cnotmatch '^(["'']?)[^\s"''\[\]{},#]+\1$') { return $null }
   $found = @($classes -cmatch $ours)
   if ($found.Count -eq 1 -and $found[0].Trim('"', "'") -ceq 'alm-note') { return $Lines }
@@ -272,6 +274,7 @@ function Get-NewClasses([string]$Value, [string[]]$Lines) {
 function Get-NewProperties([string[]]$Lines, [string]$Path) {
   $stop = { param($why) [pscustomobject]@{ Lines = @(); Why = $why } }
   $known = @('type', 'related', 'visit_due', 'created', 'cssclasses')
+  # Always $all.psbase.Keys and .Values: without psbase, a property called Keys or Values would come back instead.
   $all = New-Object System.Collections.Specialized.OrderedDictionary ([StringComparer]::Ordinal)
   $p = $null
   foreach ($l in $Lines) {
@@ -285,12 +288,12 @@ function Get-NewProperties([string[]]$Lines, [string]$Path) {
     elseif ($p -and $l -cmatch '^( +\S|-( |$))') { $p.Lines += $l; $p.More += $l }
     else { return & $stop "this line isn't a property: $l" }
   }
-  foreach ($key in $all.Keys) {
+  foreach ($key in $all.psbase.Keys) {
     if (-not (Test-Property $all[$key].Value $all[$key].More)) { return & $stop "the value of $key is broken" }
   }
 
   $created = $all['created']
-  if ($created -and -not $created.More.Count -and $created.Value -cmatch '^(?:~|null|"\s*"|''\s*'')?\s*(#.*)?$') {
+  if ($created -and -not $created.More.Count -and $created.Value -cmatch '^(?:~|null|Null|NULL|"\s*"|''\s*'')?\s*(#.*)?$') {
     $created.Lines[0] = "created: $(Get-FileDate $Path) $($Matches[1])".TrimEnd()
   }
   $classes = $all['cssclasses']
@@ -298,7 +301,7 @@ function Get-NewProperties([string[]]$Lines, [string]$Path) {
     $classes.Lines = @(Get-NewClasses $classes.Value $classes.Lines)
     if ($null -eq $classes.Lines[0]) { return & $stop "it isn't clear what its classes are" }
   }
-  $new = @(foreach ($p in $all.Values) { $p.Lines })
+  $new = @(foreach ($p in $all.psbase.Values) { $p.Lines })
   foreach ($key in 'related', 'visit_due') { if (-not $all.Contains($key)) { $new += "${key}:" } }
   if (-not $created) { $new += "created: $(Get-FileDate $Path)" }
   if (-not $classes) { $new += $NoteClass }
