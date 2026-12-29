@@ -1,0 +1,170 @@
+# Moving a 2.2 vault to the new layout
+
+Follow this once for each vault, from top to bottom, on a Windows computer. You do it all on a copy first (steps 3 to 6), then again on the real vault (step 7).
+
+It changes your notes and the vault's own files: the lists, pages, templates and styling. Notes and files don't match until both are done, so do steps 3 to 6 in one sitting.
+
+## 1. Get ready
+
+1. **Update Obsidian to 1.16 or later** on every device that opens the vault. Older versions can't do the new layout's default template.
+2. **Let syncing finish, then close Obsidian** on every device. Keep it closed until step 6 says to open it. If the vault is in OneDrive or another synced folder, right-click it and choose **Always keep on this device**, wait for that to finish, then pause syncing.
+3. **Download two ZIPs** from GitHub (**Code → Download ZIP**) and unzip both: one from the `one-off-move` branch, for the script, and one from `main`, for the new vault files.
+4. **Open Windows PowerShell** from the Start menu. Not PowerShell 7, or the one marked ISE.
+5. Put your own paths in the first three lines below, then paste it all in. Don't end a path with a backslash. If a path has an apostrophe in it, type the apostrophe twice.
+
+```powershell
+$real = 'C:\path\to\vault'
+$move = 'C:\path\to\almanac-one-off-move\scripts\one-off-move.ps1'
+$new = 'C:\path\to\almanac-main\vault'
+$vault = 'C:\almanac-move\trial'
+$backups = 'C:\almanac-move\backups'
+New-Item -ItemType Directory -Force $backups | Out-Null
+Test-Path -LiteralPath $real, $move, $new
+```
+
+It should say `True` three times. If it doesn't, check the paths and paste it again.
+
+`$vault` is the vault that the commands below work on. For now that's the copy. **If you close the window, paste this again before carrying on.** If you were on step 7, paste that step's command again too.
+
+## 2. Make a copy to try it on
+
+```powershell
+robocopy $real $vault /E /COPY:DAT /DCOPY:DAT /XJ /R:1 /W:1 /NFL /NDL /NP
+```
+
+The table at the end should have 0 under **FAILED**. Copying this way keeps each file's dates, which File Explorer doesn't. Leave the copy where it is, outside any synced folder.
+
+To start again with a new copy, delete `C:\almanac-move\trial` first.
+
+## 3. Do a dry run
+
+This changes nothing. It writes a log of everything it would do.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File $move -Vault $vault
+```
+
+**Read the last lines first.** `RESULT: READY` means it can go ahead. The path of the log is under it, and `notepad` followed by that path in quotes opens it. The log has text from your notes in it, so don't post it anywhere public.
+
+Just above the summary is everything that needs a look:
+
+- `SKIPPED`: the note won't move, and why. Usually its properties are broken, or have the wrong capital letters. Best fixed before you go on.
+- `CHECK`: the note will move, but a value in it looks wrong, such as an unknown state. It's kept as it is, so you can fix it whenever you like.
+- `LINK`: a link to somewhere else. It isn't followed, changed or backed up.
+
+If you're on the copy, fix these in the real vault, let it sync, close Obsidian and make a new copy.
+
+**Then check the `created` dates.** A note without one gets its file's creation or modified date, whichever is earlier. Usually that's every Reference, and Seeds made without a template. This lists each date it would fill in, oldest first:
+
+```powershell
+$log = (Get-ChildItem -LiteralPath "$vault\.almanac\logs" -Filter 'one-off-move-dry-run-*.log' | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+Get-Content -LiteralPath $log -Encoding UTF8 | ForEach-Object {
+  if ($_ -cmatch '^WOULD CHANGE (.*)') { $note = $Matches[1] }
+  elseif ($_ -cmatch '^    \+ created: (.*)') { "$($Matches[1])  $note" }
+} | Sort-Object
+```
+
+Do they look like when you made the notes? Many notes on the same day usually means that copying or syncing the vault once reset its files' dates. Then the real dates can't be worked out from the files. Either accept the ones listed, or put `created: 2025-01-31`, with the right date, in the properties of the notes you care about. Do that before the real run, or correct them after it.
+
+Last, look through a few `WOULD CHANGE` notes that you know well. `-` is a line that goes and `+` is one that comes. Only the Almanac's own headings, lists, classes and dates should be there, never your writing.
+
+## 4. Move the notes
+
+```powershell
+powershell -ExecutionPolicy Bypass -File $move -Vault $vault -Apply -BackupFolder $backups
+```
+
+It backs up the whole vault first, and stops if it can't. The backup is made before step 5, so it holds the old vault files as well as the old notes. **Write down the path after `Backing up to`**, in case you want to go back.
+
+- `RESULT: WORKED`: carry on. The log is like the dry run's, but says what was done.
+- `RESULT: DIDN'T FULLY WORK`: look at the `FAILED` lines, sort out the cause, and run it again. It only does what's left.
+- No `RESULT` at all: it stopped partway. Run it again.
+
+If it still won't work, see [Going back](#going-back).
+
+## 5. Update the vault's files
+
+Copy the new ones in:
+
+```powershell
+robocopy "$new\Bases" "$vault\Bases" /E /IS /R:1 /W:1 /NFL /NDL /NP
+robocopy "$new\Views" "$vault\Views" /E /IS /R:1 /W:1 /NFL /NDL /NP
+robocopy "$new\Templates\Almanac" "$vault\Templates\Almanac" /E /IS /R:1 /W:1 /NFL /NDL /NP
+robocopy "$new\.obsidian\snippets" "$vault\.obsidian\snippets" /E /IS /R:1 /W:1 /NFL /NDL /NP
+```
+
+There are four tables, and each should have 0 under **FAILED**. If you've changed any of the Almanac's own files, your changes are replaced, but they're in the backup. Files you've added are left alone, and so are your settings.
+
+Then delete the old templates, the layouts and the Dormant page:
+
+```powershell
+foreach ($name in 'Tree', 'Shoot', 'Leaf', 'Reference', 'Healthy', 'Thirsty', 'Drowning', 'Active', 'Waiting', 'Dormant', 'Done', 'Pruned') {
+  Remove-Item -LiteralPath "$vault\Templates\$name.md"
+}
+foreach ($name in 'Tree', 'Shoot', 'Leaf') { Remove-Item -LiteralPath "$vault\Templates\Layouts\Layout - $name.md" }
+if (-not (Get-ChildItem -LiteralPath "$vault\Templates\Layouts" -Force)) { Remove-Item -LiteralPath "$vault\Templates\Layouts" }
+Remove-Item -LiteralPath "$vault\Views\Dormant.md"
+```
+
+It says nothing if all went well. A red "cannot find path" only means that file had already gone. Templates of your own stay, and so does the `Layouts` folder if you keep any there.
+
+## 6. Check it
+
+**Before opening Obsidian,** do another dry run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File $move -Vault $vault
+```
+
+It should say `NOTHING TO DO`, or `NOTHING CHANGED` with the notes it skipped. Then look for anything that still uses the old lists, classes or Dormant page:
+
+```powershell
+Get-ChildItem -LiteralPath $vault -Recurse -Filter *.md | Where-Object { $_.FullName -notlike '*\.trash\*' } |
+  Select-String -CaseSensitive -Pattern '\balm-(tree|shoot|leaf)\b', '\.base#(Named here|On this Shoot|On this Tree|Related Trees)\b', '\[\[(Views/)?Dormant[\]|#]' |
+  ForEach-Object { "$($_.Path.Substring($vault.Length + 1))`t$($_.Line)" }
+```
+
+Nothing is best. It can still list skipped notes, old lines inside a code block, and pages of your own that used an old list or linked to the Dormant page. Those are for you to change by hand.
+
+**Then open the vault in Obsidian.** For the copy, that's **Open folder as vault** and `C:\almanac-move\trial`. Don't turn on syncing for the copy.
+
+1. In **Bookmarks**, right-click **Dormant** and remove it.
+2. Choose the template for new notes: **Settings → Files and links → Default template for new notes → `Templates/Almanac/Seed`**.
+3. Open a Tree, a Shoot, a Leaf, a Reference and a Seed that you know. Each has a header, **Description** and one **Related** list, and your writing is all there.
+4. Open `Home`, `Trees`, `Shoots`, `Leaves` and `Shed`. No page links to Dormant. On `Shed`, **Odd notes** shouldn't say "Seed template not applied" for anything but a skipped note, and the **Seeds** should have the dates you expect.
+5. Press Ctrl+N. The new note should open with the header, Description and Related. Delete it.
+
+If anything looks wrong on the copy, stop there. The real vault hasn't been touched.
+
+## 7. Do it for real
+
+When you're happy with the copy, close Obsidian and check that syncing has finished on every device. Then point the commands at the real vault:
+
+```powershell
+$vault = $real
+```
+
+**Do steps 3 to 6 again, all of them.** Check the `created` dates again too, as these are the ones you'll keep, and the real files' dates may not match the copy's.
+
+Then, still on this computer, turn syncing back on and let it finish. Open the vault on your other devices one at a time. On each, check that the default template is set, that Dormant isn't in the bookmarks, and that the icons and styling look right. If your syncing leaves out the vault's settings, copy the new `.obsidian\snippets` files over and set the template there by hand.
+
+Keep the backup until you've used the vault for a while. Then delete `C:\almanac-move`, and remove the copy from Obsidian's list of vaults. Both hold all your notes.
+
+## Going back
+
+This puts back every note and vault file as it was. **Anything you've written since in a note that was there before is lost,** so copy that out first. Notes made since stay, but in the new layout.
+
+Close Obsidian on every device, with syncing finished. Check that `$vault` is the vault you mean, and put the path of its backup in the first line. If you ran step 4 more than once there can be several, and you want the one from the first run.
+
+```powershell
+$backup = 'C:\path\to\backup'
+robocopy $backup $vault /E /COPY:DAT /DCOPY:DAT /R:1 /W:1 /NFL /NDL /NP
+```
+
+If there's 0 under **FAILED**, delete the new templates, which the old vault didn't have:
+
+```powershell
+Remove-Item -LiteralPath "$vault\Templates\Almanac" -Recurse
+```
+
+The old bookmarks and settings come back with the backup. On other devices, clear the default template if it's still set.

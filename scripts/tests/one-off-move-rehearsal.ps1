@@ -19,6 +19,7 @@ $Utf8 = New-Object System.Text.UTF8Encoding($false)
 $Tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('almanac-rehearsal-' + [guid]::NewGuid().ToString('N'))
 $RealVault = Join-Path $Tmp 'My [made-up] vault'
 $Work = Join-Path $Tmp 'work'
+$RealBackup = ''   # known once it's made
 $script:Pass = 0; $script:Fail = 0
 
 function Check([bool]$Ok, [string]$What) {
@@ -56,7 +57,7 @@ foreach ($l in (Read-Text (Join-Path $Scripts 'one-off-move.md')).Replace("`r", 
 function Get-Step([string]$Heading, [int]$Number) {
   $text = @($Steps[$Heading])[$Number - 1]
   if (-not $text) { throw "the instructions have no block $Number under '$Heading'" }
-  $text = $text.Replace('C:\path\to\vault', $RealVault).Replace('C:\path\to\almanac-one-off-move', $Branch).Replace('C:\path\to\almanac-main', $Main).Replace('C:\almanac-move', $Work)
+  $text = $text.Replace('C:\path\to\vault', $RealVault).Replace('C:\path\to\almanac-one-off-move', $Branch).Replace('C:\path\to\almanac-main', $Main).Replace('C:\path\to\backup', $RealBackup).Replace('C:\almanac-move', $Work)
   return [scriptblock]::Create("`$ErrorActionPreference = 'Continue'`n$text")
 }
 function Show([string]$What, $Out) {
@@ -158,12 +159,17 @@ try {
     $o = . (Get-Step 'Check it' 1) 2>&1; Show "${name}: a second dry run" $o
     Check ("$o" -cmatch 'RESULT: NOTHING CHANGED, WITH 1 THING TO LOOK AT') "${name}: nothing is left to move but the skipped note"
     $o = . (Get-Step 'Check it' 2) 2>&1; Show "${name}: look for anything old" $o
-    $found = @($o | ForEach-Object { "$_".Split("`t")[0] } | Select-Object -Unique)
+    $found = @($o | ForEach-Object { "$_".Split("`t")[0] } | Sort-Object -Unique)
     Same ($found -join "`n") (@('Leaves\Two colons.md', 'Views\My page.md', 'Welcome.md') -join "`n") "${name}: only the skipped note and someone's own pages use anything old"
   }
 
   # -------------------------------------------------------------------------
-  $o = . (Get-Step 'Going back' 1) 2>&1; Show 'Going back' $o
+  $made = @(Get-ChildItem -LiteralPath $backups | Where-Object { $_.Name.StartsWith('My [made-up] vault-backup-') })
+  Check ($made.Count -eq 1) 'the vault has one backup'
+  $RealBackup = $made[0].FullName
+  Same (Get-Files $RealBackup -Dates) $before 'the backup is the whole old vault, dates included'
+  $o = . (Get-Step 'Going back' 1) 2>&1; Show 'Going back: copy the backup over' $o
+  $o = . (Get-Step 'Going back' 2) 2>&1; Show 'Going back: delete the new templates' $o
   Same (Get-Files $RealVault -Dates) $before 'the vault is as it was, dates included'
 } finally {
   if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Recurse -Force }
