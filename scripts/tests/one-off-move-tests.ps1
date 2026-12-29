@@ -224,9 +224,9 @@ try {
   Case 'Shoots/Description further down.md' (Text ($ShootTop + 'Two beds.', $H, '', '## Leaves', $ShootLeaves, '', '## Related', $OldRelated, '', '## Description', 'By the shed.')) `
     (Text ($NewShootTop + '', $H, '', 'Two beds.', '', '## Description', 'By the shed.', '', '## Related', $R))
   Case 'Trees/Old layout.md' ($OldTree + (Text '', '## North Stars', '%% The direction this area of life is growing in. Not goals with an end: those are Shoots. %%', '',
-      '## Goals', '', '## Pain points', 'Slugs.', '', '## Notes', '', '## Links', '')) `
+      '## Goals', '', '## Pain points', 'Slugs.', '', '## Questions', '', '## Notes', '', '## Links', '')) `
     (Text ($NewTreeTop + '', $H, '## Description', '## North Stars', '%% The direction this area of life is growing in. Not goals with an end: those are Shoots. %%', '',
-      '## Goals', '', '## Pain points', 'Slugs.', '', '## Notes', '', '## Links', '', '## Related', $R))
+      '## Goals', '', '## Pain points', 'Slugs.', '', '## Questions', '', '## Notes', '', '## Links', '', '## Related', $R))
   Case 'Shoots/Old layout.md' ($OldShoot + (Text '', '## Goals', '', '## Questions', 'How deep?', '', '## Links')) `
     (Text ($NewShootTop + '', $H, '## Description', '## Goals', '', '## Questions', 'How deep?', '', '## Links', '', '## Related', $R))
   Case 'Leaves/Old layout.md' ($OldLeaf + (Text '', '## Links')) (Text ($NewLeafTop + '', $H, '## Description', '## Links', '', '## Related', $R))

@@ -50,9 +50,9 @@ Just above the summary is everything that needs a look:
 
 - `SKIPPED`: the note won't move, and why. Usually its properties are broken, or have the wrong capital letters. Best fixed before you go on.
 - `CHECK`: the note will move, but a value in it looks wrong, such as an unknown state. It's kept as it is, so you can fix it whenever you like.
-- `LINK`: a link to somewhere else. It isn't followed, changed or backed up.
+- `LINK`: a link to somewhere else. It isn't followed, changed or backed up. If one of these is `Bases`, `Views`, `Templates` or `.obsidian`, or is inside one, stop: step 5 could change files that aren't in the backup.
 
-If you're on the copy, fix these in the real vault, let it sync, close Obsidian and make a new copy.
+If you're on the copy, fix these in the real vault, let it sync, close Obsidian, pause syncing again and make a new copy.
 
 **Then check the `created` dates.** A note without one gets its file's creation or modified date, whichever is earlier. Usually that's every Reference, and Seeds made without a template. This lists each date it would fill in, oldest first:
 
@@ -74,13 +74,15 @@ Last, look through a few `WOULD CHANGE` notes that you know well. `-` is a line 
 powershell -ExecutionPolicy Bypass -File $move -Vault $vault -Apply -BackupFolder $backups
 ```
 
-It backs up the whole vault first, and stops if it can't. The backup is made before step 5, so it holds the old vault files as well as the old notes. **Write down the path after `Backing up to`**, in case you want to go back.
+It backs up the whole vault first, and stops if it can't. The backup is made before step 5, so it holds the old vault files as well as the old notes. **Write down the path after `Backup:`**, in case you want to go back.
 
 - `RESULT: WORKED`: carry on. The log is like the dry run's, but says what was done.
 - `RESULT: DIDN'T FULLY WORK`: look at the `FAILED` lines, sort out the cause, and run it again. It only does what's left.
-- No `RESULT` at all: it stopped partway. Run it again.
+- `Stopping:`: nothing was changed, and it says why. If it made a backup folder, that isn't complete, so delete it. Then sort out the cause and run it again.
+- No `RESULT` and no `Stopping:`: it was interrupted. If there's no `Backup:` line either, no note had changed yet and the backup folder isn't complete, so delete it. Run it again.
+- `RESULT: NOTHING CHANGED` or `NOTHING TO DO`: no note moved, **so no backup was made**. That's fine if an earlier run already moved them and you have its backup.
 
-If it still won't work, see [Going back](#going-back).
+**Only go on to step 5 with the path of a complete backup**, from a run that had a `Backup:` line. If you ran it more than once, keep the first of those, as later ones have some notes already moved. If it still won't work, see [Going back](#going-back).
 
 ## 5. Update the vault's files
 
@@ -138,7 +140,7 @@ If anything looks wrong on the copy, stop there. The real vault hasn't been touc
 
 ## 7. Do it for real
 
-When you're happy with the copy, close Obsidian and check that syncing has finished on every device. Then point the commands at the real vault:
+When you're happy with the copy, let syncing finish, close Obsidian on every device, and pause syncing as in step 1. Then point the commands at the real vault:
 
 ```powershell
 $vault = $real
@@ -152,9 +154,9 @@ Keep the backup until you've used the vault for a while. Then delete `C:\almanac
 
 ## Going back
 
-This puts back every note and vault file as it was. **Anything you've written since in a note that was there before is lost,** so copy that out first. Notes made since stay, but in the new layout.
+This puts back every note and vault file as it was. **Anything you've written since in a note that was there before is lost,** so copy that out first. Notes made since stay, but in the new layout. A note you've renamed, moved or deleted since comes back under its old name as well, so delete the one you don't want.
 
-Close Obsidian on every device, with syncing finished. Check that `$vault` is the vault you mean, and put the path of its backup in the first line. If you ran step 4 more than once there can be several, and you want the one from the first run.
+Close Obsidian on every device, with syncing finished. Check that `$vault` is the vault you mean, and put the path of its backup, the one you wrote down in step 4, in the first line. If you've lost it, look in `.almanac\logs` in the vault. You want the `Backup:` line in the first log of this move that isn't a dry run. Don't pick a folder in `C:\almanac-move\backups` by its date alone, as it may not be complete.
 
 ```powershell
 $backup = 'C:\path\to\backup'

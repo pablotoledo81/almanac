@@ -60,7 +60,9 @@ function Get-Step([string]$Heading, [int]$Number) {
   $text = $text.Replace('C:\path\to\vault', $RealVault).Replace('C:\path\to\almanac-one-off-move', $Branch).Replace('C:\path\to\almanac-main', $Main).Replace('C:\path\to\backup', $RealBackup).Replace('C:\almanac-move', $Work)
   return [scriptblock]::Create("`$ErrorActionPreference = 'Continue'`n$text")
 }
+# Prints what a step said, and checks that it gave no errors.
 function Show([string]$What, $Out) {
+  $script:ErrorActionPreference = 'Stop'   # the step ran with Continue, as in a real window
   Write-Output "== $What"
   foreach ($o in $Out) { Write-Output "  | $o" }
   Check (-not @($Out | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }).Count) "$What gives no errors"
@@ -166,7 +168,9 @@ try {
   # -------------------------------------------------------------------------
   $made = @(Get-ChildItem -LiteralPath $backups | Where-Object { $_.Name.StartsWith('My [made-up] vault-backup-') })
   Check ($made.Count -eq 1) 'the vault has one backup'
-  $RealBackup = $made[0].FullName
+  $log = Get-ChildItem -LiteralPath "$RealVault\.almanac\logs" | Where-Object { $_.Name -notlike '*dry-run*' } | Sort-Object Name | Select-Object -First 1
+  $RealBackup = [regex]::Match((Read-Text $log.FullName), '(?m)^Backup: (.*)$').Groups[1].Value
+  Same $RealBackup $made[0].FullName 'the log says where'
   Same (Get-Files $RealBackup -Dates) $before 'the backup is the whole old vault, dates included'
   $o = . (Get-Step 'Going back' 1) 2>&1; Show 'Going back: copy the backup over' $o
   $o = . (Get-Step 'Going back' 2) 2>&1; Show 'Going back: delete the new templates' $o
