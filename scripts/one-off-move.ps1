@@ -285,9 +285,36 @@ function Get-NewClasses([string]$Value, [string[]]$Lines) {
   return "cssclasses: $text$comment"
 }
 
+# Values that can be read but don't make sense. They move as they are, and the log lists them.
+$TreeStates = @('Healthy', 'Thirsty', 'Drowning', 'Dormant', 'Pruned')
+$WorkStates = @('Active', 'Waiting', 'Dormant', 'Done', 'Pruned')
+function Get-OddValues($Properties, [string]$Type) {
+  $plain = { param($p)   # a value without its quotes or a comment, and with '' for null
+    $v = "$(@($p.Value) + $p.More)".Trim() -creplace '(^|\s+)#.*$', ''
+    if ($v -cmatch '^(["''])(.*)\1$') { $v = $Matches[2].Trim() }
+    if ($v -cmatch '^(~|null|Null|NULL)$') { '' } else { $v } }
+  if ($Type -and -not $OldNotes.ContainsKey($Type)) { "unknown type: $Type" }
+  if (@('tree', 'shoot', 'leaf') -ccontains $Type) {
+    $state = if ($Properties['state']) { & $plain $Properties['state'] } else { '' }
+    $states = if ($Type -ceq 'tree') { $TreeStates } else { $WorkStates }
+    if ($state -eq '') { 'no state' } elseif ($states -cnotcontains $state) { "$state isn't a state for this kind" }
+  }
+  foreach ($key in 'visit_due', 'created', 'done') {
+    if (-not $Properties[$key]) { continue }
+    $v = & $plain $Properties[$key]; $date = [datetime]::MinValue
+    if ($v -ne '' -and -not ($v -cmatch '^\d{4}-\d\d-\d\d([T ]\d\d:\d\d(:\d\d)?)?$' -and
+        [datetime]::TryParse($v, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$date))) { "$key isn't a date: $v" }
+  }
+  $related = $Properties['related']
+  foreach ($l in @(if ($related) { @($related.Value) + $related.More })) {
+    $rest = $l -creplace '"\[\[[^"]+\]\]"|''\[\[(?:[^'']|)+\]\]|""|', '' -creplace '(^|\s)#.*$', '' -creplace '^[\s-]+', ''
+    if ($rest -creplace '[\s,\[\]]', '' -cnotmatch '^(~|null|Null|NULL)?$') { "related has something that isn't a link in quotes: $($rest.Trim())" }
+  }
+}
+
 # A note's properties with the new class, what's missing, and a date in a blank `created`. Every other line stays as it is.
-# Why says why they can't be read safely, or is ''.
-function Get-NewProperties([string[]]$Lines, [string]$Path) {
+# Why says why they can't be read safely, or is ''. Odd is the values to check.
+function Get-NewProperties([string[]]$Lines, [string]$Path, [string]$Type) {
   $stop = { param($why) [pscustomobject]@{ Lines = @(); Why = $why } }
   # Always $all.psbase.Keys and .Values: without psbase, a property called Keys or Values would come back instead.
   $all = New-Object System.Collections.Specialized.OrderedDictionary ([StringComparer]::Ordinal)
@@ -319,12 +346,13 @@ function Get-NewProperties([string[]]$Lines, [string]$Path) {
   foreach ($key in 'related', 'visit_due') { if (-not $all.Contains($key)) { $new += "${key}:" } }
   if (-not $created) { $new += "created: $(Get-FileDate $Path)" }
   if (-not $classes) { $new += $NoteClass }
-  return [pscustomobject]@{ Lines = $new; Why = '' }
+  return [pscustomobject]@{ Lines = $new; Why = ''; Odd = @(Get-OddValues $all $Type) }
 }
 
 # What should happen to one note: New is its new text, or $null to leave it alone, and Why says why.
+# Fine means that's as it should be, and the note doesn't need anyone to look at it.
 function Get-Plan([string]$Path, [string]$Rel) {
-  $leave = { param($why) [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $null; New = $null; Why = $why } }
+  $leave = { param($why, [switch]$Fine) [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $null; New = $null; Why = $why; Fine = [bool]$Fine } }
   try { $text = $Utf8.GetString([System.IO.File]::ReadAllBytes($Path)) }
   catch [System.ArgumentException] { return & $leave "isn't UTF-8 text, so it can't be read safely" }
   catch { return & $leave "can't be read: $($_.Exception.Message)" }
@@ -343,8 +371,8 @@ function Get-Plan([string]$Path, [string]$Rel) {
   $names = if ($inSeeds -or $OldNotes.ContainsKey($type)) { @('type', 'related', 'state', 'visit_due', 'created', 'done', 'cssclasses') } else { @() }
   $wrong = Get-WrongCapitals $lines $names
   if ($wrong) { return & $leave "check the capital letters: $wrong" }
-  if ($type -eq '' -and -not $inSeeds) { return & $leave "no type, and not in Seeds" }
-  if ($type -ne '' -and -not $inSeeds -and -not $OldNotes.ContainsKey($type)) { return & $leave "unknown type: $type" }
+  if ($type -eq '' -and -not $inSeeds) { return & $leave "no type, and not in Seeds" -Fine }
+  if ($type -ne '' -and -not $inSeeds -and -not $OldNotes.ContainsKey($type)) { return & $leave "unknown type: $type" -Fine }
   if ($text.Replace($ending, '') -cmatch '[\r\n]') {
     return & $leave "its line endings are a mix, or from an old Mac, so they can't be kept as they are"
   }
@@ -356,16 +384,23 @@ function Get-Plan([string]$Path, [string]$Rel) {
     $old = @($lines | Select-Object -Skip 1 -First ($end - 1))
     $body = @($lines | Select-Object -Skip ($end + 1))
   }
-  $properties = Get-NewProperties $old $Path
+  $properties = Get-NewProperties $old $Path $type
   if ($properties.Why) { return & $leave "its properties can't be read safely: $($properties.Why)" }
-  if (($properties.Lines -join "`n") -ceq ($old -join "`n") -and (Test-NewBody $body)) { return & $leave 'already on the new layout' }
+  if (($properties.Lines -join "`n") -ceq ($old -join "`n") -and (Test-NewBody $body)) { return & $leave 'already on the new layout' -Fine }
   $open = (Get-Blocks $body).Open
   if ($open) { return & $leave "ends in an unclosed $open, so the new Related list would land inside it" }
   $kept = Get-Writing $body
   $new = @('---') + $properties.Lines + @('---') + (Get-NewBody $kept.Writing)
   $newText = $mark + ($new -join $ending) + $ending
-  if ([string]::Equals($newText, $text, [StringComparison]::Ordinal)) { return & $leave 'already on the new layout' }
-  return [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $text; New = $newText; Notes = $kept.Notes; Why = '' }
+  if ([string]::Equals($newText, $text, [StringComparison]::Ordinal)) { return & $leave 'already on the new layout' -Fine }
+  # A last check on this script itself: the only lines that may go are the ones it knows.
+  foreach ($l in Get-Missing $text $newText) {
+    if (@($OldLists) + $OldHeadings + $Header + $NewRelated -ccontains $l.TrimEnd()) { continue }
+    if ($l -cmatch '^(cssclasses|created)\s*:|^\s*- +["'']?alm-(tree|shoot|leaf|note)["'']?\s*$') { continue }
+    return & $leave "moving it would have lost this line, which is a fault in this script: $l"
+  }
+  $kind = switch -CaseSensitive ($type) { 'tree' { 'Trees' } 'shoot' { 'Shoots' } 'leaf' { 'Leaves' } 'reference' { 'References' } default { 'Seeds' } }
+  return [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $text; New = $newText; Notes = $kept.Notes; Why = ''; Kind = $kind; Odd = $properties.Odd }
 }
 
 # The lines in $From that aren't in $To, leaving out blank ones.
@@ -444,6 +479,9 @@ function Write-Note($Plan) {
     [System.IO.File]::Replace($new, $Plan.Path, [NullString]::Value)
   } finally { [System.IO.File]::Delete($new) }
   if ([System.IO.File]::GetCreationTimeUtc($Plan.Path) -ne $made) { [System.IO.File]::SetCreationTimeUtc($Plan.Path, $made) }
+  # Read it back.
+  if (-not [string]::Equals($Utf8.GetString([System.IO.File]::ReadAllBytes($Plan.Path)), $Plan.New, [StringComparison]::Ordinal)) { throw "it was written, but isn't right. Copy it back from the backup" }
+  if ($env:OS -eq 'Windows_NT' -and [System.IO.File]::GetCreationTimeUtc($Plan.Path) -ne $made) { throw 'it moved, but its creation date changed. The backup has the right one' }
 }
 
 function Say([string]$Text) {
@@ -459,11 +497,12 @@ if (-not (Test-Path -LiteralPath (Join-Path $Vault '.obsidian') -PathType Contai
 # Work everything out before changing anything.
 $everything = @(Get-Everything $Vault)
 $links = @($everything | Where-Object { $_.Kind -eq 'link' })
+$passed = 0   # notes in the folders it passes over
 $plans = @(foreach ($f in $everything) {
     if ($f.Kind -ne 'file' -or [System.IO.Path]::GetExtension($f.Rel) -ne '.md') { continue }
     $folders = @($f.Rel.Split('/') | Select-Object -SkipLast 1)
-    if ($folders.Count -and $Skip -contains $folders[0]) { continue }
-    if ($folders | Where-Object { $SkipAnywhere -contains $_ }) { continue }
+    if ($folders.Count -and $Skip -contains $folders[0]) { $passed++; continue }
+    if ($folders | Where-Object { $SkipAnywhere -contains $_ }) { $passed++; continue }
     Get-Plan $f.Path $f.Rel
   })
 $changes = @($plans | Where-Object { $null -ne $_.New })
@@ -506,23 +545,56 @@ Say "Vault: $Vault"
 if ($backup) { Say "Backup: $backup" }
 Say ''
 
-$failed = 0
+# Each note, with every line that goes or comes.
+$failures = @(); $moved = @()
 foreach ($p in $changes) {
   if ($Apply) {
-    try { Write-Note $p } catch { $failed++; Say "FAILED $($p.Rel): $($_.Exception.Message)"; continue }
+    try { Write-Note $p } catch { $failures += "FAILED $($p.Rel): $($_.Exception.Message)"; continue }
     Say "CHANGED $($p.Rel)"
   } else {
     Say "WOULD CHANGE $($p.Rel)"
   }
+  $moved += $p
   foreach ($l in $p.Notes) { Say "    $l" }
   foreach ($l in Get-Missing $p.Old $p.New) { Say "    - $l" }
   foreach ($l in Get-Missing $p.New $p.Old) { Say "    + $l" }
 }
 Say ''
-foreach ($p in $left) { Say "LEFT $($p.Rel): $($p.Why)" }
-foreach ($l in $links) { Say "LEFT $($l.Rel): a link to somewhere else, so it wasn't followed or backed up" }
+$fine = @($left | Where-Object { $_.Fine })
+$skipped = @($left | Where-Object { -not $_.Fine })
+foreach ($p in $fine) { Say "LEFT $($p.Rel): $($p.Why)" }
+
+# Then everything that needs a look, together.
 Say ''
-if ($Apply) { Say "Done: $($changes.Count - $failed) changed, $($left.Count) left alone, $failed failed." }
-else { Say "$($changes.Count) would change, $($left.Count) would be left alone. Run again with -Apply to change them." }
+foreach ($l in $failures) { Say $l }
+foreach ($p in $skipped) { Say "SKIPPED $($p.Rel): $($p.Why)" }
+$odd = @(foreach ($p in $moved) { foreach ($l in $p.Odd) { "CHECK $($p.Rel): $l" } })
+foreach ($l in $odd) { Say $l }
+foreach ($l in $links) { Say "LINK $($l.Rel): it leads somewhere else, so it wasn't followed or backed up" }
+
+Say ''
+Say 'SUMMARY'
+Say "$($plans.Count + $passed) notes in the vault:"
+$kinds = @(foreach ($k in 'Trees', 'Shoots', 'Leaves', 'References', 'Seeds') {
+    $n = @($moved | Where-Object { $_.Kind -ceq $k }).Count
+    if ($n) { "$k $n" }
+  }) -join ', '
+Say "  $($moved.Count) $(if ($Apply) { 'changed' } else { 'would change' })$(if ($kinds) { " ($kinds)" })"
+Say "  $($failures.Count) failed"
+Say "  $($skipped.Count) skipped, so still to move"
+Say "  $($fine.Count) left alone, with nothing to do"
+foreach ($g in $fine | Group-Object Why -CaseSensitive | Sort-Object @{ Expression = 'Count'; Descending = $true }, Name) { Say "      $($g.Count): $($g.Name)" }
+Say "  $passed not looked at, in folders the script passes over"
+Say "$($odd.Count) values to check"
+Say "$($links.Count) links not followed"
+
+$look = $skipped.Count + $odd.Count + $links.Count
+$with = if ($look) { ", WITH $look THING$(if ($look -ne 1) { 'S' }) TO LOOK AT" } else { '' }
+$where = if ($look) { ' See the SKIPPED, CHECK and LINK lines above the summary.' } else { '' }
+if ($failures.Count) { Say "RESULT: DIDN'T FULLY WORK. $($failures.Count) note$(if ($failures.Count -ne 1) { 's' }) failed. See the FAILED lines above the summary.$where" }
+elseif (-not $changes.Count -and $look) { Say "RESULT: NOTHING CHANGED$with.$where" }
+elseif (-not $changes.Count) { Say 'RESULT: NOTHING TO DO. No notes are waiting to move.' }
+elseif ($Apply) { Say "RESULT: WORKED$with. Every changed note was read back and is right.$where" }
+else { Say "RESULT: READY$with. Nothing was changed. Run again with -Apply to change the notes.$where" }
 Write-Output "Log: $Log"
-if ($failed) { exit 1 }
+if ($failures.Count) { exit 1 }
