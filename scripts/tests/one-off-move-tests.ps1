@@ -22,8 +22,9 @@ function Test([string]$Name) { $script:Test = $Name }
 function Check([bool]$Ok, [string]$What) {
   if ($Ok) { $script:Pass++ } else { $script:Fail++; Write-Output "FAIL [$script:Test] $What" }
 }
+# Exactly the same. PowerShell's own -ceq ignores byte-order marks, and calls two ways of writing an accent equal.
 function Same([string]$Got, [string]$Want, [string]$What) {
-  Check ($Got -ceq $Want) "$What`n--- expected`n$Want`n--- got`n$Got`n---"
+  Check ([string]::Equals($Got, $Want, [StringComparison]::Ordinal)) "$What`n--- expected`n$Want`n--- got`n$Got`n---"
 }
 
 # ---------------------------------------------------------------------------
@@ -159,6 +160,27 @@ function Run([string]$Vault, [string[]]$More = @()) {
   $script:Out = ($out | ForEach-Object { "$_" }) -join "`n"
 }
 
+# One note in $v, before and after, and what the log says about it. Test-Cases then runs the script on them all.
+function Case([string]$Rel, [string]$Before, [string]$After, [string]$Log = '') { Put $v $Rel $Before; $want[$Rel] = $After; $says[$Rel] = $Log }
+function Test-Cases {
+  Run $v
+  $log = Get-Log $v
+  foreach ($rel in $want.Keys) {
+    Check ((Get-Changes $log 'WOULD CHANGE').Split("`n") -ccontains $rel) "the dry run lists $rel"
+    Same (Get-Notes $log "WOULD CHANGE $rel") $says[$rel] "the dry run on $rel"
+  }
+  Run $v @('-Apply')
+  Same $script:Code 0 "exit code ($script:Out)"
+  $log = Get-Log $v
+  foreach ($rel in $want.Keys) {
+    Same (Get-Raw $v $rel) $want[$rel] $rel
+    Same (Get-Notes $log "CHANGED $rel") $says[$rel] "the log on $rel"
+  }
+  Run $v @('-Apply')
+  Same (Get-Changes (Get-Log $v) 'CHANGED') '' 'a second run changes nothing'
+  foreach ($rel in $want.Keys) { Same (Get-Raw $v $rel) $want[$rel] "$rel after a second run" }
+}
+
 try {
   # -------------------------------------------------------------------------
   Test 'every kind, straight from the templates'
@@ -176,7 +198,6 @@ try {
   Test 'where writing sits'
   $v = New-Vault
   $want = [ordered]@{}; $says = @{}
-  function Case([string]$Rel, [string]$Before, [string]$After, [string]$Log = '') { Put $v $Rel $Before; $want[$Rel] = $After; $says[$Rel] = $Log }
 
   Case 'Leaves/Above the header.md' (Text ($LeafTop + 'Needs a washer.', '', 'Half inch.', '', $H, '', '## Related', $OldRelated)) `
     (Text ($NewLeafTop + '', $H, '## Description', 'Needs a washer.', '', 'Half inch.', '', '## Related', $R))
@@ -251,19 +272,117 @@ try {
   Case 'Leaves/Comments.md' (Text ($LeafTop + $comment + $H, '', '## Related', $OldRelated)) `
     (Text ($NewLeafTop + '', $H, '## Description' + $comment + '', '## Related', $R)) $inside
 
-  Run $v
-  $log = Get-Log $v
-  foreach ($rel in $want.Keys) { Same (Get-Notes $log "WOULD CHANGE $rel") $says[$rel] "the dry run on $rel" }
+  Test-Cases
+
+  # -------------------------------------------------------------------------
+  Test 'awkward properties'
+  $v = New-Vault
+  $want = [ordered]@{}; $says = @{}
+
+  # Missing ones go at the end.
+  Case 'Trees/Only a type.md' (Text '---', 'type: tree', '---') (Text ('---', 'type: tree', 'related:', 'visit_due:', 'created: 2024-03-05', 'cssclasses:', '  - alm-note', '---' + $NewBody))
+  Case 'Trees/No last line ending.md' "---`ntype: tree`n---" (Text ('---', 'type: tree', 'related:', 'visit_due:', 'created: 2024-03-05', 'cssclasses:', '  - alm-note', '---' + $NewBody))
+  Case 'Leaves/No related.md' $OldLeaf.Replace("related:`n", '') $NewLeaf.Replace("related:`n", '').Replace("  - alm-note`n", "  - alm-note`nrelated:`n")
+  Case 'Leaves/No visit_due.md' $OldLeaf.Replace("visit_due:`n", '') $NewLeaf.Replace("visit_due:`n", '').Replace("  - alm-note`n", "  - alm-note`nvisit_due:`n")
+  Case 'Leaves/No created.md' $OldLeaf.Replace("created: 2025-01-02`n", '') $NewLeaf.Replace("created: 2025-01-02`n", '').Replace("  - alm-note`n", "  - alm-note`ncreated: 2024-03-05`n")
+  Case 'Seeds/Half sorted.md' (Text '---', 'visit_due: 2025-02-03', 'mood: fine', '---', 'Has properties already.') `
+    (Text '---', 'visit_due: 2025-02-03', 'mood: fine', 'related:', 'created: 2024-03-05', 'cssclasses:', '  - alm-note', '---', '', $H, '## Description', 'Has properties already.', '', '## Related', $R)
+  Case 'Seeds/Empty properties.md' (Text '---', '---', 'Nothing set.') (Text ($NewSeedTop + '', $H, '## Description', 'Nothing set.', '', '## Related', $R))
+  Case 'Seeds/Unknown type.md' (Text '---', 'type: meeting', '---') (Text ('---', 'type: meeting', 'related:', 'visit_due:', 'created: 2024-03-05', 'cssclasses:', '  - alm-note', '---' + $NewBody))
+
+  # A blank created is filled in where it is.
+  $filledIn = $NewLeaf.Replace('2025-01-02', '2024-03-05')
+  Case 'Leaves/Blank created.md' $OldLeaf.Replace('created: 2025-01-02', 'created:') $filledIn
+  Case 'Leaves/Spaces for created.md' $OldLeaf.Replace('created: 2025-01-02', 'created:   ') $filledIn
+  Case 'Leaves/Quotes for created.md' $OldLeaf.Replace('created: 2025-01-02', 'created: ""') $filledIn
+  Case 'Leaves/Null created.md' $OldLeaf.Replace('created: 2025-01-02', 'created: null') $filledIn
+  Case 'Leaves/Comment for created.md' $OldLeaf.Replace('created: 2025-01-02', 'created: # not sure') $filledIn.Replace('created: 2024-03-05', 'created: 2024-03-05 # not sure')
+  Case 'Leaves/Odd created.md' $OldLeaf.Replace('2025-01-02', 'last spring') $NewLeaf.Replace('2025-01-02', 'last spring')
+
+  # Classes.
+  $list = "cssclasses:`n  - alm-leaf"; $newList = "cssclasses:`n  - alm-note"
+  Case 'Leaves/No class.md' $OldLeaf.Replace("$list`n", '') $NewLeaf
+  Case 'Leaves/Blank class.md' $OldLeaf.Replace($list, 'cssclasses:') $NewLeaf
+  Case 'Leaves/Other class.md' $OldLeaf.Replace($list, "cssclasses:`n- wide`n- `"tall`"`ncost: 12") $NewLeaf.Replace($newList, "cssclasses:`n- wide`n- `"tall`"`n- alm-note`ncost: 12")
+  Case 'Leaves/Quoted class.md' $OldLeaf.Replace($list, "cssclasses:`n  - `"alm-leaf`"`n  - wide") $NewLeaf.Replace($newList, "cssclasses:`n  - alm-note`n  - wide")
+  foreach ($c in @(
+      @('Line', 'alm-leaf', 'alm-note'), @('Line in quotes', '"alm-leaf"', 'alm-note'), @('Line of two', 'wide alm-leaf', '[wide, alm-note]'),
+      @('Line without ours', 'wide', '[wide, alm-note]'), @('Brackets', '[alm-leaf, wide]', '[alm-note, wide]'), @('Brackets and quotes', '["wide", "alm-leaf"]', '["wide", alm-note]'),
+      @('Brackets without ours', '[wide, tall]', '[wide, tall, alm-note]'), @('Empty brackets', '[]', '[alm-note]'), @('Brackets of two', '[alm-leaf, wide, alm-shoot]', '[alm-note, wide]'),
+      @('Almost ours', 'alm-leafy', '[alm-leafy, alm-note]'), @('Ours already', '[wide, "alm-note"]', '[wide, "alm-note"]'))) {
+    Case "Leaves/$($c[0]).md" $OldLeaf.Replace($list, "cssclasses: $($c[1])") $NewLeaf.Replace($newList, "cssclasses: $($c[2])")
+  }
+
+  # Everything else in the properties stays, however it's written.
+  $extra = 'done:', '', '# My own', 'link: https://example.com/a?b=c#d', 'time: 10:30', 'title: "Beds: a plan"', "quote: 'it''s fine'", 'aliases: [beds, "raised: beds"]', 'summary: |', '  Two beds: one long.',
+    '', '  One short.', 'long: goes on', '  and on', 'Mood: "[[Fine]]"', 'two words: yes', 'parts:', '  - name: plank', '    size: 2m' -join "`n"
+  Case 'Leaves/Extra properties.md' $OldLeaf.Replace('done:', $extra) $NewLeaf.Replace('done:', $extra)
+  foreach ($link in @(@('One line', ' "[[Garden]]"'), @('Bracketed', ' ["[[Garden]]", "[[Home|the house]]"]'), @('Bare', ' [[Garden]]'), @('No indent', "`n- `"[[Garden]]`""))) {
+    Case "Trees/Related $($link[0]).md" $OldTree.Replace('related:', "related:$($link[1])") $NewTree.Replace('related:', "related:$($link[1])")
+  }
+  Case 'Trees/Quoted type.md' $OldTree.Replace('type: tree', 'type: "tree"') $NewTree.Replace('type: tree', 'type: "tree"')
+
+  Test-Cases
+
+  Test 'dates in the logs'
+  foreach ($word in 'WOULD CHANGE', 'CHANGED') {
+    $log = @(Get-LogFiles $v | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName, $Utf8) } | Where-Object { $_ -cmatch "(?m)^$word " })[0]
+    foreach ($rel in 'Leaves/No created.md', 'Leaves/Blank created.md', 'Seeds/Empty properties.md') {
+      Check ((Get-Section $log "$word $rel").Split("`n") -ccontains '+ created: 2024-03-05') "$word lists the date for $rel"
+    }
+    Check (-not (Get-Section $log "$word Leaves/Odd created.md").Contains('created')) "$word lists no date where there was one"
+  }
+
+  # -------------------------------------------------------------------------
+  Test 'awkward files'
+  # Accents both ways: as one character, and as a letter and a mark. The emoji is a seedling.
+  $cafe = 'Caf' + [char]0xE9; $cafe2 = 'Cafe' + [char]0x301; $seedling = [char]::ConvertFromUtf32(0x1F331)
+  $mark = [string][char]0xFEFF
+  $v = New-Vault
+  $want = [ordered]@{}; $says = @{}
+  $words = "$cafe, $cafe2 and $seedling"
+  $before = Text ($LeafTop + $words, $H, '', '## Related', $OldRelated)
+  $after = Text ($NewLeafTop + '', $H, '## Description', $words, '', '## Related', $R)
+  foreach ($name in "$cafe.md", "$seedling Sow.md", 'Two  spaces.md', 'Beds [old] (1).md', "It's 50% & more #1.md", '[a-z].md') { Case "Leaves/$name" $before $after }
+  Case "Projects/$cafe [$seedling]/Note.md" $before $after
+  Case 'Leaves/Accents in properties.md' $before.Replace('related:', "related: `"[[$cafe2 $seedling]]`"") $after.Replace('related:', "related: `"[[$cafe2 $seedling]]`"")
+  Case 'Leaves/Windows.md' $before.Replace("`n", "`r`n") $after.Replace("`n", "`r`n")
+  Case 'Seeds/Windows.md' $OldSeed.Replace("`n", "`r`n") $NewSeed.Replace("`n", "`r`n")
+  Case 'Leaves/Windows, no created.md' $OldLeaf.Replace('created: 2025-01-02', 'created:').Replace("`n", "`r`n") $filledIn.Replace("`n", "`r`n")
+  Case 'Leaves/Marked.md' ($mark + $before) ($mark + $after)
+  Case 'Seeds/Marked.md' ($mark + $OldSeed) ($mark + $NewSeed)
+  Case 'Reference/Marked and Windows.md' ($mark + $OldReference.Replace("`n", "`r`n")) ($mark + $NewReference.Replace("`n", "`r`n"))
+  Test-Cases
+  Check (-not (Get-Log $v).Contains("`r")) 'the log has one kind of line ending'
+  Check (-not (Get-Log $v).Contains($mark)) 'and no byte-order mark'
+
+  Test 'an awkward vault name'
+  $v = Join-Path (Join-Path $Tmp 'awkward') "My [old] $cafe $seedling"
+  Put $v '.obsidian/app.json' '{}'
+  Put $v 'Trees/Garden.md' $OldTree
+  $before = Get-Files $v
   Run $v @('-Apply')
   Same $script:Code 0 "exit code ($script:Out)"
-  $log = Get-Log $v
-  foreach ($rel in $want.Keys) {
-    Same (Get $v $rel) $want[$rel] $rel
-    Same (Get-Notes $log "CHANGED $rel") $says[$rel] "the log on $rel"
-  }
+  Same (Get $v 'Trees/Garden.md') $NewTree 'the note moves'
+  Same (Get-Files @(Get-Beside $v)[0].FullName) $before 'the backup matches the original'
+
+  # -------------------------------------------------------------------------
+  Test 'a run after an interrupted one'
+  # Some notes moved and some not, with the new text of the next one half written.
+  $v = New-Vault
+  Put $v 'Leaves/Buy cheese.md' $NewLeaf
+  Put $v 'Reference/Planting calendar.md' $NewReference
+  Put $v '.almanac/one-off-move.tmp' $NewShoot.Substring(0, 40)
   Run $v @('-Apply')
-  Same (Get-Changes (Get-Log $v) 'CHANGED') '' 'a second run changes nothing'
-  foreach ($rel in $want.Keys) { Same (Get $v $rel) $want[$rel] "$rel after a second run" }
+  Same $script:Code 0 "exit code ($script:Out)"
+  Same (Get-Changes (Get-Log $v) 'CHANGED') (@('Seeds/New idea.md', 'Seeds/Water butt.md', 'Shoots/Build raised beds.md', 'Trees/Garden.md') -join "`n") 'only the rest change'
+  Same (Get $v 'Trees/Garden.md') $NewTree 'Tree'
+  Same (Get $v 'Shoots/Build raised beds.md') $NewShoot 'Shoot'
+  Same (Get $v 'Leaves/Buy cheese.md') $NewLeaf 'Leaf'
+  Same (Get $v 'Reference/Planting calendar.md') $NewReference 'Reference'
+  Same (Get $v 'Seeds/Water butt.md') $NewSeed 'Seed with writing'
+  Same (Get $v 'Seeds/New idea.md') $NewEmptySeed 'empty Seed'
+  Check (-not (Test-Path -LiteralPath (PathIn $v '.almanac/one-off-move.tmp'))) 'the half-written file is gone'
 
   # -------------------------------------------------------------------------
   Test 'no writing is lost, and it stays in order'
@@ -302,36 +421,58 @@ try {
     'Welcome.md'                    = Text 'No type, and not in Seeds.'
     'Journal/2025-01-02.md'         = Text '---', 'mood: fine', '---', 'No type here either.'
     'Meetings/Allotment.md'         = Text '---', 'type: meeting', '---', 'Someone else''s type.'
-    'Seeds/Half sorted.md'          = Text '---', 'visit_due: 2025-02-03', '---', 'Has properties already.'
-    'Leaves/No created.md'          = $OldLeaf.Replace("created: 2025-01-02`n", '')
-    'Leaves/Blank created.md'       = $OldLeaf.Replace('created: 2025-01-02', 'created:')
-    'Leaves/No class.md'            = $OldLeaf.Replace("cssclasses:`n  - alm-leaf`n", '')
-    'Leaves/Class on one line.md'   = $OldLeaf.Replace("cssclasses:`n  - alm-leaf", 'cssclasses: [alm-leaf, wide]')
-    'Leaves/Property twice.md'      = $OldLeaf.Replace('done:', "done:`ndone: 2025-01-20")
-    'Leaves/Odd property.md'        = $OldLeaf.Replace('done:', "done:`nnot a property")
-    'Leaves/Never closed.md'        = Text '---', 'type: leaf', 'related:', 'Needs a washer.'
+    'Meetings/Capital.md'           = $OldTree.Replace('type: tree', 'type: Tree')
     'Leaves/Open code.md'           = $OldLeaf + (Text '```', 'Half inch.')
     'Leaves/Open tildes.md'         = $OldLeaf + (Text '~~~~', 'Half inch.', '~~~', '```')
     'Seeds/Open code.md'            = Text 'Try this:', '```js', 'go()', '``` not the end'
     'Seeds/Open code in a list.md'  = Text '- Try this:', '    ```', '    go()'
     'Seeds/Open comment.md'         = Text 'Try this.', '%%', 'or not'
-    'Seeds/Windows.md'              = "One line.`r`nAnother.`r`n"
+    'Leaves/Mixed line endings.md'  = $OldLeaf + "Half inch.`r`n"
+    'Seeds/Old Mac.md'              = "One line.`rAnother.`r"
   }
+  # Properties that can't be read safely.
+  $unsafe = [ordered]@{
+    'Leaves/Property twice.md'      = $OldLeaf.Replace('done:', "done:`ndone: 2025-01-20")
+    'Leaves/Odd property.md'        = $OldLeaf.Replace('done:', "done:`nnot a property")
+    'Leaves/Never closed.md'        = Text '---', 'type: leaf', 'related:', 'Needs a washer.'
+    'Leaves/Closed with a space.md' = $OldLeaf.Replace("---`n`n", "--- `n`n") + (Text 'Text.', '', '---', 'More.')
+    'Leaves/Opened with a space.md' = '--- ' + $OldLeaf.Substring(3)
+    'Seeds/Opened with a space.md'  = Text '---  ', 'mood: fine', '---', 'Text.'
+    'Seeds/Two marks.md'            = [string][char]0xFEFF + [char]0xFEFF + (Text '---', 'mood: fine', '---')
+    'Seeds/Only a line.md'          = Text '---', 'Not properties.', '---'
+    'Seeds/A heading.md'            = Text '---', '# Not a comment', '', '---', 'Text.'
+    'Leaves/Two colons.md'          = $OldLeaf.Replace('done:', "done:`ntitle: Beds: a plan")
+    'Leaves/Open quote.md'          = $OldLeaf.Replace('done:', "done:`ntitle: `"Beds")
+    'Leaves/Open bracket.md'        = $OldLeaf.Replace('done:', "done:`naliases: [beds, plot")
+    'Leaves/Open quote in a list.md' = $OldLeaf.Replace('related:', "related:`n  - `"[[Garden]]")
+    'Leaves/Two bare links.md'      = $OldLeaf.Replace('related:', 'related: [[Garden]], [[Home]]')
+    'Leaves/At sign.md'             = $OldLeaf.Replace('done:', "done:`nwho: @someone")
+    'Leaves/Tab.md'                 = $OldLeaf.Replace('  - alm-leaf', "`t- alm-leaf")
+    'Leaves/Capital Created.md'     = $OldLeaf.Replace('created:', 'Created:')
+    'Leaves/Class with a comment.md' = $OldLeaf.Replace('- alm-leaf', '- alm-leaf # ours')
+    'Leaves/Classes over lines.md'  = $OldLeaf.Replace("cssclasses:`n  - alm-leaf", "cssclasses: [`n  alm-leaf ]")
+    'Leaves/Classes in braces.md'   = $OldLeaf.Replace("cssclasses:`n  - alm-leaf", 'cssclasses: {alm-leaf: wide}')
+  }
+  foreach ($rel in $unsafe.Keys) { $alone[$rel] = $unsafe[$rel] }
   foreach ($rel in $alone.Keys) { Put $v $rel $alone[$rel] }
   [System.IO.File]::WriteAllBytes((PathIn $v 'Seeds/Not text.md'), [byte[]](0x63, 0x61, 0x66, 0xE9))
+  [System.IO.File]::WriteAllBytes((PathIn $v 'Seeds/Wide text.md'), [System.Text.Encoding]::Unicode.GetBytes('cafe'))
   $skipped = 'Templates/Tree.md', 'Templates/Layouts/Layout.md', 'Views/Home.md', 'Bases/Note.md', '.obsidian/Note.md', '.trash/Garden.md', '.almanac/Note.md', '.git/Note.md',
     'Old/.obsidian/Note.md', 'Old/.trash/Note.md', 'Old/.git/Note.md'
   foreach ($rel in $skipped) { Put $v $rel $OldTree }
   Run $v @('-Apply')
   Same $script:Code 0 "exit code ($script:Out)"
-  foreach ($rel in $alone.Keys) { Same (Get $v $rel) $alone[$rel] $rel }
+  foreach ($rel in $alone.Keys) { Same (Get-Raw $v $rel) $alone[$rel] $rel }
   foreach ($rel in $skipped) { Same (Get $v $rel) $OldTree $rel }
   Check ([System.IO.File]::ReadAllBytes((PathIn $v 'Seeds/Not text.md')).Count -eq 4) 'a note that is not UTF-8'
+  Check ([System.IO.File]::ReadAllBytes((PathIn $v 'Seeds/Wide text.md')).Count -eq 8) 'a note in UTF-16'
   $log = Get-Log $v
-  foreach ($rel in @($alone.Keys) + 'Seeds/Not text.md') { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): \S") "the log lists $rel" }
+  foreach ($rel in @($alone.Keys) + 'Seeds/Not text.md' + 'Seeds/Wide text.md') { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): \S") "the log lists $rel" }
   foreach ($rel in 'Leaves/Open code.md', 'Leaves/Open tildes.md', 'Seeds/Open code.md', 'Seeds/Open code in a list.md') {
     Check ($log.Contains("LEFT ${rel}: ends in an unclosed code block")) "the log says why it left $rel"
   }
+  foreach ($rel in $unsafe.Keys) { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): .*can't be read safely") "the log says $rel can't be read safely" }
+  foreach ($rel in 'Leaves/Mixed line endings.md', 'Seeds/Old Mac.md') { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): .*line endings") "the log says why it left $rel" }
   Check ($log.Contains('LEFT Seeds/Open comment.md: ends in an unclosed comment')) 'the log says why it left an open comment'
   foreach ($rel in $skipped) { Check (-not $log.Contains($rel)) "the log doesn't list $rel" }
   Same (Get $v 'Trees/Garden.md') $NewTree 'the other notes still move'
@@ -382,17 +523,6 @@ try {
   Check ($log.Contains('LEFT Trees/Garden.md: already on the new layout')) 'the log says why'
   Same ((((Get-Files $v) -split "`n") | Where-Object { $_ -notlike '.almanac/*' }) -join "`n") (($files -split "`n" | Where-Object { $_ -notlike '.almanac/*' }) -join "`n") 'every file is the same'
   Same @(Get-Beside $v).Count $beside 'no second backup, as there was nothing to change'
-
-  # -------------------------------------------------------------------------
-  Test 'a byte-order mark'
-  $v = New-Vault
-  $marked = [string][char]0xFEFF
-  Put $v 'Seeds/Marked.md' ($marked + 'Text.')
-  Put $v 'Trees/Marked.md' ($marked + $OldTree)
-  Run $v @('-Apply')
-  Same (Get-Raw $v 'Seeds/Marked.md') ($marked + 'Text.') 'a Seed is left alone'
-  Same (Get-Raw $v 'Trees/Marked.md') ($marked + $OldTree) 'a Tree is left alone'
-  Check ((Get-Log $v) -cmatch '(?m)^LEFT Trees/Marked\.md: .*byte-order mark') 'the log says why'
 
   # -------------------------------------------------------------------------
   Test 'backup next to the vault'
