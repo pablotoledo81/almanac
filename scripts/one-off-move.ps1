@@ -193,44 +193,115 @@ function Get-Writing([string[]]$Lines) {
   return [pscustomobject]@{ Writing = $writing; Notes = $notes }
 }
 
-# Is this note on the new layout already?
-function Test-NewLayout([string[]]$Lines) {
-  $end = [array]::IndexOf($Lines, '---', 1)
-  if ($Lines[0] -cne '---' -or $end -lt 0) { return $false }
-  $properties = $Lines[0..$end]
-  foreach ($p in 'related:', 'visit_due:', 'created:') {
-    if (-not ($properties | Where-Object { $_.StartsWith($p, [StringComparison]::Ordinal) })) { return $false }
-  }
-  if (-not ($properties -cmatch '^\s*- alm-note$') -or $properties -cmatch '^\s*- ["'']?alm-(tree|shoot|leaf)["'']?\s*$') { return $false }
-  $roles = Get-Roles @($Lines | Select-Object -Skip ($end + 1))
+# Is this body on the new layout already?
+function Test-NewBody([string[]]$Lines) {
+  $roles = Get-Roles $Lines
   return $roles -ccontains 'header' -and $roles -ccontains 'new list' -and $roles -cnotcontains 'list'
 }
 
-# A note's properties with the new class, and with the ones a Reference never had. Every other line stays as it is.
-# Why says what this script can't handle yet, or is ''.
-function Get-NewProperties([string[]]$Lines, [string]$Type, [string]$Path) {
+# ---------------------------------------------------------------------------
+# Properties
+# ---------------------------------------------------------------------------
+$Quoted = '"(?:[^"\\]|\\.)*"|''(?:[^'']|'''')*'''
+
+# Can one value be read? It needn't be sensible, but Obsidian can't read any of a note's properties if one is broken.
+function Test-Value([string]$Value, [switch]$InList) {
+  if ($Value -cmatch '^["'']') { return $Value -cmatch "^(?:$Quoted)(?:\s+#.*)?$" }
+  if ($Value -cmatch '^[\[{]') {
+    $rest = ($Value -creplace $Quoted, '') -creplace '\s#.*$', ''
+    while ($rest -cmatch '\[[^\[\]{}"]*\]|\{[^\[\]{}"]*\}') { $rest = $rest.Replace($Matches[0], '') }
+    return $rest.Trim() -eq ''
+  }
+  if ($Value -cmatch '^[@`%&*!|>,\]}]|^[?:-](\s|$)') { return $false }
+  return $InList -or ($Value -creplace '\s#.*$', '') -cnotmatch ':(\s|$)'   # a list can hold `name: value`
+}
+
+# Can a property be read? More is the lines under it that belong to its value.
+function Test-Property([string]$Value, [string[]]$More) {
+  if ($Value -cmatch '^[|>]') { return $Value -cmatch '^[|>][-+1-9]*(\s+#.*)?$' }   # text over several lines
+  if ($Value -ne '' -and $Value[0] -ne '#') {
+    return -not ($More -cmatch '^-') -and (Test-Value ((@($Value) + @($More | ForEach-Object { $_.Trim() })) -join ' '))
+  }
+  foreach ($l in $More) {
+    if ($l -cmatch '^\s*- +([^\s#].*)$' -and -not (Test-Value $Matches[1].Trim() -InList)) { return $false }
+  }
+  return $true
+}
+
+# The lines of `cssclasses`, with the old classes as one alm-note, or with it added. $null if they can't be read.
+function Get-NewClasses([string]$Value, [string[]]$Lines) {
+  $ours = '^(["'']?)alm-(tree|shoot|leaf|note)\1$'
+  if ($Lines.Count -gt 1 -or $Value -eq '' -or $Value[0] -eq '#') {   # a list, one to a line
+    if ($Value -ne '' -and $Value[0] -ne '#') { return $null }
+    $new = @($Lines[0]); $start = '  - '; $last = 0; $has = $false
+    foreach ($l in $Lines | Select-Object -Skip 1) {
+      if ($l -cmatch '^\s*(#|$)') { $new += $l; continue }
+      if ($l -cnotmatch '^(\s*- +)(["'']?[^\s"''\[\]{},#]+["'']?)\s*$') { return $null }
+      $start = $Matches[1]; $class = $Matches[2]
+      if ($class -cmatch $ours) {
+        if ($has) { continue }
+        $has = $true
+        if ($Matches[2] -cne 'note') { $l = $start + 'alm-note' }
+      }
+      $new += $l; $last = $new.Count - 1
+    }
+    if (-not $has) { $new = @($new[0..$last]) + ($start + 'alm-note') + @($new | Select-Object -Skip ($last + 1)) }
+    return $new
+  }
+
+  [void]($Value -cmatch '^(.*?)(\s+#.*)?$')
+  $inner = $Matches[1]; $comment = $Matches[2]
+  $brackets = $inner -cmatch '^\[(.*)\]$'
+  $classes = @(if ($brackets) { $Matches[1].Split(',') } elseif ($inner -cmatch '^(["''])(.*)\1$') { $Matches[2] -split '[,\s]+' } else { $inner -split '[,\s]+' })
+  $classes = @($classes | ForEach-Object { $_.Trim() } | Where-Object { $_ -and ($brackets -or $_ -cnotmatch '^(~|null)$') })
+  if ($classes -cnotmatch '^(["'']?)[^\s"''\[\]{},#]+\1$') { return $null }
+  $found = @($classes -cmatch $ours)
+  if ($found.Count -eq 1 -and $found[0].Trim('"', "'") -ceq 'alm-note') { return $Lines }
+  $new = @(); $has = $false
+  foreach ($c in $classes) {
+    if ($c -cnotmatch $ours) { $new += $c } elseif (-not $has) { $new += 'alm-note'; $has = $true }
+  }
+  if (-not $has) { $new += 'alm-note' }
+  $text = $new -join ', '
+  if ($brackets -or $new.Count -gt 1) { $text = "[$text]" }
+  return "cssclasses: $text$comment"
+}
+
+# A note's properties with the new class, what's missing, and a date in a blank `created`. Every other line stays as it is.
+# Why says why they can't be read safely, or is ''.
+function Get-NewProperties([string[]]$Lines, [string]$Path) {
   $stop = { param($why) [pscustomobject]@{ Lines = @(); Why = $why } }
-  $values = New-Object System.Collections.Hashtable ([StringComparer]::Ordinal)
-  $key = ''; $new = @(); $hasClass = $false
+  $known = @('type', 'related', 'visit_due', 'created', 'cssclasses')
+  $all = New-Object System.Collections.Specialized.OrderedDictionary ([StringComparer]::Ordinal)
+  $p = $null
   foreach ($l in $Lines) {
     if ($l -cmatch '^([^\s:#"''\[\]{}-][^:]*):(?:\s+(.*))?$') {
-      $key = $Matches[1]
-      if ($values.ContainsKey($key)) { return & $stop "has the property $key twice" }
-      $values[$key] = "$($Matches[2])".Trim()
-      if ($key -ceq 'cssclasses' -and $values[$key]) { return & $stop 'has its classes on one line' }
-    } elseif ($key -eq '' -or $l -cnotmatch '^(\s+\S|- )') { return & $stop "has a line in its properties that isn't one: $l" }
-    elseif ($key -ceq 'cssclasses' -and $l -cmatch '^(\s*- )["'']?alm-(tree|shoot|leaf|note)["'']?\s*$') {
-      if ($hasClass) { continue }
-      $l = $Matches[1] + 'alm-note'; $hasClass = $true
-    }
-    $new += $l
+      $key = $Matches[1].TrimEnd(); $value = "$($Matches[2])".Trim()
+      if ($all.Contains($key)) { return & $stop "it has $key twice" }
+      if ($known -contains $key -and $known -cnotcontains $key) { return & $stop "$key has a capital letter" }
+      $p = [pscustomobject]@{ Value = $value; Lines = @($l); More = @() }
+      $all.Add($key, $p)
+    } elseif ($p -and $l -cmatch '^\s*(#|$)') { $p.Lines += $l }
+    elseif ($p -and $l -cmatch '^( +\S|-( |$))') { $p.Lines += $l; $p.More += $l }
+    else { return & $stop "this line isn't a property: $l" }
   }
-  if ($values.ContainsKey('created') -and $values['created'] -eq '') { return & $stop 'has a blank created' }
-  $missing = @('related', 'visit_due', 'created' | Where-Object { -not $values.ContainsKey($_) })
-  if ($Type -cne 'reference' -and $missing.Count) { return & $stop "has no $($missing -join ' or ')" }
-  if (-not $hasClass -and ($Type -cne 'reference' -or $values.ContainsKey('cssclasses'))) { return & $stop 'has no Almanac class' }
-  foreach ($p in $missing) { $new += if ($p -ceq 'created') { "created: $(Get-FileDate $Path)" } else { "${p}:" } }
-  if (-not $hasClass) { $new += $NoteClass }
+  foreach ($key in $all.Keys) {
+    if (-not (Test-Property $all[$key].Value $all[$key].More)) { return & $stop "the value of $key is broken" }
+  }
+
+  $created = $all['created']
+  if ($created -and -not $created.More.Count -and $created.Value -cmatch '^(?:~|null|"\s*"|''\s*'')?\s*(#.*)?$') {
+    $created.Lines[0] = "created: $(Get-FileDate $Path) $($Matches[1])".TrimEnd()
+  }
+  $classes = $all['cssclasses']
+  if ($classes) {
+    $classes.Lines = @(Get-NewClasses $classes.Value $classes.Lines)
+    if ($null -eq $classes.Lines[0]) { return & $stop "it isn't clear what its classes are" }
+  }
+  $new = @(foreach ($p in $all.Values) { $p.Lines })
+  foreach ($key in 'related', 'visit_due') { if (-not $all.Contains($key)) { $new += "${key}:" } }
+  if (-not $created) { $new += "created: $(Get-FileDate $Path)" }
+  if (-not $classes) { $new += $NoteClass }
   return [pscustomobject]@{ Lines = $new; Why = '' }
 }
 
@@ -241,40 +312,45 @@ function Get-Plan([string]$Path, [string]$Rel) {
   catch [System.ArgumentException] { return & $leave "isn't UTF-8 text, so it can't be read safely" }
   catch { return & $leave "can't be read: $($_.Exception.Message)" }
 
-  $mark = [string][char]0xFEFF
-  $lines = $text.TrimStart($mark).Replace("`r", '').Split("`n")
+  if ($text.IndexOf([char]0) -ge 0) { return & $leave "isn't UTF-8 text, so it can't be read safely" }
+
+  # A byte-order mark and the kind of line ending are put back at the end.
+  $mark = if ($text.StartsWith([string][char]0xFEFF, [StringComparison]::Ordinal)) { [string][char]0xFEFF } else { '' }
+  $ending = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+  $lines = $text.Substring($mark.Length).Replace("`r`n", "`n").Replace("`r", "`n").Split("`n")
+  if ($lines[0] -cmatch '^[\s\uFEFF]*---\s*$' -and $lines[0].Length -ne 3) {
+    return & $leave "its first line is --- with something invisible beside it, so its properties can't be read safely"
+  }
   $type = Get-NoteType $lines
   $inSeeds = $Rel -like 'Seeds/*'
   if ($type -eq '' -and -not $inSeeds) { return & $leave "no type, and not in Seeds" }
-  if ($type -ne '' -and -not $OldNotes.ContainsKey($type)) { return & $leave "unknown type: $type" }
-  if (Test-NewLayout $lines) { return & $leave 'already on the new layout' }
-  if ($text.Contains("`r")) { return & $leave "Windows line endings, which this script can't handle yet" }
+  if ($type -ne '' -and -not $inSeeds -and -not $OldNotes.ContainsKey($type)) { return & $leave "unknown type: $type" }
+  if ($text.Replace($ending, '') -cmatch '[\r\n]') {
+    return & $leave "its line endings are a mix, or from an old Mac, so they can't be kept as they are"
+  }
 
-  if ($text.StartsWith($mark, [StringComparison]::Ordinal)) { return & $leave "a byte-order mark, which this script can't handle yet" }
-
-  if ($type -eq '') {
-    if ($lines[0] -ceq '---') { return & $leave "a Seed with properties, which this script can't handle yet" }
-    $body = $lines
-    $new = @('---', 'related:', 'visit_due:', "created: $(Get-FileDate $Path)") + $NoteClass + @('---')
-  } else {
+  $old = @(); $body = $lines
+  if ($lines[0] -ceq '---') {
     $end = [array]::IndexOf($lines, '---', 1)
     if ($end -lt 0) { return & $leave "its properties have no closing ---, so they can't be read safely" }
-    $properties = Get-NewProperties $lines[1..($end - 1)] $type $Path
-    if ($properties.Why) { return & $leave "$($properties.Why), which this script can't handle yet" }
-    $new = @('---') + $properties.Lines + @('---')
+    $old = @($lines | Select-Object -Skip 1 -First ($end - 1))
     $body = @($lines | Select-Object -Skip ($end + 1))
   }
+  $properties = Get-NewProperties $old $Path
+  if ($properties.Why) { return & $leave "its properties can't be read safely: $($properties.Why)" }
+  if (($properties.Lines -join "`n") -ceq ($old -join "`n") -and (Test-NewBody $body)) { return & $leave 'already on the new layout' }
   $open = (Get-Blocks $body).Open
   if ($open) { return & $leave "ends in an unclosed $open, so the new Related list would land inside it" }
   $kept = Get-Writing $body
-  $new += Get-NewBody $kept.Writing
-  $newText = ($new -join "`n") + "`n"
-  if ($newText -ceq $text) { return & $leave 'already on the new layout' }
+  $new = @('---') + $properties.Lines + @('---') + (Get-NewBody $kept.Writing)
+  $newText = $mark + ($new -join $ending) + $ending
+  if ([string]::Equals($newText, $text, [StringComparison]::Ordinal)) { return & $leave 'already on the new layout' }
   return [pscustomobject]@{ Rel = $Rel; Path = $Path; Old = $text; New = $newText; Notes = $kept.Notes; Why = '' }
 }
 
 # The lines in $From that aren't in $To, leaving out blank ones.
 function Get-Missing([string]$From, [string]$To) {
+  $From = $From.Replace("`r", '').TrimStart([char]0xFEFF); $To = $To.Replace("`r", '').TrimStart([char]0xFEFF)
   $count = New-Object 'System.Collections.Generic.Dictionary[string,int]' ([StringComparer]::Ordinal)
   foreach ($l in $To.Split("`n")) { $n = 0; [void]$count.TryGetValue($l, [ref]$n); $count[$l] = $n + 1 }
   foreach ($l in $From.Split("`n")) {
@@ -340,7 +416,7 @@ function Copy-Vault($Items, [string]$To) {
 # Writes one note, and keeps its creation date. The new text is written in full elsewhere, then swapped in,
 # so a full disk or an interrupted run can't cut a note short.
 function Write-Note($Plan) {
-  if ($Utf8.GetString([System.IO.File]::ReadAllBytes($Plan.Path)) -cne $Plan.Old) { throw 'it changed while the script was running' }
+  if (-not [string]::Equals($Utf8.GetString([System.IO.File]::ReadAllBytes($Plan.Path)), $Plan.Old, [StringComparison]::Ordinal)) { throw 'it changed while the script was running' }
   $made = [System.IO.File]::GetCreationTimeUtc($Plan.Path)
   $new = [System.IO.Path]::Combine($Vault, '.almanac', 'one-off-move.tmp')
   try {
