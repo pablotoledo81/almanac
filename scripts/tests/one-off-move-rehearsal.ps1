@@ -76,11 +76,11 @@ function Put([string]$Rel, [string]$Content, [string]$Made = '2024-03-05') {
   [System.IO.File]::SetLastWriteTime($p, [datetime]"${Made}T12:00:00")
   [System.IO.File]::SetCreationTime($p, [datetime]"${Made}T11:00:00")
 }
-function From([string]$Template) { return (Read-Text (Join-Path $OldVault "Templates\$Template.md")).Replace("`r", '').Replace('{{date}}', '2025-01-02') }
+function Get-Made([string]$Template) { return (Read-Text (Join-Path $OldVault "Templates\$Template.md")).Replace("`r", '').Replace('{{date}}', '2025-01-02') }
 
 try {
   Copy-Item -LiteralPath $OldVault -Destination $RealVault -Recurse -Force
-  $tree = From 'Tree'; $shoot = From 'Shoot'; $leaf = From 'Leaf'; $reference = From 'Reference'
+  $tree = Get-Made 'Tree'; $shoot = Get-Made 'Shoot'; $leaf = Get-Made 'Leaf'; $reference = Get-Made 'Reference'
   $sprout = [char]::ConvertFromUtf32(0x1F331)
   # Straight from the templates.
   Put 'Trees/Garden.md' $tree
@@ -90,8 +90,8 @@ try {
   Put 'Seeds/New idea.md' ''
   $plain = 'Trees/Garden.md', 'Shoots/Build raised beds.md', 'Leaves/Buy cheese.md', 'Reference/Planting calendar.md', 'Seeds/New idea.md'
   # Used for a while.
-  Put 'Trees/Cooking.md' ($tree.Replace('Healthy', 'Thirsty').Replace('related:', "related:`n  - `"[[Garden]]`"") + (From 'Layouts/Layout - Tree') + "- a list of soups`n")
-  Put 'Shoots/Plan the pond.md' ($shoot.Replace('Active', 'Dormant').Replace("---`n`n![[", "---`nSomewhere shady.`n`n![[") + (From 'Layouts/Layout - Shoot'))
+  Put 'Trees/Cooking.md' ($tree.Replace('Healthy', 'Thirsty').Replace('related:', "related:`n  - `"[[Garden]]`"") + (Get-Made 'Layouts/Layout - Tree') + "- a list of soups`n")
+  Put 'Shoots/Plan the pond.md' ($shoot.Replace('Active', 'Dormant').Replace("---`n`n![[", "---`nSomewhere shady.`n`n![[") + (Get-Made 'Layouts/Layout - Shoot'))
   Put 'Leaves/Fix the tap [kitchen].md' ($leaf.Replace('related:', "related:`n  - `"[[Cooking]]`"") + "Needs a washer.`n")
   Put "Leaves/$sprout Sow beans.md" ($leaf.Replace('state: Active', 'state: Done').Replace('done:', 'done: 2025-04-01') + "`n" + $leaf.Substring($leaf.IndexOf('![[')))
   Put 'Seeds/Water butt.md' "Could catch rain from the shed roof.`n`n- how big?`n" '2023-07-08'
@@ -140,27 +140,27 @@ try {
   $o = . (Get-Step 'Make a copy to try it on' 1) 2>&1; Show 'Make a copy' $o
   Same (Get-Files $vault -Dates) $before 'the copy matches the vault, dates included'
 
-  foreach ($name in 'copy', 'vault') {
-    if ($name -ceq 'vault') {
+  foreach ($which in 'copy', 'vault') {
+    if ($which -ceq 'vault') {
       Same (Get-Files $RealVault -Dates) $before 'trying it on the copy left the vault alone'
       $o = . (Get-Step 'Do it for real' 1) 2>&1; Show 'Do it for real' $o
       Same $vault $RealVault 'now on the real vault'
     }
-    $o = . (Get-Step 'Do a dry run' 1) 2>&1; Show "${name}: dry run" $o
-    Check ("$o" -cmatch 'RESULT: READY, WITH 1 THING TO LOOK AT') "${name}: the dry run is ready"
-    Same (Get-Files $vault -Dates) $before "${name}: and changed nothing"
-    $o = . (Get-Step 'Do a dry run' 2) 2>&1; Show "${name}: the dates it would fill in" $o
-    Same ($o -join "`n") "2023-07-08  Seeds/Water butt.md`n2024-03-05  Reference/Planting calendar.md`n2024-03-05  Seeds/New idea.md" "${name}: each date, oldest first"
-    $o = . (Get-Step 'Move the notes' 1) 2>&1; Show "${name}: move the notes" $o
-    Check ("$o" -cmatch 'RESULT: WORKED, WITH 1 THING TO LOOK AT') "${name}: it worked"
-    $o = . (Get-Step 'Update the vault''s files' 1) 2>&1; Show "${name}: copy the new files in" $o
-    $o = . (Get-Step 'Update the vault''s files' 2) 2>&1; Show "${name}: delete the old ones" $o
-    Test-Moved $vault $name
-    $o = . (Get-Step 'Check it' 1) 2>&1; Show "${name}: a second dry run" $o
-    Check ("$o" -cmatch 'RESULT: NOTHING CHANGED, WITH 1 THING TO LOOK AT') "${name}: nothing is left to move but the skipped note"
-    $o = . (Get-Step 'Check it' 2) 2>&1; Show "${name}: look for anything old" $o
+    $o = . (Get-Step 'Do a dry run' 1) 2>&1; Show "${which}: dry run" $o
+    Check ("$o" -cmatch 'RESULT: READY, WITH 1 THING TO LOOK AT') "${which}: the dry run is ready"
+    Same (Get-Files $vault -Dates) $before "${which}: and changed nothing"
+    $o = . (Get-Step 'Do a dry run' 2) 2>&1; Show "${which}: the dates it would fill in" $o
+    Same ($o -join "`n") "2023-07-08  Seeds/Water butt.md`n2024-03-05  Reference/Planting calendar.md`n2024-03-05  Seeds/New idea.md" "${which}: each date, oldest first"
+    $o = . (Get-Step 'Move the notes' 1) 2>&1; Show "${which}: move the notes" $o
+    Check ("$o" -cmatch 'RESULT: WORKED, WITH 1 THING TO LOOK AT') "${which}: it worked"
+    $o = . (Get-Step 'Update the vault''s files' 1) 2>&1; Show "${which}: copy the new files in" $o
+    $o = . (Get-Step 'Update the vault''s files' 2) 2>&1; Show "${which}: delete the old ones" $o
+    Test-Moved $vault $which
+    $o = . (Get-Step 'Check it' 1) 2>&1; Show "${which}: a second dry run" $o
+    Check ("$o" -cmatch 'RESULT: NOTHING CHANGED, WITH 1 THING TO LOOK AT') "${which}: nothing is left to move but the skipped note"
+    $o = . (Get-Step 'Check it' 2) 2>&1; Show "${which}: look for anything old" $o
     $found = @($o | ForEach-Object { "$_".Split("`t")[0] } | Sort-Object -Unique)
-    Same ($found -join "`n") (@('Leaves\Two colons.md', 'Views\My page.md', 'Welcome.md') -join "`n") "${name}: only the skipped note and someone's own pages use anything old"
+    Same ($found -join "`n") (@('Leaves\Two colons.md', 'Views\My page.md', 'Welcome.md') -join "`n") "${which}: only the skipped note and someone's own pages use anything old"
   }
 
   # -------------------------------------------------------------------------
