@@ -1,5 +1,5 @@
 # A rehearsal of one-off-move.md, and both scripts, on a made-up 2.2 vault. It runs the commands in the instructions themselves,
-# in order, first on a copy of the vault and then on the vault, and then goes back to the backup.
+# in order, first on a copy of the vault, which is optional, and then on the vault, and then goes back to the backup.
 # Only the paths are changed. (Windows PowerShell 5.1, as the instructions use robocopy.)
 #
 #   powershell -ExecutionPolicy Bypass -File one-off-move-rehearsal.ps1 -OldVault <2.2.3's vault folder>
@@ -138,14 +138,16 @@ try {
   # -------------------------------------------------------------------------
   $o = . (Get-Step 'Get ready' 1) 2>&1; Show 'Get ready: set the folders' $o
   Same ($o -join ' ') 'True True True' 'the folders are all found'
-  $o = . (Get-Step 'Make a copy to try it on' 1) 2>&1; Show 'Make a copy' $o
+  Same $vault $RealVault 'they point at the vault'
+  $o = . (Get-Step 'Optional: try it on a copy first' 1) 2>&1; Show 'Make a copy' $o
+  Check ($vault -cne $RealVault) 'now they point at the copy'
   Same (Get-Files $vault -Dates) $before 'the copy matches the vault, dates included'
 
   foreach ($which in 'copy', 'vault') {
     if ($which -ceq 'vault') {
       Same (Get-Files $RealVault -Dates) $before 'trying it on the copy left the vault alone'
-      $o = . (Get-Step 'Do it for real' 1) 2>&1; Show 'Do it for real' $o
-      Same $vault $RealVault 'now on the real vault'
+      $o = . (Get-Step 'Get ready' 1) 2>&1; Show 'Set the folders again' $o
+      Same $vault $RealVault 'now they point at the vault again'
     }
     $o = . (Get-Step 'Do a dry run' 1) 2>&1; Show "${which}: dry run" $o
     Check ("$o" -cmatch 'RESULT: READY, WITH 1 THING TO LOOK AT') "${which}: the dry run is ready"
