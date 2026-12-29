@@ -1,4 +1,4 @@
-# Tests for one-off-move.ps1: each builds a made-up 2.2 vault, runs the whole script on it
+# Tests for one-off-move.ps1, then for one-off-update.ps1: each builds a made-up 2.2 vault, runs the whole script on it
 # as a command, then compares the files and the log. (Windows PowerShell 5.1 or later.)
 #
 #   powershell -ExecutionPolicy Bypass -File one-off-move-tests.ps1
@@ -9,6 +9,7 @@
 
 $ErrorActionPreference = 'Stop'
 $Script = Join-Path (Split-Path -Parent $PSScriptRoot) 'one-off-move.ps1'
+$UpdateScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'one-off-update.ps1'
 $Shell = (Get-Process -Id $PID).Path
 $OnWindows = $env:OS -eq 'Windows_NT'
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -702,6 +703,157 @@ try {
     Check ((Get-Log $v) -cmatch "(?m)^RESULT: DIDN'T FULLY WORK\. 1 note failed") 'the result says so'
     Same (Get $v 'Shoots/Build raised beds.md') $NewShoot 'the other notes still move'
     foreach ($b in Get-ChildItem -LiteralPath (Split-Path -Parent $v) -Recurse -File) { $b.IsReadOnly = $false }
+  }
+
+  # =========================================================================
+  # one-off-update.ps1: the vault's own files
+  # =========================================================================
+  # Made-up finished files, and a 2.2 vault whose notes have moved.
+  $New = Join-Path $Tmp 'New [files]'
+  $finished = 'Bases/Related.base', 'Bases/Due.base', 'Views/Home.md', 'Templates/Almanac/Seed.md', 'Templates/Almanac/Tree.md', '.obsidian/snippets/almanac-ledger.css'
+  foreach ($rel in $finished) { Put $New $rel "new $rel" }
+  foreach ($rel in '.obsidian/app.json', '.obsidian/bookmarks.json', 'Trees/.gitkeep') { Put $New $rel 'never copied' }
+  $oldFiles = @('Tree', 'Shoot', 'Leaf', 'Reference', 'Healthy', 'Thirsty', 'Drowning', 'Active', 'Waiting', 'Dormant', 'Done', 'Pruned' | ForEach-Object { "Templates/$_.md" }) +
+    @('Tree', 'Shoot', 'Leaf' | ForEach-Object { "Templates/Layouts/Layout - $_.md" }) + 'Views/Dormant.md'
+  $bookmarks = Text '{', '  "items": [', '    { "type": "file", "ctime": 1, "path": "Views/Home.md" },', '    { "type": "file", "ctime": 2, "path": "Views/Dormant.md" },',
+    '    { "type": "file", "ctime": 3, "path": "Views/Shed.md" }', '  ]', '}'
+  $newBookmarks = Text '{', '  "items": [', '    { "type": "file", "ctime": 1, "path": "Views/Home.md" },', '    { "type": "file", "ctime": 3, "path": "Views/Shed.md" }', '  ]', '}'
+  function New-MovedVault([switch]$NotMoved) {
+    $v = New-Vault
+    foreach ($rel in $oldFiles) { Put $v $rel "old $rel" }
+    foreach ($rel in 'Bases/Related.base', 'Views/Home.md', '.obsidian/snippets/almanac-ledger.css') { Put $v $rel "old $rel" }
+    Put $v 'Bases/Due.base' 'new Bases/Due.base'
+    Put $v '.obsidian/bookmarks.json' $bookmarks
+    # Someone's own.
+    foreach ($rel in 'Bases/Mine.base', 'Views/Mine.md', 'Templates/Mine.md', '.obsidian/snippets/mine.css') { Put $v $rel "own $rel" }
+    if (-not $NotMoved) { Run $v @('-Apply') }
+    return $v
+  }
+  function Update([string]$Vault, [string[]]$More = @(), [string]$From = $New) {
+    $ErrorActionPreference = 'Continue'
+    $out = & $Shell -NoProfile -ExecutionPolicy Bypass -File $UpdateScript -Vault $Vault -New $From @More 2>&1
+    $script:Code = $LASTEXITCODE
+    $script:Out = ($out | ForEach-Object { "$_" }) -join "`n"
+  }
+  # Every file but the logs.
+  function Get-VaultFiles([string]$Vault) { return (((Get-Files $Vault) -split "`n") | Where-Object { $_ -notlike '.almanac/*' }) -join "`n" }
+
+  # -------------------------------------------------------------------------
+  Test 'update: a dry run'
+  $v = New-MovedVault
+  $before = Get-VaultFiles $v
+  Update $v
+  Same $script:Code 0 "exit code ($script:Out)"
+  Same (Get-VaultFiles $v) $before 'nothing changes'
+  $dry = Get-Log $v
+  Check ($dry.StartsWith('DRY RUN')) 'the log is marked as a dry run'
+  Same (Get-Changes $dry 'WOULD ADD') (@('Templates/Almanac/Seed.md', 'Templates/Almanac/Tree.md') -join "`n") 'files it would add'
+  Same (Get-Changes $dry 'WOULD REPLACE') (@('.obsidian/snippets/almanac-ledger.css', 'Bases/Related.base', 'Views/Home.md') -join "`n") 'files it would replace'
+  Same (Get-Sorted (Get-Changes $dry 'WOULD DELETE').Split("`n")) (Get-Sorted ($oldFiles + 'the Dormant bookmark')) 'what it would delete'
+  Check ($dry -cmatch '(?m)^RESULT: READY\. ') 'the result'
+
+  Test 'update: the real thing'
+  $rest = ((Get-VaultFiles $v) -split "`n") | Where-Object { $_ -match '^(Trees|Shoots|Leaves|Reference|Seeds)/|[Mm]ine\.|app\.json' }
+  Update $v @('-Apply')
+  Same $script:Code 0 "exit code ($script:Out)"
+  $log = Get-Log $v
+  foreach ($word in 'ADD', 'REPLACE', 'DELETE') { Same (Get-Changes $log @{ ADD = 'ADDED'; REPLACE = 'REPLACED'; DELETE = 'DELETED' }[$word]) (Get-Changes $dry "WOULD $word") "the log has the same files as the dry run: $word" }
+  Check ($log -cmatch '(?m)^RESULT: WORKED\. ') 'the result'
+  foreach ($rel in $finished) { Same (Get $v $rel) "new $rel" $rel }
+  foreach ($rel in $oldFiles) { Check (-not (Test-Path -LiteralPath (PathIn $v $rel))) "$rel is gone" }
+  Check (-not (Test-Path -LiteralPath (PathIn $v 'Templates/Layouts'))) 'so is the empty Layouts folder'
+  Same (Get $v '.obsidian/bookmarks.json') $newBookmarks 'only the Dormant bookmark is gone'
+  $after = (Get-VaultFiles $v) -split "`n"
+  Same (@($rest | Where-Object { $after -cnotcontains $_ }) -join "`n") '' 'notes, settings and someone''s own files stay as they were'
+  $before = Get-VaultFiles $v
+  Update $v @('-Apply')
+  Same $script:Code 0 'exit code of a second run'
+  Same (Get-VaultFiles $v) $before 'a second run changes nothing'
+  Check ((Get-Log $v) -cmatch '(?m)^RESULT: NOTHING TO DO\. ') 'and says so'
+
+  # -------------------------------------------------------------------------
+  Test 'update: bookmarks'
+  # As Obsidian writes them, with a group, a title with brackets in it, and Dormant alone, first and last.
+  $home1 = '{"type":"file","ctime":1,"path":"Views/Home.md","title":"A {curly} \"title\""}'; $dormant = '{"type":"file","ctime":2,"path":"Views/Dormant.md","title":"Resting {}"}'
+  $cases = @(
+    @("[$dormant,$home1]", "[$home1]"), @("[$home1,$dormant]", "[$home1]"), @("[$dormant]", '[]'), @("[$dormant,$dormant]", '[]'),
+    @("[{`"type`":`"group`",`"ctime`":3,`"items`":[$dormant],`"title`":`"Pages`"},$home1]", "[{`"type`":`"group`",`"ctime`":3,`"items`":[],`"title`":`"Pages`"},$home1]"),
+    @('[{"type":"file","path":"Notes/Views/Dormant.md"},{"type":"search","query":"Views/Dormant.md"}]', '[{"type":"file","path":"Notes/Views/Dormant.md"},{"type":"search","query":"Views/Dormant.md"}]'))
+  $v = New-MovedVault
+  foreach ($c in $cases) {
+    Put $v '.obsidian/bookmarks.json' "{`"items`":$($c[0])}"
+    Update $v @('-Apply')
+    Same (Get $v '.obsidian/bookmarks.json') "{`"items`":$($c[1])}" "bookmarks: $($c[0])"
+  }
+  Put $v '.obsidian/bookmarks.json' '{"items": [ {"path":"Views/Dormant.md"} '
+  Update $v @('-Apply')
+  Same (Get $v '.obsidian/bookmarks.json') '{"items": [ {"path":"Views/Dormant.md"} ' 'a broken file is left alone'
+  Check ((Get-Log $v) -cmatch '(?m)^CHECK .*bookmark') 'and the log says to remove it by hand'
+  [System.IO.File]::Delete((PathIn $v '.obsidian/bookmarks.json'))
+  Update $v @('-Apply')
+  Same $script:Code 0 'no bookmarks file is fine'
+
+  Test 'update: someone''s own layouts'
+  $v = New-MovedVault
+  Put $v 'Templates/Layouts/Layout - Recipe.md' 'own'
+  Update $v @('-Apply')
+  Same (Get $v 'Templates/Layouts/Layout - Recipe.md') 'own' 'they stay, and so does the folder'
+
+  # -------------------------------------------------------------------------
+  Test 'update: when it stops'
+  function Test-Stops([string]$Vault, [string]$Why, [string]$What, [string]$From = $New) {
+    $before = Get-VaultFiles $Vault
+    Update $Vault @('-Apply') $From
+    Same $script:Code 1 "exit code: $What"
+    Check ($script:Out.Contains($Why)) "it says why: $What ($script:Out)"
+    Same (Get-VaultFiles $Vault) $before "nothing changes: $What"
+  }
+  $v = New-MovedVault -NotMoved
+  Test-Stops $v 'no backup' 'the notes have not moved'
+  Run $v
+  Test-Stops $v 'no backup' 'only a dry run'
+  $v = New-MovedVault
+  Test-Stops $v 'Templates\Almanac\Seed.md' 'the wrong folder of new files' (Join-Path $Tmp 'My backups')
+  Test-Stops $v 'inside' 'the vault as its own new files' $v
+  foreach ($b in Get-Beside $v) { Rename-Item -LiteralPath $b.FullName 'Elsewhere' }
+  Test-Stops $v 'no backup' 'the backup has gone'
+  # A copy of a vault has the logs of the vault it was copied from, but not its backup.
+  $v = New-MovedVault
+  $copy = Join-Path (Split-Path -Parent $v) 'Copy'
+  Copy-Item -LiteralPath $v -Destination $copy -Recurse -Force
+  Test-Stops $copy 'no backup' 'the backup is another vault''s'
+
+  $v = New-MovedVault
+  $outside = Join-Path $Tmp 'Shared bases'
+  [System.IO.Directory]::Move((PathIn $v 'Bases'), $outside)
+  New-Item -ItemType $(if ($OnWindows) { 'Junction' } else { 'SymbolicLink' }) -Path (PathIn $v 'Bases') -Value $outside | Out-Null
+  Update $v @('-Apply')
+  Same $script:Code 1 'exit code when Bases is a link'
+  Check ($script:Out.Contains('Bases is a link')) "it says why: $script:Out"
+  Same ([System.IO.File]::ReadAllText((Join-Path $outside 'Related.base'))) 'old Bases/Related.base' 'nothing changes where the link leads'
+  Check (Test-Path -LiteralPath (PathIn $v 'Views/Dormant.md')) 'or in the vault'
+  [System.IO.Directory]::Delete((PathIn $v 'Bases'))
+
+  if ($OnWindows) {
+    Test 'update: a file that cannot be written'
+    $v = New-MovedVault
+    $lock = [System.IO.File]::Open((PathIn $v 'Views/Home.md'), 'Open', 'Read', 'Read')
+    try { Update $v @('-Apply') } finally { $lock.Dispose() }
+    Same $script:Code 1 'exit code'
+    Check ((Get-Log $v) -cmatch '(?m)^FAILED Views/Home\.md: \S') 'the log lists it'
+    Check ((Get-Log $v) -cmatch "(?m)^RESULT: DIDN'T FULLY WORK\. ") 'the result says so'
+    Check (Test-Path -LiteralPath (PathIn $v 'Views/Dormant.md')) 'nothing is deleted until every new file is in'
+    Update $v @('-Apply')
+    Same $script:Code 0 'running it again finishes the job'
+    Same (Get $v 'Views/Home.md') 'new Views/Home.md' 'the file is replaced'
+    Check (-not (Test-Path -LiteralPath (PathIn $v 'Views/Dormant.md'))) 'and the old ones go'
+
+    Test 'update: Obsidian is open'
+    $v = New-MovedVault
+    $app = Join-Path $Tmp 'Obsidian.exe'
+    Copy-Item -LiteralPath (Join-Path $env:SystemRoot 'System32\PING.EXE') -Destination $app
+    $p = Start-Process -FilePath $app -ArgumentList '-n', '60', '127.0.0.1' -PassThru -WindowStyle Hidden
+    try { Test-Stops $v 'Obsidian is open' 'Obsidian is open' } finally { $p.Kill(); $p.WaitForExit() }
   }
 } finally {
   if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Recurse -Force }
