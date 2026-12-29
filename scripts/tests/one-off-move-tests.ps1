@@ -162,6 +162,7 @@ function Run([string]$Vault, [string[]]$More = @()) {
 
 # One note in $v, before and after, and what the log says about it. Test-Cases then runs the script on them all.
 function Case([string]$Rel, [string]$Before, [string]$After, [string]$Log = '') { Put $v $Rel $Before; $want[$Rel] = $After; $says[$Rel] = $Log }
+function Get-Sorted([string[]]$Rows) { [array]::Sort($Rows, [System.StringComparer]::Ordinal); return $Rows -join "`n" }
 function Test-Cases {
   Run $v
   $log = Get-Log $v
@@ -169,9 +170,11 @@ function Test-Cases {
     Check ((Get-Changes $log 'WOULD CHANGE').Split("`n") -ccontains $rel) "the dry run lists $rel"
     Same (Get-Notes $log "WOULD CHANGE $rel") $says[$rel] "the dry run on $rel"
   }
+  Same (Get-Sorted (Get-Changes $log 'CHECK').Split("`n")) (Get-Sorted $checks) 'the values to check, in the dry run'
   Run $v @('-Apply')
   Same $script:Code 0 "exit code ($script:Out)"
   $log = Get-Log $v
+  Same (Get-Sorted (Get-Changes $log 'CHECK').Split("`n")) (Get-Sorted $checks) 'the values to check'
   foreach ($rel in $want.Keys) {
     Same (Get-Raw $v $rel) $want[$rel] $rel
     Same (Get-Notes $log "CHANGED $rel") $says[$rel] "the log on $rel"
@@ -197,7 +200,7 @@ try {
   # -------------------------------------------------------------------------
   Test 'where writing sits'
   $v = New-Vault
-  $want = [ordered]@{}; $says = @{}
+  $want = [ordered]@{}; $says = @{}; $checks = @()
 
   Case 'Leaves/Above the header.md' (Text ($LeafTop + 'Needs a washer.', '', 'Half inch.', '', $H, '', '## Related', $OldRelated)) `
     (Text ($NewLeafTop + '', $H, '## Description', 'Needs a washer.', '', 'Half inch.', '', '## Related', $R))
@@ -280,7 +283,7 @@ try {
   # -------------------------------------------------------------------------
   Test 'awkward properties'
   $v = New-Vault
-  $want = [ordered]@{}; $says = @{}
+  $want = [ordered]@{}; $says = @{}; $checks = @()
 
   # Missing ones go at the end.
   Case 'Trees/Only a type.md' (Text '---', 'type: tree', '---') (Text ('---', 'type: tree', 'related:', 'visit_due:', 'created: 2024-03-05', 'cssclasses:', '  - alm-note', '---' + $NewBody))
@@ -328,6 +331,21 @@ try {
   foreach ($name in 'Values', 'Keys', 'Count', 'Item') {
     Case "Trees/Property called $name.md" $OldTree.Replace('state:', "${name}: honesty`nstate:") $NewTree.Replace('state:', "${name}: honesty`nstate:")
   }
+  # Values that move as they are, with a line in the log.
+  $checks = @(
+    'Trees/Only a type.md: no state', 'Trees/No last line ending.md: no state', 'Seeds/Unknown type.md: unknown type: meeting',
+    "Leaves/Odd created.md: created isn't a date: last spring", "Trees/Related Bare.md: related has something that isn't a link in quotes: [[Garden]]")
+  foreach ($c in @(
+      @('Leaves/Sleepy.md', 'state: Active', 'state: Sleepy', "Sleepy isn't a state for this kind"), @('Leaves/Small state.md', 'state: Active', 'state: active', "active isn't a state for this kind"),
+      @('Leaves/Tree state.md', 'state: Active', 'state: Healthy', "Healthy isn't a state for this kind"), @('Leaves/Blank state.md', 'state: Active', 'state:', 'no state'),
+      @('Leaves/Odd visit.md', 'visit_due:', 'visit_due: 03/02/2025', "visit_due isn't a date: 03/02/2025"), @('Leaves/No such day.md', 'done:', 'done: 2025-02-30', "done isn't a date: 2025-02-30"),
+      @('Leaves/Plain related.md', 'related:', "related:`n  - `"[[Garden]]`"`n  - Home", "related has something that isn't a link in quotes: Home"))) {
+    Case $c[0] $OldLeaf.Replace($c[1], $c[2]) $NewLeaf.Replace($c[1], $c[2])
+    $checks += "$($c[0]): $($c[3])"
+  }
+  foreach ($c in @(@('Quoted state', 'state: Active', 'state: "Dormant"'), @('State with a comment', 'state: Active', 'state: Waiting # on the shop'), @('Date and time', 'visit_due:', 'visit_due: 2025-02-03T10:00'), @('Quoted date', 'done:', 'done: "2025-02-03"'))) {
+    Case "Leaves/$($c[0]).md" $OldLeaf.Replace($c[1], $c[2]) $NewLeaf.Replace($c[1], $c[2])
+  }
   Case 'Trees/Quoted type.md' $OldTree.Replace('type: tree', 'type: "tree"') $NewTree.Replace('type: tree', 'type: "tree"')
 
   Test-Cases
@@ -338,7 +356,7 @@ try {
     foreach ($rel in 'Leaves/No created.md', 'Leaves/Blank created.md', 'Seeds/Empty properties.md') {
       Check ((Get-Section $log "$word $rel").Split("`n") -ccontains '+ created: 2024-03-05') "$word lists the date for $rel"
     }
-    Check (-not (Get-Section $log "$word Leaves/Odd created.md").Contains('created')) "$word lists no date where there was one"
+    Check (-not (Get-Section $log "$word Leaves/Odd created.md").Contains('+ created')) "$word lists no date where there was one"
   }
 
   # -------------------------------------------------------------------------
@@ -347,7 +365,7 @@ try {
   $cafe = 'Caf' + [char]0xE9; $cafe2 = 'Cafe' + [char]0x301; $seedling = [char]::ConvertFromUtf32(0x1F331)
   $mark = [string][char]0xFEFF
   $v = New-Vault
-  $want = [ordered]@{}; $says = @{}
+  $want = [ordered]@{}; $says = @{}; $checks = @()
   $words = "$cafe, $cafe2 and $seedling"
   $before = Text ($LeafTop + $words, $H, '', '## Related', $OldRelated)
   $after = Text ($NewLeafTop + '', $H, '## Description', $words, '', '## Related', $R)
@@ -493,15 +511,19 @@ try {
   Check ([System.IO.File]::ReadAllBytes((PathIn $v 'Seeds/Not text.md')).Count -eq 4) 'a note that is not UTF-8'
   Check ([System.IO.File]::ReadAllBytes((PathIn $v 'Seeds/Wide text.md')).Count -eq 8) 'a note in UTF-16'
   $log = Get-Log $v
-  foreach ($rel in @($alone.Keys) + 'Seeds/Not text.md' + 'Seeds/Wide text.md') { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): \S") "the log lists $rel" }
-  foreach ($rel in 'Leaves/Open code.md', 'Leaves/Open tildes.md', 'Seeds/Open code.md', 'Seeds/Open code in a list.md') {
-    Check ($log.Contains("LEFT ${rel}: ends in an unclosed code block")) "the log says why it left $rel"
+  $notOurs = 'Welcome.md', 'Journal/2025-01-02.md', 'Meetings/Allotment.md', 'Meetings/Capital Type.md'
+  foreach ($rel in @($alone.Keys) + 'Seeds/Not text.md' + 'Seeds/Wide text.md') {
+    $word = if ($notOurs -ccontains $rel) { 'LEFT' } else { 'SKIPPED' }
+    Check ($log -cmatch "(?m)^$word $([regex]::Escape($rel)): \S") "the log lists $rel as $word"
   }
-  foreach ($rel in $unsafe.Keys) { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): .*can't be read safely") "the log says $rel can't be read safely" }
-  foreach ($rel in $capitals.Keys) { Check ($log.Contains("LEFT ${rel}: check the capital letters: $($capitals[$rel][1])`n")) "the log warns about the capital letters in $rel" }
+  foreach ($rel in 'Leaves/Open code.md', 'Leaves/Open tildes.md', 'Seeds/Open code.md', 'Seeds/Open code in a list.md') {
+    Check ($log.Contains("SKIPPED ${rel}: ends in an unclosed code block")) "the log says why it left $rel"
+  }
+  foreach ($rel in $unsafe.Keys) { Check ($log -cmatch "(?m)^SKIPPED $([regex]::Escape($rel)): .*can't be read safely") "the log says $rel can't be read safely" }
+  foreach ($rel in $capitals.Keys) { Check ($log.Contains("SKIPPED ${rel}: check the capital letters: $($capitals[$rel][1])`n")) "the log warns about the capital letters in $rel" }
   Check ($log.Contains('LEFT Meetings/Capital Type.md: no type')) 'no warning about a Type that is not ours'
-  foreach ($rel in 'Leaves/Mixed line endings.md', 'Seeds/Old Mac.md') { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): .*line endings") "the log says why it left $rel" }
-  Check ($log.Contains('LEFT Seeds/Open comment.md: ends in an unclosed comment')) 'the log says why it left an open comment'
+  foreach ($rel in 'Leaves/Mixed line endings.md', 'Seeds/Old Mac.md') { Check ($log -cmatch "(?m)^SKIPPED $([regex]::Escape($rel)): .*line endings") "the log says why it left $rel" }
+  Check ($log.Contains('SKIPPED Seeds/Open comment.md: ends in an unclosed comment')) 'the log says why it left an open comment'
   foreach ($rel in $skipped) { Check (-not $log.Contains($rel)) "the log doesn't list $rel" }
   Same (Get $v 'Trees/Garden.md') $NewTree 'the other notes still move'
 
@@ -541,7 +563,41 @@ try {
   Same (Get-Changes $log 'CHANGED') $dry 'the same notes as the dry run'
 
   # -------------------------------------------------------------------------
+  Test 'the log says how it went'
+  function Get-Ending([string]$Vault) { $l = Get-Log $Vault; return $l.Substring([Math]::Max(0, $l.IndexOf("`nSUMMARY`n") + 1)) }
+  $v = New-Vault
+  Put $v 'Welcome.md' 'Hello'
+  Put $v 'Journal/Monday.md' 'Rain.'
+  Put $v 'Meetings/Allotment.md' (Text '---', 'type: meeting', '---')
+  Put $v 'Templates/Tree.md' $OldTree
+  Put $v 'Photos/pond.png' 'not really a photo'
+  $middle = '  6 {0} (Trees 1, Shoots 1, Leaves 1, References 1, Seeds 2)', '  0 failed', '  0 skipped, so still to move', '  3 left alone, with nothing to do',
+    '      2: no type, and not in Seeds', '      1: unknown type: meeting', '  1 not looked at, in folders the script passes over', '0 values to check', '0 links not followed'
+  Run $v
+  Same (Get-Ending $v) (Text (@('SUMMARY', '10 notes in the vault:') + ($middle -join "`n").Replace('{0}', 'would change') +
+      'RESULT: READY. Nothing was changed. Run again with -Apply to change the notes.')) 'a clean dry run'
+  Run $v @('-Apply')
+  Same (Get-Ending $v) (Text (@('SUMMARY', '10 notes in the vault:') + ($middle -join "`n").Replace('{0}', 'changed') +
+      'RESULT: WORKED. Every changed note was read back and is right.')) 'a clean run'
+  Run $v @('-Apply')
+  Check ((Get-Ending $v).EndsWith("`nRESULT: NOTHING TO DO. No notes are waiting to move.`n")) 'a second clean run'
+
+  $v = New-Vault
+  Put $v 'Leaves/Sleepy.md' $OldLeaf.Replace('Active', 'Sleepy')
+  Put $v 'Leaves/Two colons.md' $OldLeaf.Replace('done:', "done:`ntitle: Beds: a plan")
+  Run $v
+  Check ((Get-Ending $v) -cmatch '(?m)^RESULT: READY, WITH 2 THINGS TO LOOK AT\. .*SKIPPED.*CHECK') 'a dry run with things to look at'
+  Run $v @('-Apply')
+  $log = Get-Log $v
+  Check ($log -cmatch '(?m)^RESULT: WORKED, WITH 2 THINGS TO LOOK AT\. .*SKIPPED.*CHECK') 'a run with things to look at'
+  Check ($log -cmatch "\nSKIPPED Leaves/Two colons\.md: .*\nCHECK Leaves/Sleepy\.md: .*\n\nSUMMARY\n") 'they are together, just above the summary'
+  Run $v @('-Apply')
+  Check ((Get-Log $v) -cmatch '(?m)^RESULT: NOTHING CHANGED, WITH 1 THING TO LOOK AT\. ') 'a second run still says what was skipped'
+
+  # -------------------------------------------------------------------------
   Test 'a second run changes nothing'
+  $v = New-Vault
+  Run $v @('-Apply')
   $files = Get-Files $v
   $beside = @(Get-Beside $v).Count
   Run $v @('-Apply')
@@ -617,7 +673,7 @@ try {
   $lock = [System.IO.File]::Open((PathIn $v 'Trees/Garden.md'), 'Open', 'ReadWrite', 'None')
   try { Run $v } finally { $lock.Dispose() }
   Same $script:Code 0 "exit code ($script:Out)"
-  Check ((Get-Log $v) -cmatch '(?m)^LEFT Trees/Garden\.md: \S') 'the log lists it'
+  Check ((Get-Log $v) -cmatch '(?m)^SKIPPED Trees/Garden\.md: \S') 'the log lists it'
   Check ((Get-Log $v).Contains('WOULD CHANGE Leaves/Buy cheese.md')) 'the other notes are still worked out'
 
   # -------------------------------------------------------------------------
@@ -640,6 +696,7 @@ try {
     Same $script:Code 1 'exit code'
     Same (Get $v 'Trees/Garden.md') $OldTree 'it stays as it was'
     Check ((Get-Log $v) -cmatch '(?m)^FAILED Trees/Garden\.md: \S') 'the log lists it'
+    Check ((Get-Log $v) -cmatch "(?m)^RESULT: DIDN'T FULLY WORK\. 1 note failed") 'the result says so'
     Same (Get $v 'Shoots/Build raised beds.md') $NewShoot 'the other notes still move'
     foreach ($b in Get-ChildItem -LiteralPath (Split-Path -Parent $v) -Recurse -File) { $b.IsReadOnly = $false }
   }
