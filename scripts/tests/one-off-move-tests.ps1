@@ -227,6 +227,9 @@ try {
       '## Goals', '', '## Pain points', 'Slugs.', '', '## Notes', '', '## Links', '')) `
     (Text ($NewTreeTop + '', $H, '## Description', '## North Stars', '%% The direction this area of life is growing in. Not goals with an end: those are Shoots. %%', '',
       '## Goals', '', '## Pain points', 'Slugs.', '', '## Notes', '', '## Links', '', '## Related', $R))
+  Case 'Shoots/Old layout.md' ($OldShoot + (Text '', '## Goals', '', '## Questions', 'How deep?', '', '## Links')) `
+    (Text ($NewShootTop + '', $H, '## Description', '## Goals', '', '## Questions', 'How deep?', '', '## Links', '', '## Related', $R))
+  Case 'Leaves/Old layout.md' ($OldLeaf + (Text '', '## Links')) (Text ($NewLeafTop + '', $H, '## Description', '## Links', '', '## Related', $R))
   $two = 'kept your own ## Related, so the note now has two'
   Case 'Leaves/Own Related.md' (Text ($LeafTop + '', $H, '', '## Related', 'My own links.', '', '## Related', $OldRelated)) `
     (Text ($NewLeafTop + '', $H, '## Description', '## Related', 'My own links.', '', '## Related', $R)) $two
