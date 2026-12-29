@@ -432,7 +432,7 @@ try {
     'Welcome.md'                    = Text 'No type, and not in Seeds.'
     'Journal/2025-01-02.md'         = Text '---', 'mood: fine', '---', 'No type here either.'
     'Meetings/Allotment.md'         = Text '---', 'type: meeting', '---', 'Someone else''s type.'
-    'Meetings/Capital.md'           = $OldTree.Replace('type: tree', 'type: Tree')
+    'Meetings/Capital Type.md'      = Text '---', 'Type: meeting', '---', 'Someone else''s type.'
     'Leaves/Open code.md'           = $OldLeaf + (Text '```', 'Half inch.')
     'Leaves/Open tildes.md'         = $OldLeaf + (Text '~~~~', 'Half inch.', '~~~', '```')
     'Seeds/Open code.md'            = Text 'Try this:', '```js', 'go()', '``` not the end'
@@ -462,12 +462,24 @@ try {
     'Leaves/Keys and a broken value.md' = $OldLeaf.Replace('done:', "done:`nKeys: shed`ntitle: Beds: a plan")
     'Leaves/At sign.md'             = $OldLeaf.Replace('done:', "done:`nwho: @someone")
     'Leaves/Tab.md'                 = $OldLeaf.Replace('  - alm-leaf', "`t- alm-leaf")
-    'Leaves/Capital Created.md'     = $OldLeaf.Replace('created:', 'Created:')
     'Leaves/Class with a comment.md' = $OldLeaf.Replace('- alm-leaf', '- alm-leaf # ours')
     'Leaves/Classes over lines.md'  = $OldLeaf.Replace("cssclasses:`n  - alm-leaf", "cssclasses: [`n  alm-leaf ]")
     'Leaves/Classes in braces.md'   = $OldLeaf.Replace("cssclasses:`n  - alm-leaf", 'cssclasses: {alm-leaf: wide}')
   }
   foreach ($rel in $unsafe.Keys) { $alone[$rel] = $unsafe[$rel] }
+  # Capital letters in the wrong place: the note, and what the log says.
+  $capitals = [ordered]@{
+    'Trees/Capital kind.md'     = @($OldTree.Replace('type: tree', 'type: Tree'), 'type: Tree should be type: tree')
+    'Trees/Capital type.md'     = @($OldTree.Replace('type: tree', 'Type: tree'), 'Type: tree should be type: tree')
+    'Trees/Capital both.md'     = @($OldTree.Replace('type: tree', 'TYPE: "Tree"'), 'TYPE: "Tree" should be type: tree')
+    'Trees/Capital Windows.md'  = @($OldTree.Replace('type: tree', 'Type: tree').Replace("`n", "`r`n"), 'Type: tree should be type: tree')
+    'Seeds/Capital kind.md'     = @((Text '---', 'type: Leaf', '---', 'Text.'), 'type: Leaf should be type: leaf')
+    'Seeds/Capital Created.md'  = @((Text '---', 'Created: 2025-01-02', '---', 'Text.'), 'Created should be created')
+  }
+  foreach ($name in 'Related', 'State', 'Visit_due', 'Created', 'Done', 'CSSclasses') {
+    $capitals["Leaves/Capital $name.md"] = @(($OldLeaf -creplace "(?m)^$($name.ToLower()):", "${name}:"), "$name should be $($name.ToLower())")
+  }
+  foreach ($rel in $capitals.Keys) { $alone[$rel] = $capitals[$rel][0] }
   foreach ($rel in $alone.Keys) { Put $v $rel $alone[$rel] }
   [System.IO.File]::WriteAllBytes((PathIn $v 'Seeds/Not text.md'), [byte[]](0x63, 0x61, 0x66, 0xE9))
   [System.IO.File]::WriteAllBytes((PathIn $v 'Seeds/Wide text.md'), [System.Text.Encoding]::Unicode.GetBytes('cafe'))
@@ -486,6 +498,8 @@ try {
     Check ($log.Contains("LEFT ${rel}: ends in an unclosed code block")) "the log says why it left $rel"
   }
   foreach ($rel in $unsafe.Keys) { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): .*can't be read safely") "the log says $rel can't be read safely" }
+  foreach ($rel in $capitals.Keys) { Check ($log.Contains("LEFT ${rel}: check the capital letters: $($capitals[$rel][1])`n")) "the log warns about the capital letters in $rel" }
+  Check ($log.Contains('LEFT Meetings/Capital Type.md: no type')) 'no warning about a Type that is not ours'
   foreach ($rel in 'Leaves/Mixed line endings.md', 'Seeds/Old Mac.md') { Check ($log -cmatch "(?m)^LEFT $([regex]::Escape($rel)): .*line endings") "the log says why it left $rel" }
   Check ($log.Contains('LEFT Seeds/Open comment.md: ends in an unclosed comment')) 'the log says why it left an open comment'
   foreach ($rel in $skipped) { Check (-not $log.Contains($rel)) "the log doesn't list $rel" }
