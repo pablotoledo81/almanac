@@ -248,6 +248,9 @@ try {
   Case 'Leaves/New and old.md' (Text ($NewLeafTop + '', $H, '## Description', 'Half inch.', '', '## Related', $R, '', $H, '', '## Related', $OldRelated)) `
     (Text ($NewLeafTop + '', $H, '## Description', 'Half inch.', '', '## Related', $R))
 
+  Case 'Leaves/New twice.md' (Text ($NewLeafTop + '', $H, '## Description', 'Half inch.', '', '## Related', $R, '', $H, '', '## Related', $R)) `
+    (Text ($NewLeafTop + '', $H, '## Description', 'Half inch.', '', '## Related', $R))
+
   # Filled-in properties.
   $filled = '---', 'type: leaf', 'related:', '  - "[[Garden]]"', '  - "[[Build raised beds]]"', 'state: Done', 'visit_due: 2025-02-03', 'created: 2024-11-30',
     'done: 2025-01-20', 'cssclasses:', '  - alm-leaf', 'tags:', '  - shopping', 'cost: 12', '---'
@@ -296,6 +299,7 @@ try {
   Case 'Leaves/Spaces for created.md' $OldLeaf.Replace('created: 2025-01-02', 'created:   ') $filledIn
   Case 'Leaves/Quotes for created.md' $OldLeaf.Replace('created: 2025-01-02', 'created: ""') $filledIn
   Case 'Leaves/Null created.md' $OldLeaf.Replace('created: 2025-01-02', 'created: null') $filledIn
+  Case 'Leaves/Capital null created.md' $OldLeaf.Replace('created: 2025-01-02', 'created: NULL') $filledIn
   Case 'Leaves/Comment for created.md' $OldLeaf.Replace('created: 2025-01-02', 'created: # not sure') $filledIn.Replace('created: 2024-03-05', 'created: 2024-03-05 # not sure')
   Case 'Leaves/Odd created.md' $OldLeaf.Replace('2025-01-02', 'last spring') $NewLeaf.Replace('2025-01-02', 'last spring')
 
@@ -315,10 +319,14 @@ try {
 
   # Everything else in the properties stays, however it's written.
   $extra = 'done:', '', '# My own', 'link: https://example.com/a?b=c#d', 'time: 10:30', 'title: "Beds: a plan"', "quote: 'it''s fine'", 'aliases: [beds, "raised: beds"]', 'summary: |', '  Two beds: one long.',
-    '', '  One short.', 'long: goes on', '  and on', 'Mood: "[[Fine]]"', 'two words: yes', 'parts:', '  - name: plank', '    size: 2m' -join "`n"
+    '', '  One short.', 'long: goes on', '  and on', 'Mood: "[[Fine]]"', 'two words: yes', 'parts:', '  - name: plank', '    size: 2m', '    path: "C:\\beds"', '  -', '  - plain' -join "`n"
   Case 'Leaves/Extra properties.md' $OldLeaf.Replace('done:', $extra) $NewLeaf.Replace('done:', $extra)
   foreach ($link in @(@('One line', ' "[[Garden]]"'), @('Bracketed', ' ["[[Garden]]", "[[Home|the house]]"]'), @('Bare', ' [[Garden]]'), @('No indent', "`n- `"[[Garden]]`""))) {
     Case "Trees/Related $($link[0]).md" $OldTree.Replace('related:', "related:$($link[1])") $NewTree.Replace('related:', "related:$($link[1])")
+  }
+  # Names that PowerShell's own dictionaries use.
+  foreach ($name in 'Values', 'Keys', 'Count', 'Item') {
+    Case "Trees/Property called $name.md" $OldTree.Replace('state:', "${name}: honesty`nstate:") $NewTree.Replace('state:', "${name}: honesty`nstate:")
   }
   Case 'Trees/Quoted type.md' $OldTree.Replace('type: tree', 'type: "tree"') $NewTree.Replace('type: tree', 'type: "tree"')
 
@@ -344,6 +352,9 @@ try {
   $before = Text ($LeafTop + $words, $H, '', '## Related', $OldRelated)
   $after = Text ($NewLeafTop + '', $H, '## Description', $words, '', '## Related', $R)
   foreach ($name in "$cafe.md", "$seedling Sow.md", 'Two  spaces.md', 'Beds [old] (1).md', "It's 50% & more #1.md", '[a-z].md') { Case "Leaves/$name" $before $after }
+  # A line of only an emoji, or only a character with no width, is still a line.
+  $odd = $seedling, '', 'Text.', '', [string][char]0x200B
+  Case 'Seeds/Odd lines.md' (Text $odd) (Text ($NewSeedTop + '', $H, '## Description' + $odd + '', '## Related', $R))
   Case "Projects/$cafe [$seedling]/Note.md" $before $after
   Case 'Leaves/Accents in properties.md' $before.Replace('related:', "related: `"[[$cafe2 $seedling]]`"") $after.Replace('related:', "related: `"[[$cafe2 $seedling]]`"")
   Case 'Leaves/Windows.md' $before.Replace("`n", "`r`n") $after.Replace("`n", "`r`n")
@@ -446,6 +457,9 @@ try {
     'Leaves/Open bracket.md'        = $OldLeaf.Replace('done:', "done:`naliases: [beds, plot")
     'Leaves/Open quote in a list.md' = $OldLeaf.Replace('related:', "related:`n  - `"[[Garden]]")
     'Leaves/Two bare links.md'      = $OldLeaf.Replace('related:', 'related: [[Garden]], [[Home]]')
+    'Leaves/Two colons further in.md' = $OldLeaf.Replace('done:', "done:`nsource:`n  title: Beds: a plan")
+    'Leaves/Bad escape.md'          = $OldLeaf.Replace('done:', "done:`npath: `"C:\Gardens`"")
+    'Leaves/Keys and a broken value.md' = $OldLeaf.Replace('done:', "done:`nKeys: shed`ntitle: Beds: a plan")
     'Leaves/At sign.md'             = $OldLeaf.Replace('done:', "done:`nwho: @someone")
     'Leaves/Tab.md'                 = $OldLeaf.Replace('  - alm-leaf', "`t- alm-leaf")
     'Leaves/Capital Created.md'     = $OldLeaf.Replace('created:', 'Created:')
