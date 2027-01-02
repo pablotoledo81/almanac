@@ -63,7 +63,7 @@ One per note, always a judgement, never worked out from activity. A Reference ha
 | **Waiting** | Shoots, Leaves | the next move is someone else's: you've done your bit, or it's blocked | blocked, on hold |
 | **Done** | Shoots, Leaves | finished | harvested, complete |
 | **Dormant** | all three | resting on purpose, for a while or for good | paused, parked, someday |
-| **Pruned** | all three | let go on purpose, for the good of the rest: a soft delete for things not done | cancelled, abandoned |
+| **Pruned** | all three, and Seeds | let go on purpose, for the good of the rest: a soft delete for things not done | cancelled, abandoned |
 
 Trees' health is set only on a Visit.
 
