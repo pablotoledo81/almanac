@@ -33,7 +33,7 @@ On GitHub, **Code → Download ZIP** on `main` and unzip it. (Or `git clone http
   - `Trees`: every Tree, in three sections: Visit due, Next visit, Dormant.
   - `Shoots`: **Active** (Waiting first, then by `visit_due`), **Dormant** (by `visit_due`), then **Done** (newest first).
   - `Leaves`: **Active** (those done since the last working day, in the order you did them, then Waiting, then Active: standup at work), **Dormant** (by `visit_due`), then **Done** (those done before that, newest first, to clear out by deleting them).
-  - `Shed`: housekeeping. **Seeds** to sort, **Odd notes** to fix, and **Pruned**, the soft delete, to delete for good or bring back. Pruned is one list: Trees, Shoots, then Leaves (the icon shows which), newest first within each.
+  - `Shed`: housekeeping. **Seeds** to sort, **Odd notes** to fix, and **Pruned**, the soft delete, to delete for good or bring back. Pruned is one list: Trees, Shoots, then Leaves and Seeds (the icon shows which), newest first within each.
 - **Groups on `Shoots` and `Leaves`**: every section is grouped by what each note is for, under small quiet labels that open that note. **The first note in `related` decides the group.** Any others don't show here, only on the notes themselves. To move a note to another group, put that one first. Notes that name nothing come first, under **(Loose shoots)** or **(Loose leaves)**.
 - **Seasonal walk**: now and then, look at all your big Trees together. Make a Tree called "Seasonal walk", with those Trees in its `related` and a `visit_due` for the next walk. When it's due it shows on Home like any other Visit, and opening it lists them all.
 - **Visit**: open the note. Under the title: its state and kind, any flag, and its dates. Look over **Related**, set its state, and set `visit_due`. If you keep a Visit log on a Tree, add a dated line near the top of Description (`- 2026-12-01 · Thirsty · one hobby getting all the time`).
@@ -65,6 +65,7 @@ Make a Tree "Example A", a Tree "Example B" with `related` = Example A, a Shoot 
 - Make the Shoot Dormant: it moves to Dormant, between Active and Done, still under Example B. Make it Done: it moves to Done, under the same name. Make it Active again.
 - Make the Leaf Waiting: its icon turns pink, it says "Waiting", and it sits above the Active Leaves in its group. Make it Done: it goes to the top of its group. Leaves done before the last working day are under Done instead.
 - Put Thirsty on the Leaf: it appears under Odd notes on `Shed`. Put Active back: it goes.
+- Put Pruned on a Seed: on `Shed` it moves from Seeds to Pruned. Clear its `state` and `done`: it goes back to Seeds.
 - Each note's properties (side panel) include `cssclasses` with `alm-note`. Remove it from the Leaf: its title and headings lose the Ledger look, and Odd notes says "Seed template not applied". Type `alm-note` back in: it's fixed.
 
 ## 5. The sorting script (by hand)

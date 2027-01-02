@@ -23,6 +23,7 @@ filters:
     - '!file.inFolder("Templates")'
     - '!file.inFolder("Views")'
     - 'type.isEmpty()'
+    - 'state != "Pruned"'
 views:
   - type: list
     name: Seeds
